@@ -499,6 +499,7 @@ const ProjectCheck = (() => {
     totals,
     under,
     sameRoots,
+    pathKey,
     keys,
   };
 })();

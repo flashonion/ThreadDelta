@@ -14,6 +14,10 @@
     hold: ["其余记录", "Other records"],
   };
   const reasons = {
+    oldMapping: [
+      "早期项目或对应关系不完整，无法核实原归属。",
+      "The earlier project or its mapping is incomplete. Check the original records.",
+    ],
     unrelated: [
       "无项目标记与这个项目没有可见联系。",
       "No evidence connecting this unassigned ID to the project.",
@@ -92,6 +96,9 @@
       "The assignments disagree or an unassigned marker remains.",
     ],
   };
+  const batch = batchView(pc, reasons);
+  const copies = { A: null, B: null };
+  let reading = null;
   const labelP = (k) =>
       k === "hold" && checklist ? t("需复核", "Needs review") : names[k][+en],
     selected = new Set();
@@ -112,6 +119,7 @@
       r.status,
     );
   const clearResult = () => {
+    batch.clear();
     $("pNextSteps").hidden = true;
     selected.clear();
     pageP = 0;
@@ -129,6 +137,7 @@
   const resetAll = () => {
     clearManual();
     clearResult();
+    copies.A = copies.B = null;
     a = b = checklist = null;
     original = target = -1;
     example = false;
@@ -173,7 +182,8 @@
         ? s.free.size + t(" 条无项目标记", " unassigned markers")
         : t("无项目清单缺失", "Unassigned list absent"),
     ].join(" · ");
-  const describe = (p) => (p.name || p.id) + " · " + p.id;
+  const describe = (p) =>
+    [p.name, ...p.rootPaths, p.id].filter(Boolean).join(" · ");
   function chooseProject(el, data, index, show) {
     el.hidden = !show;
     el.replaceChildren();
@@ -252,65 +262,113 @@
     if (example) resetAll();
     else clearManual();
     err = "";
+    copies.A = null;
     checklist = imported;
     a = null;
     original = target = -1;
     runReview();
     if (save) saveReviewed(imported);
   }
-  for (const side of ["A", "B"]) {
-    $("pChoose" + side).onclick = () => $("pInput" + side).click();
-    $("pInput" + side).onchange = async (e) => {
-      const file = e.target.files[0];
-      e.target.value = "";
-      if (!file || loading) return;
-      if (example) resetAll();
-      clearResult();
-      err = "";
-      loading = true;
-      target = -1;
-      if (side === "A") {
-        clearManual();
-        a = checklist = null;
-        original = -1;
-      } else b = null;
-      render();
-      try {
-        if (file.size > 64 * 1024 * 1024) throw Error();
-        if ((await file.slice(0, 16).text()).startsWith("SQLite format 3")) {
+  async function loadCopy(side, source, folder) {
+    if (!source || loading) return;
+    if (example) resetAll();
+    clearResult();
+    copies[side] = null;
+    err = "";
+    loading = true;
+    reading = folder ? new AbortController() : null;
+    target = -1;
+    if (side === "A") {
+      clearManual();
+      a = checklist = null;
+      original = -1;
+    } else b = null;
+    render();
+    try {
+      let raw;
+      if (folder) {
+        raw = await CopyReader.read(source, reading.signal);
+      } else {
+        if (source.size > 64 * 1024 * 1024) throw Error();
+        if ((await source.slice(0, 16).text()).startsWith("SQLite format 3")) {
           err = "sqlite";
           return;
         }
-        const raw = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
-        if (side === "A" && raw?.format === pc.PLAN) {
-          const reviewed = pc.readPlan(raw);
-          if (reviewed.demo) {
-            err = "demo";
-            return;
-          }
-          checklist = reviewed;
-        } else {
-          const data = pc.read(raw);
-          if (side === "A") {
-            a = data;
-            if (a.catalog.length === 1) original = 0;
-          } else b = data;
-        }
-      } catch {
-        err = "invalid";
-      } finally {
-        loading = false;
-        if (err === "sqlite") $("pGuide").open = true;
-        runReview();
+        raw = JSON.parse((await source.text()).replace(/^\uFEFF/, ""));
       }
-    };
+      if (side === "A" && raw?.format === pc.PLAN) {
+        const reviewed = pc.readPlan(raw);
+        if (reviewed.demo) {
+          err = "demo";
+          return;
+        }
+        checklist = reviewed;
+      } else {
+        const data = pc.read(raw);
+        if (side === "A") {
+          a = data;
+          if (a.catalog.length === 1) original = 0;
+        } else b = data;
+        if (folder) copies[side] = raw;
+      }
+    } catch (error) {
+      err = folder
+        ? Object.hasOwn(CopyReader.messages, error.message)
+          ? error.message
+          : "read"
+        : "invalid";
+    } finally {
+      loading = false;
+      reading = null;
+      if (err === "sqlite") $("pGuide").open = true;
+      runReview();
+    }
   }
+  $("pStop").onclick = () => reading?.abort();
+  for (const side of ["A", "B"]) {
+    $("pChoose" + side).onclick = () => $("pInput" + side).click();
+    $("pOpen" + side).onclick = () => $("pFolder" + side).click();
+    $("pExport" + side).onclick = () => {
+      if (copies[side])
+        download("thread-delta-private-" + side + ".json", copies[side]);
+    };
+    for (const folder of [true, false]) {
+      const input = $((folder ? "pFolder" : "pInput") + side);
+      input.onchange = (e) => {
+        const files = Array.from(e.target.files);
+        e.target.value = "";
+        if (files.length)
+          return loadCopy(side, folder ? files : files[0], folder);
+      };
+    }
+  }
+  $("pBatchRun").onclick = () => {
+    if (loading || !a || !b || example) return;
+    clearResult();
+    original = target = -1;
+    try {
+      batch.run(a, b);
+    } catch {
+      err = "invalid";
+    }
+    render();
+    $("pBatchReport").scrollIntoView({ block: "start" });
+  };
+  $("pBatchDemo").onclick = () => {
+    resetAll();
+    example = true;
+    batch.example();
+    render();
+    $("pBatchReport").scrollIntoView({ block: "start" });
+  };
   function guide() {
     if (loading) return t("正在本地读取…", "Reading locally…");
+    if (Object.hasOwn(CopyReader.messages, err))
+      return t(...CopyReader.messages[err]);
     if (err === "sqlite")
       return t(
-        "请先用上方脚本读取数据库副本，再选择生成的 JSON。",
-        "Use the script above to extract your database copy. Load the generated JSON here.",
+        "请使用上方文件夹按钮选择包含两份数据库副本和日志的目录，或载入脚本生成的 JSON。",
+        "Choose a folder with both database copies and sidecars above, or load an extracted JSON snapshot.",
       );
     if (err === "demo")
       return t(
@@ -322,6 +380,16 @@
         "未识别的文件。请选择有效项目快照，或在 A 载入清单，最大 64 MiB。",
         "Unrecognized input. Load a project snapshot or use A for a checklist. Limit 64 MiB.",
       );
+    if (a && b && !example && original < 0)
+      return t(
+        "可一次复核所有有早期归属的会话，或在 A 选择一个项目查看线索。",
+        "Recheck all earlier memberships, or choose one project in A for a closer look.",
+      );
+    if (example && !b)
+      return t(
+        "正在查看模拟数据。选择自己的文件时会自动清除示例。",
+        "Using synthetic data. Choosing your own files clears the example.",
+      );
     if (!a && !checklist)
       return t(
         "先选择旧记录。复核时，直接在 A 载入之前保存的清单。",
@@ -332,10 +400,18 @@
         "旧记录中没有可选项目，请换一份更早的快照。",
         "No project in the baseline. Try an earlier backup.",
       );
+    if (a && !b)
+      return t(
+        "请在 B 选择当前副本文件夹或快照。",
+        "Choose the current copy folder or snapshot in B.",
+      );
     if (a && original < 0)
       return t("选择需要核对的原项目。", "Choose an original project.");
     if (!b)
-      return t("请在 B 载入当前快照。", "Load the current snapshot in B.");
+      return t(
+        "请在 B 选择当前副本文件夹或快照。",
+        "Choose the current copy folder or snapshot in B.",
+      );
     if (checklist && !b.catalog.length)
       return t(
         "当前快照中没有可选的新项目，无法复核。",
@@ -382,6 +458,12 @@
     );
   }
   function render() {
+    batch.render();
+    $("pBatchRun").hidden = loading || !a || !b || example;
+    $("pStop").hidden = !reading;
+    for (const side of ["A", "B"])
+      $("pExport" + side).hidden = !copies[side] || loading;
+
     $("pInfoA").textContent = checklist
       ? checklist.entries.length +
         t(" 条已确认 · ", " reviewed · ") +
@@ -389,14 +471,14 @@
       : a
         ? info(a)
         : t(
-            "旧版全局状态 JSON、项目快照或复核清单。",
-            "Older Desktop JSON, project snapshot or saved checklist.",
+            "选择升级前的数据库副本、旧版 JSON、项目快照或 ID 清单。",
+            "Choose earlier database copies, Desktop JSON, a snapshot or a checklist.",
           );
     $("pInfoB").textContent = b
       ? info(b)
       : t(
-          "使用脚本从桌面端与服务端数据库副本生成的 JSON。",
-          "JSON extracted from copies of the desktop and server databases.",
+          "选择恢复或重启后的数据库副本，或载入项目快照。",
+          "Choose the database copies after restart or load a project snapshot.",
         );
     chooseProject($("pOriginal"), a, original, !!a && a.catalog.length > 0);
     chooseProject(
@@ -406,6 +488,9 @@
       !!checklist && !!b && b.catalog.length > 0,
     );
     for (const key of [
+      "pOpenA",
+      "pOpenB",
+      "pBatchDemo",
       "pChooseA",
       "pChooseB",
       "pDemo",
@@ -417,7 +502,7 @@
     ])
       $(key).disabled = loading;
     $("pHelp").textContent = guide();
-    $("pCases").hidden = !example;
+    $("pCases").hidden = !example || !b;
     $("pReport").hidden = !rows;
     if (!rows) {
       $("pHeading").textContent = "";
@@ -433,7 +518,7 @@
       ? n + " / " + rows.length + t(" 条归属一致", " memberships agree")
       : t("逐条核对原归属", "Review former members");
     $("pContext").textContent = [
-      describe(p),
+      (p.name || p.id) + " · " + p.id,
       p.rootPaths.join("  ·  ") || t("没有项目目录", "No project folders"),
     ].join("\n");
     const keys = checklist
@@ -500,9 +585,13 @@
     $("pPriors").checked = n > 0 && n === prior.length;
     $("pPriors").disabled = !prior.length;
     $("pPriors").indeterminate = n > 0 && n < prior.length;
-    const hidden = selected.size - currentPage.filter((r) => selected.has(r.id)).length;
+    const hidden =
+      selected.size - currentPage.filter((r) => selected.has(r.id)).length;
     $("pOffPage").textContent = hidden
-      ? t("另有 " + hidden + " 条已选记录不在当前页", hidden + " selected outside this page")
+      ? t(
+          "另有 " + hidden + " 条已选记录不在当前页",
+          hidden + " selected outside this page",
+        )
       : "";
     $("pClearSelected").disabled = !selected.size;
     $("pSave").textContent =

@@ -2,11 +2,12 @@
   <section class="intro">
     <div>
       <div class="tag">CODEX DESKTOP</div>
-      <h1 data-zh="会话还在，项目不见了？" data-en="Chats still there, project gone?"></h1>
-      <p data-zh="核对原归属，保存确认过的会话。可用随附的恢复助手批量关联，重启后再复核。" data-en="Find former members and save a reviewed checklist. Use the optional recovery assistant to reattach them in one batch, then recheck after restart."></p>
+      <h1 data-zh="会话还在原来的项目里吗？" data-en="Are your chats in the right projects?"></h1>
+      <p data-zh="用本地副本核对升级或恢复前后的归属。网页只读，所有数据留在本机。" data-en="Compare local copies before and after an update or recovery. The page reads your files on this device and leaves them unchanged."></p>
       <div class="flex ptools">
-        <button id="pDemo" class="primary" data-zh="试试 39 条会话的案例" data-en="Try the 39-chat example"></button>
-        <button id="pHow" class="link" data-zh="怎样准备快照？" data-en="How do I get snapshots?"></button>
+        <button id="pBatchDemo" class="primary" data-zh="试试复核 121 条会话" data-en="Check 121 restored chats"></button>
+        <button id="pDemo" data-zh="查看 39 条丢失案例" data-en="Try the 39-chat example"></button>
+        <button id="pHow" class="link" data-zh="如何准备副本？" data-en="Prepare copies"></button>
       </div>
     </div>
     <svg class="figure" viewBox="0 0 160 110" fill="none" aria-hidden="true">
@@ -17,23 +18,35 @@
       <circle cx="36" cy="70" r="4" fill="#f1aa52"/><circle cx="125" cy="70" r="4" fill="white" stroke="#d18a35" stroke-width="2"/>
     </svg>
   </section>
+  <div class="copyTip">
+    <strong data-zh="先备份，再选副本" data-en="Start with a backup"></strong>
+    <span data-zh="完全退出 Codex，保留独立完整备份。另复制两份数据库及其日志到同一个文件夹，只选这份工作副本。" data-en="Fully quit Codex. Keep a complete backup untouched. Put copies of both databases and their sidecars together in a separate folder. Choose only that folder."></span>
+    <div><code>.codex-global-state.sqlite</code> + <code>state_5.sqlite</code></div>
+  </div>
   <details id="pGuide" class="pg">
     <summary data-zh="准备本地副本与核对清单" data-en="Prepare private snapshots and use the checklist"></summary>
     <ol>
+      <li data-zh="每个时间点使用单独的文件夹，数据库放在顶层。保留同名的 -wal、-shm、-journal。浏览器只能检查你选中的文件，无法发现遗漏的日志。不要删除日志。" data-en="Use one separate folder for each point in time. Keep both databases at the top level with any matching -wal, -shm and -journal files. The browser cannot detect omitted sidecars. Never delete them."></li>
+      <li data-zh="在 A 选择早期副本，在 B 选择重启后的新副本。两份副本来自同一台电脑和账号。点击「复核全部项目」，也可单独选择早期项目。支持新版 Chrome 或 Edge，每组数据库合计不超过 256 MiB。" data-en="Choose an earlier copy in A and a fresh copy after restart in B from the same account and device. Select Recheck all projects or choose one earlier project. Use recent Chrome or Edge. Each pair can total up to 256 MiB."></li>
+      <li data-zh="只有独立 ID 清单时，在 A 展开清单入口，输入原项目路径和 ID，再在 B 选择当前副本与目标项目。旧版记录或较大的副本也可用下面的 Python 方法。" data-en="If you have independent IDs, expand the list option in A and enter the original paths and IDs. Select the current copy and target in B. For older or larger copies, use the Python option below."></li>
       <li data-zh="找一份故障前的 .codex-global-state.json 或其 .bak，可直接载入 A。也可用下方脚本生成旧快照。没有旧项目登记时，工具无法可靠还原原归属。" data-en="Use an older .codex-global-state.json or its JSON backup in A, or generate an earlier snapshot below. A missing baseline limits what you can establish."></li>
       <li data-zh="完全退出 Codex。从同一账号、同一台电脑的稳定备份中，把 state_5.sqlite 和 .codex-global-state.sqlite（旧版用 .codex-global-state.json）放进同一个独立目录，如 after。保留数据库配套文件。若有未合并日志，请换用一致的完整快照。" data-en="Quit Codex. Use stable copies of state_5.sqlite and .codex-global-state.sqlite (or legacy .codex-global-state.json) together in a folder such as after, from the same account and machine. Keep all sidecars. If a journal is pending, use a consistent standalone backup."></li>
-      <li data-zh="在项目解压目录用 Python 3 运行下方命令，B 载入生成的 after.json。Windows 可将 python3 换成 py。需要用标题在桌面端找对话时，可加 --titles。" data-en="In the extracted ZIP directory, run the command below with Python 3. Use py on Windows. Add --titles to identify chats in the desktop app. Load the resulting after.json in B."></li>
+      <li data-zh="可选步骤。在源码解压目录用 Python 3 运行下方命令，B 载入生成的 after.json。Windows 可将 python3 换成 py。需要用标题在桌面端找对话时，可加 --titles。" data-en="Optionally, in the extracted source ZIP directory, run the command below with Python 3. Use py on Windows. Add --titles to identify chats in the desktop app. Load the resulting after.json in B."></li>
     </ol>
     <code class="cmd">python3 project_snapshot.py after -o after.json</code>
     <p data-zh="保存私有清单后，在桌面应用里为原目录建好本地项目。可手动移入会话，或完全退出 Codex，启动恢复助手批量关联。重启并退出应用后，重新生成一份快照。A 载入清单，B 载入新快照，再选择新项目。请在应用里打开重要对话并检查侧栏。" data-en="Save the private checklist and create a local project for the original folders. Move reviewed chats in the app or quit Codex completely and use the recovery assistant. Restart and quit, then capture a fresh snapshot. Load the checklist in A and the new snapshot in B. Select the replacement and check important chats in the sidebar."></p>
     <p data-zh="Windows 独立版支持直接载入旧记录重建已消失的本地项目，需保留原目录和可核实的历史会话。实验性恢复会备份并修改两份本地数据库，请先读 RECOVERY.md。示例清单不能用于恢复。" data-en="The Windows assistant can rebuild a missing project from an earlier record when folders and documented chats survive. Experimental recovery backs up and edits both databases. Read RECOVERY.md first. Sample checklists are excluded."></p>
   </details>
   <div class="cards">
-    <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="故障前的记录" data-en="Earlier state"></h2></div>
+    <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="早期记录" data-en="Earlier state"></h2></div>
       <p id="pInfoA"></p>
       <select hidden id="pOriginal" aria-label="Original project"></select>
-      <div class="actions"><button id="pChooseA" class="choose" data-zh="载入旧记录或清单" data-en="Load baseline or checklist"></button></div>
+      <div class="actions">
+        <button id="pOpenA" class="primary" data-zh="选择早期副本文件夹" data-en="Choose earlier folder"></button>
+        <input type="file" id="pFolderA" webkitdirectory multiple hidden>
+        <button id="pChooseA" data-zh="载入旧记录或清单" data-en="Load baseline or checklist"></button></div>
       <input hidden type="file" id="pInputA">
+      <button class="link snapshotSave" hidden id="pExportA" data-zh="保存私人快照（含路径与 ID）" data-en="Save private snapshot with paths and IDs"></button>
       <details id="pManual" class="pg">
         <summary data-zh="已有独立的会话 ID 清单？" data-en="Already have a list of chat IDs?"></summary>
         <p data-zh="只填你已核实的 ID。可直接保存为恢复清单，也可复查现有项目。" data-en="Enter only IDs you have verified. Save them for recovery or recheck a project."></p>
@@ -48,17 +61,46 @@
         <p role="alert" id="pBadIDs" hidden data-zh="请检查绝对路径及每行的 ID，去掉重复项、说明文字和标点。恢复清单每批最多 10,000 条。" data-en="Check the absolute paths and IDs. Remove duplicates, descriptions and punctuation. Save up to 10,000 IDs per recovery batch."></p>
       </details>
     </section>
-    <section class="card"><div class="flex"><b class="step">B</b><h2 data-zh="当前快照" data-en="Current snapshot"></h2></div>
+    <section class="card"><div class="flex"><b class="step">B</b><h2 data-zh="当前记录" data-en="Current records"></h2></div>
       <p id="pInfoB"></p>
       <select hidden id="pTarget" aria-label="Replacement project"></select>
-      <div class="actions"><button id="pChooseB" class="choose" data-zh="载入当前快照" data-en="Load current snapshot"></button></div>
+      <div class="actions">
+        <button id="pOpenB" class="primary" data-zh="选择当前副本文件夹" data-en="Choose current folder"></button>
+        <input type="file" id="pFolderB" webkitdirectory multiple hidden>
+        <button id="pChooseB" data-zh="载入当前快照" data-en="Load current snapshot"></button></div>
       <input hidden type="file" id="pInputB">
+      <button class="link snapshotSave" hidden id="pExportB" data-zh="保存私人快照（含路径与 ID）" data-en="Save private snapshot with paths and IDs"></button>
     </section>
   </div>
   <div class="bar strip">
     <div id="pHelp" class="brief" role="status"></div>
-    <button class="link" id="pReset" data-zh="清空" data-en="Reset"></button>
+    <div class="actions">
+      <button id="pStop" hidden data-zh="停止读取" data-en="Stop reading"></button>
+      <button id="pBatchRun" hidden class="primary" data-zh="复核全部项目" data-en="Recheck all projects"></button>
+      <button class="link" id="pReset" data-zh="清空" data-en="Reset"></button></div>
   </div>
+  <section hidden id="pBatchReport" class="card">
+    <div class="bar">
+      <div><div class="tag" id="pBatchScope"></div><h2 id="pBatchHeading" role="status"></h2></div>
+      <button id="pBatchCounts" data-zh="下载统计（无 ID）" data-en="Counts without IDs"></button>
+    </div>
+    <div id="pBatchExample" hidden>
+      <p data-zh="模拟 36 个项目，3 个项目重建后恢复了 62、16、43 条会话，另外 99 条保持原归属。" data-en="In this example, three rebuilt projects regained 62, 16 and 43 chats. The other 99 kept their projects."></p>
+      <label><input type="checkbox" id="pSwap"><span data-zh="互换两条归属，保持每组总数不变" data-en="Swap two chats while keeping each project count the same"></span></label>
+    </div>
+    <p id="pBatchNote" class="note"></p>
+    <div class="bar">
+      <input type="search" id="pBatchSearch" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <label><input type="checkbox" id="pBatchProblems"><span data-zh="仅看需核实的项目" data-en="Only projects to review"></span></label>
+      <span id="pBatchShown" class="sub"></span>
+    </div>
+    <div id="pBatchList"></div>
+    <div class="bar" id="pBatchPages">
+      <button id="pBatchPrev" data-zh="上一页" data-en="Previous"></button>
+      <span id="pBatchPage" class="meta"></span>
+      <button id="pBatchNext" data-zh="下一页" data-en="Next"></button>
+    </div>
+  </section>
   <p id="pNextSteps" class="note" role="status" hidden data-zh="清单下载后，先在 Codex 中为原目录建好本地项目，完全退出 Codex。打开 ThreadDelta-Windows-x64.exe 或 recovery_gui.py，确认数据目录并导入清单，核对后点「恢复」。实验性功能会写入数据库，详见 RECOVERY.md。" data-en="After downloading, set up a local project for the original folders and fully quit Codex. Open ThreadDelta-Windows-x64.exe or recovery_gui.py, confirm the profile and import the checklist, review and select Restore. This experimental feature edits databases. See RECOVERY.md."></p>
   <div id="pCases" hidden>
     <label for="pScenario" class="tag" data-zh="模拟数据" data-en="SYNTHETIC DATA"></label>
