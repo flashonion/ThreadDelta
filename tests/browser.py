@@ -1,5 +1,5 @@
 """Integration smoke test. Needs Python Playwright and Chromium."""
-import os, pathlib, tempfile, json, shutil
+import subprocess, sys, os, pathlib, tempfile, json, shutil
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
@@ -65,12 +65,99 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
     with page.expect_download() as dm:click('feedback')
     direct=json.loads(dm.value.path().read_text())
     print(direct)
-    assert not direct['fromManifest'] and direct['counts']==dict(missing=1,extended=1,empty=1,changed=1,duplicate=1,smaller=1,match=99,new=0,unreadable=0)
+    assert not direct['fromManifest'] and direct['counts']==dict(missing=1,extended=1,empty=1,changed=1,duplicate=1,smaller=1,match=99,new=0,unreadable=0,encoding=0,longer=0,relocated=0)
     click('reset')
     page.set_input_files('#fa',a)
     page.set_input_files('#fb',a)
     click('go')
     page.locator('#warn').filter(has_text='完整路径').wait_for()
+    # Repeatable, public migration example. Read actual downloaded files.
+    sample=work/'fixtures'
+    subprocess.run([sys.executable,str(root/'examples'/'make_sample.py'),str(sample)],check=True)
+    def export(button,name):
+        with page.expect_download() as dm:click(button)
+        dest=work/name
+        dm.value.save_as(dest)
+        return json.loads(dest.read_text())
+    click('reset')
+    page.set_input_files('#fa',sample/'A'/'sessions')
+    page.set_input_files('#fb',sample/'B'/'sessions')
+    click('go')
+    page.wait_for_selector('.row')
+    raw=export('feedback','sample-counts.json')
+    print('Equal totals run',raw)
+    assert all(x['files']==105 and x['bytes']==18480 for x in raw['inventory'])
+    assert raw['counts']['match']==103 and raw['counts']['missing']==raw['counts']['new']==raw['counts']['changed']==1
+    assert sum(raw['counts'].values())==106
+    assert all(x['possible']==1 for x in raw['excluded'])
+    page.set_input_files('#moreA',sample/'A'/'archived_sessions')
+    page.set_input_files('#moreB',sample/'B'/'archived_sessions')
+    left=export('save','before.json')
+    right=export('saveB','after.json')
+    assert left['format']==right['format']=='ThreadDelta/2'
+    assert len(left['entries'])==len(right['entries'])==107
+    click('reset')
+    page.set_input_files('#fm',work/'before.json')
+    page.wait_for_selector('#save:disabled')
+    page.set_input_files('#fmB',work/'after.json')
+    click('go')
+    page.wait_for_selector('.row')
+    two=export('feedback','two.json')
+    print('Two manifests',two)
+    assert two['fromManifest'] and two['toManifest'] and two['counts']['longer']==two['counts']['smaller']==1
+    assert two['inventory'][1]['archive']==2
+    assert 'de170000' not in json.dumps(two)
+    page.select_option('#order','loss')
+    page.select_option('#filter','longer')
+    assert page.locator('.row').count()==1
+    page.set_input_files('#fb',sample/'B')
+    click('go')
+    page.wait_for_selector('.row')
+    full=export('private','detail.json')
+    assert full['summary']['counts']['extended']==1 and full['summary']['counts']['longer']==0
+    assert 'de170000' in json.dumps(full) and 'bravo' not in json.dumps(full)
+    page.fill('#search','archived_sessions/')
+    assert page.locator('.row').count()==2
+    page.fill('#search','')
+    for w in [320,375,768,1024,1280]:
+        page.set_viewport_size({'width':w,'height':1000})
+        for _ in range(2):
+            click('lang')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
+    click('reset')
+    page.set_input_files('#fa',sample/'A')
+    page.set_input_files('#fb',sample/'B')
+    click('go')
+    page.wait_for_selector('.row')
+    page.select_option('#filter','review')
+    assert page.locator('.row').count()==3
+    # Remove one synthetic file after selecting it. The second copy still has both IDs.
+    click('reset')
+    source=work/'transient-input'
+    source.mkdir()
+    copy=work/'intact-copy'
+    for f in sorted((sample/'A'/'sessions').glob('rollout-*.jsonl'))[:2]:
+        shutil.copyfile(f,source/f.name)
+    shutil.copytree(source,copy)
+    page.set_input_files('#fa',source)
+    page.locator("#statsA li").nth(1).wait_for(state="attached")
+    missing=sorted(source.iterdir())[0]
+    missing.unlink()
+    partial=export('save','partial.json')
+    assert len(partial['entries'])==2 and sum(bool(x.get('failed')) for x in partial['entries'])==1
+    assert '部分文件' in data('notice') and missing.name in page.locator('#statsA details[open]').inner_text()
+    assert 'transient-input' not in json.dumps(partial)
+    click('reset')
+    page.set_input_files('#fm',work/'partial.json')
+    page.set_input_files('#fb',copy)
+    click('go')
+    page.wait_for_selector('.row')
+    stats=export('feedback','failure-counts.json')
+    print('Interrupted read',stats)
+    assert stats['counts']['unreadable']==stats['counts']['match']==1
+    assert stats['counts']['missing']==stats['counts']['new']==0
+    for token in ['de170000','transient-input','intact-copy','alpha','rollout-',next(x['sum'] for x in partial['entries'] if x.get('sum'))]:
+        assert token not in json.dumps(stats)
     assert not errors and not external,(errors,external)
     browser.close()
     print('Browser tests passed. No external requests.')
