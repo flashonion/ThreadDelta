@@ -1,0 +1,197 @@
+.modes {
+  display: flex;
+  gap: 3px;
+  margin-top: 18px;
+  border-radius: 10px;
+  background: #e7ede9;
+  padding: 4px;
+  width: fit-content;
+  max-width: 100%;
+}
+.modes button {
+  font-size: 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 7px 16px;
+  color: #4a625f;
+  line-height: 1.3;
+}
+.modes button[aria-pressed="true"] {
+  background: white;
+  border-color: #d1dfd9;
+  box-shadow: 0 1px 2px #22382f10;
+  color: #065948;
+}
+#projectView {
+  overflow-wrap: anywhere;
+}
+.ptools {
+  margin-top: 16px;
+}
+.pg {
+  font-size: 14px;
+  margin: 14px 0 20px;
+  color: #43605d;
+}
+.pg .cmd {
+  display: block;
+  padding: 12px 16px;
+  border-radius: 7px;
+  background: #e6efea;
+  color: #144c43;
+  margin: 10px 0;
+}
+.pg li {
+  margin: 8px 0;
+}
+#projectView .card select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+#pCases {
+  margin: 16px 0;
+}
+#pCases select {
+  margin: 0 0 6px 8px;
+  padding: 5px 9px;
+}
+#pReport {
+  margin-top: 20px;
+  gap: 12px;
+}
+#pReport .nums {
+  margin: 0;
+}
+#pReport .nums button {
+  border: 1px solid transparent;
+  color: #244945;
+  background: #f1f5f3;
+  min-width: 0;
+}
+#pReport .nums .on {
+  border-color: #11644e;
+}
+#pReport .nums .warn {
+  background: #fff3e2;
+  color: #884811;
+}
+#pReport .nums .ok {
+  background: #e2f4ea;
+  color: #0b6049;
+}
+#pReport .note {
+  margin: 0;
+}
+#pReport .note.ok {
+  background: #e2f4ea;
+  color: #0b6049;
+}
+#pReport label {
+  font-size: 14px;
+  cursor: pointer;
+}
+#pReport input[type="checkbox"] {
+  accent-color: #086655;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+#pReport .pfilters select {
+  width: auto;
+  max-width: 100%;
+}
+#pReport .pfilters {
+  margin-top: 4px;
+}
+#pRows article {
+  padding: 12px 0;
+  border-top: 1px solid #e0e8e4;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+#pRows article > div {
+  flex: 1;
+  min-width: 0;
+}
+#pRows details {
+  font-size: 13px;
+  color: #48635c;
+  margin: 5px 0 0;
+}
+#pRows summary {
+  font-weight: 500;
+}
+#pRows code {
+  font-size: 13px;
+  user-select: all;
+}
+#pRows .pill.verified,
+#pRows .pill.intact,
+#pRows .pill.prior {
+  background: #e2f4ea;
+  color: #0b6049;
+}
+#pRows .pill.excluded {
+  background: #eff1f2;
+  color: #51615b;
+}
+#pRows .flex {
+  gap: 8px;
+}
+#pContext {
+  white-space: pre-line;
+}
+@media (max-width: 600px) {
+  .modes button {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+  #pReport .pfilters > * {
+    width: 100% !important;
+  }
+  #pCases select {
+    margin-left: 0;
+  }
+  #pRows article {
+    gap: 6px;
+  }
+  .pg ol {
+    padding-left: 22px;
+  }
+  .ptools {
+    gap: 6px;
+  }
+  .ptools button {
+    padding: 7px 9px;
+  }
+  #pReport .nums button {
+    padding: 7px;
+  }
+}
+#pManual {
+  margin: 0;
+}
+#pManual label {
+  font-size: 13px;
+}
+#pManual p {
+  margin: 8px 0;
+  font-size: 13px;
+}
+#pManual textarea {
+  resize: vertical;
+  width: 100%;
+  display: block;
+  padding: 8px;
+  border: 1px solid #b5c9c1;
+  border-radius: 7px;
+  margin: 3px 0 10px;
+  font: 13px/1.4 monospace;
+}
+#pManual #pBadIDs {
+  color: #95481c;
+}
+#pCases {
+  scroll-margin-top: 16px;
+}

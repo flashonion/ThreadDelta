@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>ThreadDelta · 0.2</title>
+<title>ThreadDelta · 0.3</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#182f32;background:#f5f6f3;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif}
 main{max-width:1080px;margin:auto;padding:0 28px 40px}header,.bar,.meta,.actions,.brand,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar,.meta{justify-content:space-between}header{padding:22px 0;border-bottom:1px solid #d9dfda}.brand{font-size:21px;letter-spacing:-.8px;font-weight:750}.brand svg{width:36px}small,.sub,.meta,footer{font-size:13px;color:#516461}.tag,b.step,.num,code,.ver{font-family:ui-monospace,Consolas,monospace}.tag,.ver{font-size:12px;font-weight:600;letter-spacing:.5px}.tag{color:#126953}.ver{color:#647a73}
@@ -54,8 +54,208 @@ select,input[type=search]{max-width:100%;min-width:0}
 #reportActions{width:100%}#reportActions button{flex:1;padding:6px 5px}
 #onboard{padding-top:4px}.brief{width:100%}#onboard .tag{font-size:12px}
 }
+.modes {
+  display: flex;
+  gap: 3px;
+  margin-top: 18px;
+  border-radius: 10px;
+  background: #e7ede9;
+  padding: 4px;
+  width: fit-content;
+  max-width: 100%;
+}
+.modes button {
+  font-size: 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 7px 16px;
+  color: #4a625f;
+  line-height: 1.3;
+}
+.modes button[aria-pressed="true"] {
+  background: white;
+  border-color: #d1dfd9;
+  box-shadow: 0 1px 2px #22382f10;
+  color: #065948;
+}
+#projectView {
+  overflow-wrap: anywhere;
+}
+.ptools {
+  margin-top: 16px;
+}
+.pg {
+  font-size: 14px;
+  margin: 14px 0 20px;
+  color: #43605d;
+}
+.pg .cmd {
+  display: block;
+  padding: 12px 16px;
+  border-radius: 7px;
+  background: #e6efea;
+  color: #144c43;
+  margin: 10px 0;
+}
+.pg li {
+  margin: 8px 0;
+}
+#projectView .card select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+#pCases {
+  margin: 16px 0;
+}
+#pCases select {
+  margin: 0 0 6px 8px;
+  padding: 5px 9px;
+}
+#pReport {
+  margin-top: 20px;
+  gap: 12px;
+}
+#pReport .nums {
+  margin: 0;
+}
+#pReport .nums button {
+  border: 1px solid transparent;
+  color: #244945;
+  background: #f1f5f3;
+  min-width: 0;
+}
+#pReport .nums .on {
+  border-color: #11644e;
+}
+#pReport .nums .warn {
+  background: #fff3e2;
+  color: #884811;
+}
+#pReport .nums .ok {
+  background: #e2f4ea;
+  color: #0b6049;
+}
+#pReport .note {
+  margin: 0;
+}
+#pReport .note.ok {
+  background: #e2f4ea;
+  color: #0b6049;
+}
+#pReport label {
+  font-size: 14px;
+  cursor: pointer;
+}
+#pReport input[type="checkbox"] {
+  accent-color: #086655;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+#pReport .pfilters select {
+  width: auto;
+  max-width: 100%;
+}
+#pReport .pfilters {
+  margin-top: 4px;
+}
+#pRows article {
+  padding: 12px 0;
+  border-top: 1px solid #e0e8e4;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+#pRows article > div {
+  flex: 1;
+  min-width: 0;
+}
+#pRows details {
+  font-size: 13px;
+  color: #48635c;
+  margin: 5px 0 0;
+}
+#pRows summary {
+  font-weight: 500;
+}
+#pRows code {
+  font-size: 13px;
+  user-select: all;
+}
+#pRows .pill.verified,
+#pRows .pill.intact,
+#pRows .pill.prior {
+  background: #e2f4ea;
+  color: #0b6049;
+}
+#pRows .pill.excluded {
+  background: #eff1f2;
+  color: #51615b;
+}
+#pRows .flex {
+  gap: 8px;
+}
+#pContext {
+  white-space: pre-line;
+}
+@media (max-width: 600px) {
+  .modes button {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+  #pReport .pfilters > * {
+    width: 100% !important;
+  }
+  #pCases select {
+    margin-left: 0;
+  }
+  #pRows article {
+    gap: 6px;
+  }
+  .pg ol {
+    padding-left: 22px;
+  }
+  .ptools {
+    gap: 6px;
+  }
+  .ptools button {
+    padding: 7px 9px;
+  }
+  #pReport .nums button {
+    padding: 7px;
+  }
+}
+#pManual {
+  margin: 0;
+}
+#pManual label {
+  font-size: 13px;
+}
+#pManual p {
+  margin: 8px 0;
+  font-size: 13px;
+}
+#pManual textarea {
+  resize: vertical;
+  width: 100%;
+  display: block;
+  padding: 8px;
+  border: 1px solid #b5c9c1;
+  border-radius: 7px;
+  margin: 3px 0 10px;
+  font: 13px/1.4 monospace;
+}
+#pManual #pBadIDs {
+  color: #95481c;
+}
+#pCases {
+  scroll-margin-top: 16px;
+}
+
 </style><body><main>
-<header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.2 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
+<header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.3 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
+<nav class="modes"><button id="fileTab" aria-pressed="true" data-zh="会话文件" data-en="Session files"></button><button id="projectTab" aria-pressed="false" data-zh="项目归属" data-en="Project membership"></button></nav>
+<section id="filesView">
 <section class="intro"><div><div class="tag">CODEX &nbsp; / &nbsp; CLAUDE CODE</div><h1 data-t="title"></h1><p data-t="intro"></p><div class="flex" id="onboard"><button id="demo" class="link" data-t="demo"></button><span class="tag" data-t="offline"></span></div></div>
 <svg class="figure" viewBox="0 0 160 95" fill="none" aria-hidden="true"><g stroke-width="2"><path stroke="#88b3a3" d="M23 15H137M23 55H137M23 75H137"/><path d="M23 35h54" stroke="#c68b46" stroke-dasharray="5 4"/><path stroke="#297e69" d="M77 55c30 0 24-20 60-20"/></g><g fill="#16725d"><circle cx="23" cy="15" r="5"/><circle cx="23" cy="55" r="5"/><circle cx="23" cy="75" r="5"/><circle cx="137" cy="15" r="5"/><circle cx="137" cy="35" r="5"/><circle cx="137" cy="55" r="5"/><circle cx="137" cy="75" r="5"/></g><g fill="#e4a557"><circle cx="23" cy="35" r="5"/><circle cx="77" cy="35" r="4"/></g></svg></section>
 <div class="cards"><section class="card">
@@ -88,7 +288,95 @@ select,input[type=search]{max-width:100%;min-width:0}
 <p class="sub" id="scope" data-t="scope"></p><div id="coverage" class="sub"></div><div class="nums" id="nums"></div><p id="summary"></p><div id="warn" class="note" hidden></div>
 <div class="bar foot"><div class="flex" id="filters"><select id="filter" aria-label="Status"></select><select id="order" aria-label="Sort"><option value="priority" data-t="priority"></option><option value="loss" data-t="loss"></option><option value="size" data-t="size"></option></select><input type="search" id="search" aria-label="ID"></div><div class="meta" id="count"></div></div>
 <div id="list"></div><div class="meta pages"><button id="prev">←</button><span id="page"></span><button id="next">→</button></div>
-</section><footer data-t="limit"></footer></main>
+</section><footer data-t="limit"></footer></section>
+<section id="projectView" hidden>
+  <section class="intro">
+    <div>
+      <div class="tag">CODEX DESKTOP</div>
+      <h1 data-zh="会话还在，项目不见了？" data-en="Chats still there, project gone?"></h1>
+      <p data-zh="找出哪些会话曾属于这个项目，逐条确认后保存清单。重新分配并重启桌面应用后，用清单复核。" data-en="Find former members, review possible matches and save a checklist. After moving chats in the desktop app, restart it and recheck your list."></p>
+      <div class="flex ptools">
+        <button id="pDemo" class="primary" data-zh="试试 39 条会话的案例" data-en="Try the 39-chat example"></button>
+        <button id="pHow" class="link" data-zh="怎样准备快照？" data-en="How do I get snapshots?"></button>
+      </div>
+    </div>
+    <svg class="figure" viewBox="0 0 160 110" fill="none" aria-hidden="true">
+      <path d="M14 20h30l10 10h90v64H14z" fill="#e2efe9" stroke="#136f5b" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M14 44H145" stroke="#136f5b" stroke-width="2"/>
+      <g stroke-width="2"><path d="M39 58h73m-73 24h73" stroke="#327764"/><path d="M39 70h73" stroke="#db9845" stroke-dasharray="4 3"/></g>
+      <g fill="#086655"><circle cx="36" cy="58" r="4"/><circle cx="36" cy="82" r="4"/><circle cx="114" cy="58" r="4"/><circle cx="114" cy="82" r="4"/></g>
+      <circle cx="36" cy="70" r="4" fill="#f1aa52"/><circle cx="125" cy="70" r="4" fill="white" stroke="#d18a35" stroke-width="2"/>
+    </svg>
+  </section>
+  <details id="pGuide" class="pg">
+    <summary data-zh="准备本地副本与核对清单" data-en="Prepare private snapshots and use the checklist"></summary>
+    <ol>
+      <li data-zh="找一份故障前的 .codex-global-state.json 或其 .bak，可直接载入 A。也可用下方脚本生成旧快照。没有旧项目登记时，工具无法可靠还原原归属。" data-en="Use an older .codex-global-state.json or its JSON backup in A, or generate an earlier snapshot below. A missing baseline limits what you can establish."></li>
+      <li data-zh="完全退出 Codex。从同一账号、同一台电脑的稳定备份中，把 state_5.sqlite 和 .codex-global-state.sqlite（旧版用 .codex-global-state.json）放进同一个独立目录，如 after。保留数据库配套文件。若有未合并日志，请换用一致的完整快照。" data-en="Quit Codex. Use stable copies of state_5.sqlite and .codex-global-state.sqlite (or legacy .codex-global-state.json) together in a folder such as after, from the same account and machine. Keep all sidecars. If a journal is pending, use a consistent standalone backup."></li>
+      <li data-zh="在项目解压目录用 Python 3 运行下方命令，B 载入生成的 after.json。Windows 可将 python3 换成 py。需要用标题在桌面端找对话时，可加 --titles。" data-en="In the extracted ZIP directory, run the command below with Python 3. Use py on Windows. Add --titles to identify chats in the desktop app. Load the resulting after.json in B."></li>
+    </ol>
+    <code class="cmd">python3 project_snapshot.py after -o after.json</code>
+    <p data-zh="核实后保存私有清单。用桌面应用为原目录建一个新项目，手动移入确认过的会话。重启并退出应用后，重新生成一份快照。A 载入清单，B 载入新快照，再选择新项目。请在应用里打开重要对话并检查侧栏。" data-en="Save the private checklist. Create a replacement in the app for the original folder and move only confirmed chats. Restart and quit, then capture a fresh snapshot. Load the checklist in A and the new snapshot in B. Select the replacement and check important chats in the sidebar."></p>
+  </details>
+  <div class="cards">
+    <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="故障前的记录" data-en="Earlier state"></h2></div>
+      <p id="pInfoA"></p>
+      <select hidden id="pOriginal" aria-label="Original project"></select>
+      <div class="actions"><button id="pChooseA" class="choose" data-zh="载入旧记录或清单" data-en="Load baseline or checklist"></button></div>
+      <input hidden type="file" id="pInputA">
+      <details id="pManual" class="pg">
+        <summary data-zh="已有独立的会话 ID 清单？" data-en="Already have a list of chat IDs?"></summary>
+        <p data-zh="用已核实的清单复查现有项目。这里不推断过去的归属。" data-en="Recheck a project against your own reviewed list. This cannot establish its history."></p>
+        <label for="pRoots" data-zh="原项目绝对路径，每行一个" data-en="Original absolute folders, one per line"></label>
+        <textarea rows="2" id="pRoots" autocomplete="off" spellcheck="false"></textarea>
+        <label for="pIDs" data-zh="仅填会话 ID，每行一个" data-en="Only thread IDs, one per line"></label>
+        <textarea rows="4" id="pIDs" autocomplete="off" spellcheck="false"></textarea>
+        <button id="pUseIDs" data-zh="使用这份清单复核" data-en="Recheck these IDs"></button>
+        <p role="alert" id="pBadIDs" hidden data-zh="请检查绝对路径及每行的 ID，去掉重复项、说明文字和标点。" data-en="Check the absolute paths and IDs. Remove duplicates, descriptions and punctuation."></p>
+      </details>
+    </section>
+    <section class="card"><div class="flex"><b class="step">B</b><h2 data-zh="当前快照" data-en="Current snapshot"></h2></div>
+      <p id="pInfoB"></p>
+      <select hidden id="pTarget" aria-label="Replacement project"></select>
+      <div class="actions"><button id="pChooseB" class="choose" data-zh="载入当前快照" data-en="Load current snapshot"></button></div>
+      <input hidden type="file" id="pInputB">
+    </section>
+  </div>
+  <div class="bar strip">
+    <div id="pHelp" class="brief" role="status"></div>
+    <button class="link" id="pReset" data-zh="清空" data-en="Reset"></button>
+  </div>
+  <div id="pCases" hidden>
+    <label for="pScenario" class="tag" data-zh="模拟数据" data-en="SYNTHETIC DATA"></label>
+    <select id="pScenario">
+      <option value="lost" data-zh="项目消失后" data-en="After disappearance"></option>
+      <option value="restored" data-zh="重新分配并重启后" data-en="Reassigned and restarted"></option>
+      <option value="stale" data-zh="仅服务端更新" data-en="Server updated alone"></option>
+      <option value="swapped" data-zh="总数相同，错配一条" data-en="Same count, one wrong ID"></option>
+    </select>
+    <p class="sub" data-zh="这里假设旧记录的 21 条中有 20 条仍在，另有 19 条只有目录线索。实际事故未公布这些 ID 的交集。重启示例使用预先核对的模拟清单。" data-en="This example assumes 20 of 21 earlier assignments survived and 19 more share the folder. The incident did not disclose that overlap. Restart examples use a predetermined synthetic checklist."></p>
+  </div>
+  <div id="pReport" class="card" hidden>
+    <div class="bar"><h2 id="pHeading"></h2><button id="pCounts" data-zh="下载统计（无 ID）" data-en="Counts without IDs"></button></div>
+    <div id="pContext" class="sub"></div>
+    <div class="nums" id="pNumbers"></div>
+    <p id="pNote" class="note"></p>
+    <div id="pReview" class="bar">
+      <label class="flex"><input type="checkbox" id="pPriors"><span data-zh="勾选全部有旧归属记录的会话" data-en="Select all with previous membership"></span></label>
+      <button id="pSave" class="primary"></button>
+    </div>
+    <div class="flex pfilters">
+      <select id="pFilter" aria-label="Membership status"></select>
+      <input id="pSearch" type="search" aria-label="ID or title">
+      <span class="sub" id="pShowing"></span>
+    </div>
+    <div id="pRows"></div>
+    <div class="meta pages"><button id="pPrev">←</button><span id="pPage"></span><button id="pNext">→</button></div>
+  </div>
+  <footer data-zh="只读取你选择的副本。快照与清单含会话 ID 和本地路径，请自行保管。工具不会更改 Codex，也无法确认聊天正文是否完整。" data-en="Reads selected copies only. Snapshots and checklists contain IDs and paths. Keep them private. This tool never edits Codex or validates chat contents."></footer>
+</section>
+
+</main>
 <script>// ThreadDelta compares selected files locally. It never opens files for writing.
 const TD = (() => {
   const block = 4 * 1024 * 1024;
@@ -365,7 +653,7 @@ const TD = (() => {
   // Keep shareable data allowlisted. Never spread original records into an export.
   function summary(a, b, rows, demo = false) {
     return {
-      version: "0.2",
+      version: "0.3",
       demo,
       fromManifest: !!a.manifest,
       toManifest: !!b.manifest,
@@ -1162,4 +1450,1087 @@ $("feedback").onclick = () =>
 $("private").onclick = () =>
   download("thread-delta-private-details.json", TD.details(A, B, rows, demo));
 display();
+</script><script>// Only explicit cross-store mappings can verify a project. Directory matches
+// can suggest candidates, never establish membership or identity.
+const ProjectCheck = (() => {
+  const FORMAT = "ThreadDelta/projects-1",
+    PLAN = "ThreadDelta/review-1";
+  const keys = {
+    local: "local-projects",
+    assigned: "thread-project-assignments",
+    free: "projectless-thread-ids",
+    host: "thread-project-membership-host-ids",
+    map: "app-server-project-id-by-legacy-project-id-by-host",
+  };
+  function need(test) {
+    if (!test) throw new Error("Unsupported project data");
+  }
+  function object(v) {
+    need(v && typeof v === "object" && !Array.isArray(v));
+    return v;
+  }
+  function array(v) {
+    need(Array.isArray(v));
+    return v;
+  }
+  function str(v) {
+    need(typeof v === "string" && !v.includes("\0"));
+    return v;
+  }
+  function id(v) {
+    need(
+      str(v).trim() === v &&
+        v.length > 0 &&
+        v.length <= 512 &&
+        !/[\r\n\t]/.test(v),
+    );
+    return v;
+  }
+  function flag(v) {
+    need(typeof v === "boolean");
+    return v;
+  }
+  function unique(m, k, v) {
+    need(!m.has(k));
+    m.set(k, v);
+  }
+  function pathKey(raw) {
+    let p = str(raw);
+    // Match absolute Windows paths, including extended-length paths, by segment.
+    // Preserve case and literal backslashes for POSIX directories.
+    if (/^(?:[a-z]:[\\/]|\\\\|\/\/)/i.test(p)) {
+      p = p
+        .replaceAll("\\", "/")
+        .replace(/^\/\/\?\/unc\//i, "//")
+        .replace(/^\/\/\?\//, "")
+        .toLowerCase();
+      if (!/^(?:[a-z]:\/|\/\/[^/]+\/[^/]+)/.test(p)) return "";
+    } else if (!p.startsWith("/")) return "";
+    p = p.replace(/\/+$/, "");
+    if (/^[a-z]:$/i.test(p) || /(?:^|\/)\.{1,2}(?:\/|$)/.test(p)) return "";
+    return p;
+  }
+  const sameRoots = (a, b) => {
+    const left = a.map(pathKey).sort(),
+      right = b.map(pathKey).sort();
+    return (
+      !!left.length &&
+      left.length === right.length &&
+      left.every((x, i) => x && x === right[i])
+    );
+  };
+  const under = (cwd, paths) => {
+    const key = pathKey(cwd);
+    return paths.some((path) => {
+      const root = pathKey(path);
+      return !!root && (root === key || key.startsWith(root + "/"));
+    });
+  };
+  function project(x) {
+    object(x);
+    const rootPaths = array(x.rootPaths).map(str);
+    const linked =
+      (x.linked !== undefined && flag(x.linked)) ||
+      [
+        "chatGptBacking",
+        "retiredChatGptBacking",
+        "chatGptBackingCreation",
+      ].some((k) => x[k] != null) ||
+      rootPaths.some((p) =>
+        /(?:^|[\\/])\.chatgpt-projects(?:[\\/]|$)/i.test(p),
+      );
+    return { id: id(x.id), name: str(x.name), rootPaths, linked };
+  }
+  function read(input) {
+    const raw = object(input),
+      pack = raw.format === FORMAT;
+    need(pack || raw.format === undefined);
+    const d = pack ? raw.desktop : raw,
+      s = pack ? raw.server : null;
+    need(d || s);
+    if (pack) {
+      need(d === null || object(d));
+      need(s === null || object(s));
+    }
+    const local = new Map(),
+      server = new Map(),
+      threads = new Map(),
+      assigned = new Map(),
+      free = new Set(),
+      foreign = new Set(),
+      owners = new Set();
+    const mapping = new Map(),
+      reverse = new Map();
+    if (d) {
+      object(d);
+      need(
+        [keys.local, keys.assigned, keys.free].some((k) => Object.hasOwn(d, k)),
+      );
+      for (const [k, v] of Object.entries(
+        object(d[keys.local] === undefined ? {} : d[keys.local]),
+      )) {
+        const x = project(v);
+        need(x.id === k);
+        local.set(k, x);
+      }
+      for (const [k, v] of Object.entries(
+        object(d[keys.assigned] === undefined ? {} : d[keys.assigned]),
+      )) {
+        id(k);
+        if (v === null) continue;
+        if (id(object(v).projectKind) === "local")
+          assigned.set(k, id(v.projectId));
+        else foreign.add(k);
+      }
+      if (d[keys.free] !== undefined)
+        for (const k of array(d[keys.free])) free.add(id(k));
+      if (d[keys.host] !== undefined)
+        for (const [k, v] of Object.entries(object(d[keys.host])))
+          if (id(v) !== "local") foreign.add(id(k));
+      if (d[keys.map] !== undefined)
+        for (const [host, pairs] of Object.entries(object(d[keys.map]))) {
+          if (host !== "local" && !host.startsWith("local:")) continue;
+          for (const [k, v] of Object.entries(object(pairs))) {
+            id(k);
+            id(v);
+            mapping.set(k, mapping.has(k) ? null : v);
+            reverse.set(v, reverse.has(v) ? null : k);
+          }
+        }
+    }
+    if (s) {
+      object(s);
+      for (const row of array(s.projects)) {
+        const x = project(row);
+        unique(server, x.id, x);
+      }
+      for (const row of array(s.threads)) {
+        const k = id(object(row).id),
+          owner = row.owner == null ? null : id(row.owner);
+        if (owner) owners.add(owner);
+        unique(threads, k, {
+          id: k,
+          owner,
+          projectId: row.projectId === null ? null : id(row.projectId),
+          cwd: str(row.cwd),
+          archived: flag(row.archived),
+          child: flag(row.child),
+          title: row.title === undefined ? "" : str(row.title),
+        });
+      }
+    }
+    const catalog = [];
+    for (const x of local.values()) {
+      const sid = mapping.get(x.id) || null,
+        sp = server.get(sid);
+      const ambiguous =
+        (mapping.has(x.id) && (!sid || reverse.get(sid) !== x.id)) ||
+        !!(sp && !sameRoots(x.rootPaths, sp.rootPaths));
+      catalog.push({
+        ...x,
+        did: x.id,
+        sid,
+        ambiguous,
+        linked: x.linked || !!sp?.linked,
+      });
+    }
+    // A server-only baseline can establish historical assignments, never
+    // a two-store verification on its own.
+    for (const x of server.values())
+      if (!catalog.some((p) => p.sid === x.id))
+        catalog.push({
+          ...x,
+          did: null,
+          sid: x.id,
+          ambiguous: reverse.has(x.id),
+          serverOnly: true,
+        });
+    return {
+      local,
+      server,
+      threads,
+      assigned,
+      free,
+      foreign,
+      catalog,
+      hasServer: !!s,
+      hasDesktop: !!d,
+      hasCatalog: !!d && Object.hasOwn(d, keys.local),
+      mixed: owners.size > 1,
+    };
+  }
+  function evidence(a, p, k) {
+    const old = a.threads.get(k),
+      desk = a.assigned.get(k),
+      db = old?.projectId;
+    const explicit = !!((p.did && desk === p.did) || (p.sid && db === p.sid));
+    const other = !!((desk && desk !== p.did) || (db && db !== p.sid));
+    return { explicit, other, old };
+  }
+  function review(a, b, p) {
+    need(a.catalog.includes(p));
+    const ids = new Set([
+      ...a.assigned.keys(),
+      ...a.threads.keys(),
+      ...b.free,
+      ...b.threads.keys(),
+      ...b.assigned.keys(),
+    ]);
+    const rows = [];
+    const competitors = a.catalog.filter((x) => x !== p);
+    const replacements = b.catalog.filter((x) =>
+      sameRoots(x.rootPaths, p.rootPaths),
+    );
+    const riskyTarget =
+      replacements.length > 1 ||
+      replacements.some((x) => x.ambiguous || x.linked);
+    for (const k of ids) {
+      const { explicit, old, other } = evidence(a, p, k);
+      const now = b.threads.get(k),
+        desk = b.assigned.get(k),
+        db = now?.projectId,
+        marker = b.free.has(k);
+      const path = !!(now && under(now.cwd, p.rootPaths));
+      if (!explicit && !path && !marker) continue;
+      let status, reason;
+      if (!explicit && !path) {
+        status = "excluded";
+        reason = "unrelated";
+      } else if (!now) {
+        status = "absent";
+        reason = b.hasServer ? "noRow" : "noServer";
+      } else if (
+        p.ambiguous ||
+        a.mixed ||
+        b.mixed ||
+        now.child ||
+        old?.child ||
+        a.foreign.has(k) ||
+        b.foreign.has(k)
+      ) {
+        status = "blocked";
+        reason = p.ambiguous
+          ? "mapping"
+          : a.mixed || b.mixed
+            ? "owners"
+            : now.child || old?.child
+              ? "child"
+              : "remote";
+      } else if (other || a.free.has(k)) {
+        status = "blocked";
+        reason = "oldConflict";
+      } else if (desk || db) {
+        const live = b.catalog.find((x) => x.did === desk);
+        const intact =
+          explicit &&
+          p.did &&
+          desk === p.did &&
+          p.sid &&
+          p.sid === db &&
+          live?.sid === db &&
+          !live.ambiguous &&
+          b.server.has(db) &&
+          sameRoots(p.rootPaths, live.rootPaths) &&
+          !marker;
+        status = intact ? "intact" : "blocked";
+        reason = intact ? "both" : "assigned";
+      } else if (!marker) {
+        status = "unknown";
+        reason = "noMarker";
+      } else if (explicit) {
+        status = "prior";
+        reason = "previous";
+      } else if (
+        riskyTarget ||
+        competitors.some((x) => under(now.cwd, x.rootPaths)) ||
+        b.catalog.some(
+          (x) =>
+            under(now.cwd, x.rootPaths) && !sameRoots(x.rootPaths, p.rootPaths),
+        )
+      ) {
+        status = "blocked";
+        reason = "overlap";
+      } else {
+        status = "hint";
+        reason = "directory";
+      }
+      rows.push({
+        id: k,
+        status,
+        reason,
+        explicit,
+        path,
+        marker,
+        now,
+        desk,
+        db,
+      });
+    }
+    return rows;
+  }
+  const selectable = (r) => r.status === "prior" || r.status === "hint";
+  function plan(p, rows, selected, demo = false) {
+    const entries = rows
+      .filter((r) => selected.has(r.id) && selectable(r))
+      .map((r) => ({ id: r.id, evidence: r.status }));
+    need(entries.length > 0 && entries.length === selected.size);
+    return {
+      format: PLAN,
+      demo,
+      original: { id: p.id, name: p.name, rootPaths: p.rootPaths },
+      entries,
+    };
+  }
+  function readPlan(raw) {
+    need(object(raw).format === PLAN);
+    const p = project(raw.original),
+      seen = new Set();
+    const entries = array(raw.entries).map((row) => {
+      const k = id(object(row).id);
+      need(
+        !seen.has(k) && ["prior", "hint", "inventory"].includes(row.evidence),
+      );
+      seen.add(k);
+      return { id: k, evidence: row.evidence };
+    });
+    need(entries.length > 0);
+    return { format: PLAN, demo: flag(raw.demo), original: p, entries };
+  }
+  // Users with an independent recovery inventory can recheck known IDs without
+  // reconstructing a project from directory hints or reusing its old cloud link.
+  function inventory(ids, roots) {
+    const lines = (raw) =>
+      str(raw)
+        .split(/\r?\n/)
+        .map((x) => x.trim())
+        .filter(Boolean);
+    const rootPaths = lines(roots),
+      listed = lines(ids);
+    need(
+      rootPaths.length &&
+        rootPaths.every(pathKey) &&
+        new Set(rootPaths.map(pathKey)).size === rootPaths.length,
+    );
+    need(listed.every((x) => /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(x)));
+    return readPlan({
+      format: PLAN,
+      demo: false,
+      original: { id: "independent-inventory", name: rootPaths[0], rootPaths },
+      entries: listed.map((id) => ({ id, evidence: "inventory" })),
+    });
+  }
+  function verify(input, b, target) {
+    const checked = readPlan(input);
+    need(b.catalog.includes(target));
+    const t = target;
+    return checked.entries.map((item) => {
+      const k = item.id,
+        now = b.threads.get(k),
+        desk = b.assigned.get(k),
+        db = now?.projectId,
+        marker = b.free.has(k);
+      let status = "blocked",
+        reason;
+      if (!now) {
+        status = "absent";
+        reason = b.hasServer ? "noRow" : "noServer";
+      } else if (!t.did || !t.sid || t.ambiguous || !b.server.has(t.sid)) {
+        reason = "mapping";
+      } else if (t.linked) {
+        reason = "linked";
+      } else if (!sameRoots(checked.original.rootPaths, t.rootPaths)) {
+        reason = "roots";
+      } else if (b.mixed || now.child || b.foreign.has(k)) {
+        reason = b.mixed ? "owners" : now.child ? "child" : "remote";
+      } else if (!desk && !db && marker) {
+        status = "detached";
+        reason = "stillFree";
+      } else if (desk === t.did && db === t.sid && !marker) {
+        status = "verified";
+        reason = "both";
+      } else {
+        reason = "inconsistent";
+      }
+      return {
+        id: k,
+        status,
+        reason,
+        marker,
+        now,
+        desk,
+        db,
+        explicit: item.evidence === "prior",
+      };
+    });
+  }
+  function totals(rows, demo = false) {
+    const counts = {};
+    for (const r of rows) counts[r.status] = (counts[r.status] || 0) + 1;
+    return {
+      format: "ThreadDelta/project-counts-1",
+      demo,
+      total: rows.length,
+      counts,
+    };
+  }
+  return {
+    FORMAT,
+    PLAN,
+    read,
+    inventory,
+    review,
+    plan,
+    readPlan,
+    verify,
+    selectable,
+    totals,
+    under,
+    sameRoots,
+    keys,
+  };
+})();
+if (typeof module !== "undefined") module.exports = ProjectCheck;
+</script><script>(() => {
+  const pc = ProjectCheck;
+  const names = {
+    all: ["全部", "All"],
+    prior: ["有旧归属记录", "Previous membership"],
+    hint: ["仅目录相符", "Folder hint"],
+    excluded: ["缺少项目线索", "No project link"],
+    absent: ["未找到会话记录", "No thread row"],
+    intact: ["归属未变", "Unchanged"],
+    unknown: ["证据不足", "Uncertain"],
+    blocked: ["需单独核实", "On hold"],
+    verified: ["两端一致", "Both agree"],
+    detached: ["仍无项目", "Still unassigned"],
+    hold: ["其余记录", "Other records"],
+  };
+  const reasons = {
+    unrelated: [
+      "无项目标记与这个项目没有可见联系。",
+      "No evidence connecting this unassigned ID to the project.",
+    ],
+    noRow: [
+      "当前线程表里未找到该 ID。无法由此判断聊天文件是否保留。",
+      "ID missing from the current thread table. Transcript availability is unknown.",
+    ],
+    noServer: [
+      "缺少当前线程表，无法确认会话是否仍在。",
+      "No current thread table to establish whether this chat survives.",
+    ],
+    mapping: [
+      "两个项目 ID 的对应关系缺失、有歧义，或目录不一致。",
+      "Missing or ambiguous ID mapping, or mismatched roots.",
+    ],
+    owners: [
+      "检测到多个身份。请检查备份所属的账号。",
+      "Multiple identities found. Check the account associated with the backup.",
+    ],
+    child: [
+      "子任务或内部记录，请单独检查。",
+      "Child or internal thread. Check separately.",
+    ],
+    remote: ["涉及非本地主机或项目。", "Non-local host or project."],
+    oldConflict: [
+      "旧记录中另有归属，或当时已标为无项目。",
+      "Earlier state shows another project or an unassigned marker.",
+    ],
+    both: [
+      "桌面端和服务端的归属及映射相符。请在侧栏打开会话确认。",
+      "Desktop membership, server membership and mapping agree. Open the chat in the app to confirm.",
+    ],
+    assigned: [
+      "当前已有归属或两端冲突，请保留现状并核实。",
+      "Current assignment or conflicting records. Check before moving.",
+    ],
+    noMarker: [
+      "没有明确的无项目标记。仅凭项目字段为空无法判断。",
+      "No explicit unassigned marker. A null project field alone is inconclusive.",
+    ],
+    previous: [
+      "旧记录有该项目的明确归属，当前会话存在且标为无项目。",
+      "Recorded in the old project. The thread exists and is marked unassigned.",
+    ],
+    overlap: [
+      "多个项目使用相同或嵌套的目录，或目标映射有疑问。",
+      "Overlapping folders or uncertain replacement mapping.",
+    ],
+    directory: [
+      "仅工作目录相符。请先在应用中确认会话内容，再决定是否勾选。",
+      "Only the working folder matches. Check the chat in the app before selecting.",
+    ],
+    linked: [
+      "目标有云端关联标记，请检查是否沿用了已失效的关联。",
+      "The target carries a cloud link. Check whether it reuses a retired association.",
+    ],
+    roots: [
+      "目标目录与清单不一致，或缺少可核验的绝对路径。",
+      "Target roots differ from the checklist or cannot be compared.",
+    ],
+    stillFree: [
+      "服务端未分配，桌面端仍标为无项目。",
+      "Unassigned in both records.",
+    ],
+    inconsistent: [
+      "项目 ID 未在两端对上，或仍有无项目标记。",
+      "The assignments disagree or an unassigned marker remains.",
+    ],
+  };
+  const labelP = (k) =>
+      k === "hold" && checklist ? t("需复核", "Needs review") : names[k][+en],
+    selected = new Set();
+  let a = null,
+    b = null,
+    checklist = null,
+    rows = null,
+    example = false,
+    original = -1,
+    target = -1,
+    filterP = "all",
+    pageP = 0,
+    err = "",
+    loading = false;
+  const count = (k) => rows.filter((r) => r.status === k).length;
+  const isHold = (r) =>
+    !["prior", "hint", "verified", "detached", "intact", "excluded"].includes(
+      r.status,
+    );
+  const clearResult = () => {
+    selected.clear();
+    pageP = 0;
+    filterP = "all";
+    $("pSearch").value = "";
+    rows = null;
+    $("pRows").replaceChildren();
+  };
+  function clearManual() {
+    $("pManual").open = false;
+    $("pIDs").value = "";
+    $("pRoots").value = "";
+    $("pBadIDs").hidden = true;
+  }
+  const resetAll = () => {
+    clearManual();
+    clearResult();
+    a = b = checklist = null;
+    original = target = -1;
+    example = false;
+    err = "";
+    $("pScenario").value = "lost";
+  };
+  function staticLabels() {
+    document
+      .querySelectorAll("[data-zh]")
+      .forEach((e) => (e.textContent = en ? e.dataset.en : e.dataset.zh));
+    $("pSearch").placeholder = t("搜索 ID 或标题", "Find ID or title");
+  }
+  function switchView(on) {
+    $("filesView").hidden = on;
+    $("projectView").hidden = !on;
+    $("projectTab").setAttribute("aria-pressed", String(on));
+    $("fileTab").setAttribute("aria-pressed", String(!on));
+  }
+  $("fileTab").onclick = () => switchView(false);
+  $("projectTab").onclick = () => switchView(true);
+  $("lang").addEventListener("click", () => {
+    staticLabels();
+    render();
+  });
+  $("pHow").onclick = () => {
+    $("pGuide").open = true;
+    $("pGuide").scrollIntoView({ block: "nearest" });
+  };
+  $("pReset").onclick = () => {
+    resetAll();
+    render();
+  };
+  const info = (s) =>
+    [
+      s.hasDesktop
+        ? t("含桌面记录", "Desktop present")
+        : t("缺桌面记录", "Desktop absent"),
+      s.hasServer
+        ? s.threads.size + t(" 条会话", " thread rows")
+        : t("无会话库", "No thread database"),
+      s.free.size + t(" 条无项目标记", " unassigned markers"),
+    ].join(" · ");
+  const describe = (p) => (p.name || p.id) + " · " + p.id;
+  function chooseProject(el, data, index, show) {
+    el.hidden = !show;
+    el.replaceChildren();
+    if (!show || !data) return;
+    el.add(new Option(t("选择项目…", "Select project…"), "-1"));
+    data.catalog.forEach((x, i) =>
+      el.add(
+        new Option(
+          describe(x) +
+            (x.serverOnly ? t("（仅服务端）", " (server only)") : ""),
+          String(i),
+        ),
+      ),
+    );
+    el.value = String(index);
+  }
+  function runReview() {
+    clearResult();
+    if (checklist && b && target >= 0)
+      rows = pc.verify(checklist, b, b.catalog[target]);
+    else if (a && b && original >= 0)
+      rows = pc.review(a, b, a.catalog[original]);
+    if (rows) {
+      const rank = checklist
+        ? ["blocked", "detached", "absent", "verified"]
+        : [
+            "prior",
+            "hint",
+            "blocked",
+            "unknown",
+            "absent",
+            "intact",
+            "excluded",
+          ];
+      rows.sort(
+        (x, y) =>
+          rank.indexOf(x.status) - rank.indexOf(y.status) ||
+          x.id.localeCompare(y.id),
+      );
+    }
+    render();
+  }
+  $("pOriginal").onchange = (e) => {
+    original = Number(e.target.value);
+    runReview();
+  };
+  $("pTarget").onchange = (e) => {
+    target = Number(e.target.value);
+    runReview();
+  };
+  $("pUseIDs").onclick = () => {
+    let imported;
+    try {
+      imported = pc.inventory($("pIDs").value, $("pRoots").value);
+    } catch {
+      $("pBadIDs").hidden = false;
+      return;
+    }
+    if (example) resetAll();
+    else clearManual();
+    err = "";
+    checklist = imported;
+    a = null;
+    original = target = -1;
+    runReview();
+  };
+  for (const side of ["A", "B"]) {
+    $("pChoose" + side).onclick = () => $("pInput" + side).click();
+    $("pInput" + side).onchange = async (e) => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file || loading) return;
+      if (example) resetAll();
+      clearResult();
+      err = "";
+      loading = true;
+      target = -1;
+      if (side === "A") {
+        clearManual();
+        a = checklist = null;
+        original = -1;
+      } else b = null;
+      render();
+      try {
+        if (file.size > 64 * 1024 * 1024) throw Error();
+        if ((await file.slice(0, 16).text()).startsWith("SQLite format 3")) {
+          err = "sqlite";
+          return;
+        }
+        const raw = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
+        if (side === "A" && raw?.format === pc.PLAN) {
+          const reviewed = pc.readPlan(raw);
+          if (reviewed.demo) {
+            err = "demo";
+            return;
+          }
+          checklist = reviewed;
+        } else {
+          const data = pc.read(raw);
+          if (side === "A") {
+            a = data;
+            if (a.catalog.length === 1) original = 0;
+          } else b = data;
+        }
+      } catch {
+        err = "invalid";
+      } finally {
+        loading = false;
+        if (err === "sqlite") $("pGuide").open = true;
+        runReview();
+      }
+    };
+  }
+  function guide() {
+    if (loading) return t("正在本地读取…", "Reading locally…");
+    if (err === "sqlite")
+      return t(
+        "请先用上方脚本读取数据库副本，再选择生成的 JSON。",
+        "Use the script above to extract your database copy. Load the generated JSON here.",
+      );
+    if (err === "demo")
+      return t(
+        "示例清单不能用于真实核对。",
+        "Sample checklists cannot be used for real data.",
+      );
+    if (err)
+      return t(
+        "未识别的文件。请选择有效项目快照，或在 A 载入清单，最大 64 MiB。",
+        "Unrecognized input. Load a project snapshot or use A for a checklist. Limit 64 MiB.",
+      );
+    if (!a && !checklist)
+      return t(
+        "先选择旧记录。复核时，直接在 A 载入之前保存的清单。",
+        "Start with the earlier state. For a recheck, load your saved checklist in A.",
+      );
+    if (a && !a.catalog.length)
+      return t(
+        "旧记录中没有可选项目，请换一份更早的快照。",
+        "No project in the baseline. Try an earlier backup.",
+      );
+    if (a && original < 0)
+      return t("选择需要核对的原项目。", "Choose an original project.");
+    if (!b)
+      return t("请在 B 载入当前快照。", "Load the current snapshot in B.");
+    if (checklist && !b.catalog.length)
+      return t(
+        "当前快照中没有可选的新项目，无法复核。",
+        "No replacement project in the current snapshot.",
+      );
+    if (checklist && target < 0)
+      return t(
+        "请在 B 明确选择重建后的项目。",
+        "Select the replacement project in B.",
+      );
+    if (!b.hasServer)
+      return t(
+        "缺少 state_5.sqlite 中的会话记录。请用脚本生成完整 B 快照。",
+        "Missing state_5.sqlite thread data. Use the script to make a complete B snapshot.",
+      );
+    if (!b.hasDesktop)
+      return t(
+        "只有服务端记录，缺少桌面端标记。",
+        "Only server records supplied. Desktop markers are missing.",
+      );
+    if (checklist)
+      return t(
+        "复核的是你选入清单的会话。请确保 B 来自重启后的新备份。",
+        "Checking the selected IDs. Use a fresh B snapshot taken after restarting the app.",
+      );
+    const p = a.catalog[original];
+    const gone = p.did && b.hasCatalog && !b.local.has(p.did);
+    return (
+      (gone
+        ? t(
+            "当前桌面端已没有原项目 ID。",
+            "Original Desktop project ID absent. ",
+          )
+        : t(
+            "检查归属和无项目标记。",
+            "Checking assignments and unassigned markers. ",
+          )) +
+      (p.linked
+        ? t(
+            "旧项目带有云端关联，请勿复制旧关联。",
+            "Old project has a cloud link. Avoid reusing it.",
+          )
+        : "")
+    );
+  }
+  function render() {
+    $("pInfoA").textContent = checklist
+      ? checklist.entries.length +
+        t(" 条已确认 · ", " reviewed · ") +
+        checklist.original.name
+      : a
+        ? info(a)
+        : t(
+            "旧版全局状态 JSON、项目快照或复核清单。",
+            "Older Desktop JSON, project snapshot or saved checklist.",
+          );
+    $("pInfoB").textContent = b
+      ? info(b)
+      : t(
+          "使用脚本从桌面端与服务端数据库副本生成的 JSON。",
+          "JSON extracted from copies of the desktop and server databases.",
+        );
+    chooseProject($("pOriginal"), a, original, !!a && a.catalog.length > 0);
+    chooseProject(
+      $("pTarget"),
+      b,
+      target,
+      !!checklist && !!b && b.catalog.length > 0,
+    );
+    for (const key of [
+      "pChooseA",
+      "pChooseB",
+      "pDemo",
+      "pReset",
+      "pUseIDs",
+      "pOriginal",
+      "pTarget",
+    ])
+      $(key).disabled = loading;
+    $("pHelp").textContent = guide();
+    $("pCases").hidden = !example;
+    $("pReport").hidden = !rows;
+    if (!rows) {
+      $("pHeading").textContent = "";
+      $("pNote").textContent = "";
+      $("pContext").textContent = "";
+      $("pNumbers").replaceChildren();
+      $("pFilter").replaceChildren();
+      return;
+    }
+    const p = checklist ? b.catalog[target] : a.catalog[original];
+    const n = checklist ? count("verified") : count("prior");
+    $("pHeading").textContent = checklist
+      ? n + " / " + rows.length + t(" 条归属一致", " memberships agree")
+      : t("逐条核对原归属", "Review former members");
+    $("pContext").textContent = [
+      describe(p),
+      p.rootPaths.join("  ·  ") || t("没有项目目录", "No project folders"),
+    ].join("\n");
+    const keys = checklist
+      ? ["all", "verified", "detached", "hold"]
+      : ["all", "prior", "hint", "hold"];
+    const counts = pc.totals(rows).counts;
+    const number = (k) =>
+      k === "all"
+        ? rows.length
+        : k === "hold"
+          ? rows.filter((r) => !keys.includes(r.status)).length
+          : counts[k] || 0;
+    $("pNumbers").replaceChildren();
+    $("pFilter").replaceChildren();
+    for (const key of keys) {
+      const button = node(
+        "button",
+        labelP(key),
+        (key === filterP ? "on " : "") +
+          (["verified", "prior"].includes(key)
+            ? "ok"
+            : key === "hint" || key === "detached"
+              ? "warn"
+              : ""),
+      );
+      button.prepend(node("b", number(key), "num"));
+      button.onclick = () => {
+        filterP = key;
+        pageP = 0;
+        $("pSearch").value = "";
+        render();
+      };
+      $("pNumbers").append(button);
+    }
+    for (const key of [
+      ...keys,
+      ...Object.keys(counts).filter((k) => !keys.includes(k)),
+    ])
+      $("pFilter").add(new Option(labelP(key) + " (" + number(key) + ")", key));
+    $("pFilter").value = filterP;
+    $("pReview").hidden = !!checklist;
+    $("pNote").classList.toggle("ok", !!checklist && n === rows.length);
+    $("pNote").textContent = checklist
+      ? n === rows.length
+        ? t(
+            "清单中的 ID 在两份记录中都指向所选项目。仍需在桌面端打开对话确认。",
+            "Both stores agree for the selected IDs. Confirm that the chats open in the app.",
+          )
+        : t(
+            "仍有会话未通过两端复核。展开对应记录查看原因。",
+            "Some IDs could not be confirmed in both stores. Check each reason.",
+          )
+      : t(
+          "旧归属是历史证据。目录相同的会话请逐条看过再勾选。保存清单后，在桌面应用里手动移动会话。",
+          "Review each folder hint in the app. Save a private checklist, then move the confirmed chats in the desktop app.",
+        );
+    updateChoice();
+    showRows();
+  }
+  function updateChoice() {
+    const prior = rows.filter((r) => r.status === "prior"),
+      n = prior.filter((x) => selected.has(x.id)).length;
+    $("pPriors").checked = n > 0 && n === prior.length;
+    $("pPriors").disabled = !prior.length;
+    $("pPriors").indeterminate = n > 0 && n < prior.length;
+    $("pSave").textContent =
+      t("保存私有清单", "Save private checklist") + " (" + selected.size + ")";
+    $("pSave").disabled = !selected.size;
+  }
+  function showRows() {
+    const q = $("pSearch").value.toLowerCase().trim();
+    const shown = rows.filter(
+      (r) =>
+        (filterP === "all" ||
+          r.status === filterP ||
+          (filterP === "hold" &&
+            (isHold(r) || r.status === "intact" || r.status === "excluded"))) &&
+        (r.id + " " + (r.now?.title || "")).toLowerCase().includes(q),
+    );
+    const pages = Math.ceil(shown.length / 25);
+    $("pPrev").disabled = pageP === 0;
+    $("pNext").disabled = pageP + 1 >= pages;
+    $("pPage").textContent = (pages ? pageP + 1 : 0) + " / " + pages;
+    $("pShowing").textContent =
+      shown.length + t(" 条", shown.length === 1 ? " ID" : " IDs");
+    const list = $("pRows");
+    list.replaceChildren();
+    if (!shown.length)
+      list.append(node("p", t("没有符合条件的记录。", "No matching records.")));
+    for (const r of shown.slice(pageP * 25, pageP * 25 + 25)) {
+      const article = node("article", ""),
+        wrap = node("div", ""),
+        header = node("div", "", "flex");
+      if (pc.selectable(r)) {
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.setAttribute("aria-label", r.id);
+        box.checked = selected.has(r.id);
+        box.onchange = () => {
+          if (box.checked) selected.add(r.id);
+          else selected.delete(r.id);
+          updateChoice();
+        };
+        article.append(box);
+      }
+      header.append(
+        node("span", labelP(r.status), "pill " + r.status),
+        node("code", r.id),
+      );
+      if (r.now?.archived)
+        header.append(node("small", t("已归档", "Archived")));
+      if (r.now?.title) wrap.append(node("b", r.now.title));
+      const details = node("details", ""),
+        dash = "—";
+      details.append(node("summary", reasons[r.reason][+en]));
+      for (const [name, value] of [
+        [t("当前目录", "Current folder"), r.now?.cwd],
+        [t("桌面项目", "Desktop project ID"), r.desk],
+        [t("服务端项目", "Server project ID"), r.db],
+        [
+          t("无项目标记", "Unassigned marker"),
+          r.marker ? t("有", "Yes") : t("未见", "Not seen"),
+        ],
+      ])
+        details.append(node("div", name + " · " + (value || dash)));
+      wrap.append(header, details);
+      article.append(wrap);
+      list.append(article);
+    }
+  }
+  $("pFilter").onchange = (e) => {
+    filterP = e.target.value;
+    pageP = 0;
+    render();
+  };
+  $("pSearch").oninput = () => {
+    pageP = 0;
+    showRows();
+  };
+  $("pPrev").onclick = () => {
+    pageP--;
+    showRows();
+  };
+  $("pNext").onclick = () => {
+    pageP++;
+    showRows();
+  };
+  $("pPriors").onchange = (e) => {
+    for (const r of rows)
+      if (r.status === "prior") {
+        if (e.target.checked) selected.add(r.id);
+        else selected.delete(r.id);
+      }
+    updateChoice();
+    showRows();
+  };
+  $("pSave").onclick = () =>
+    download(
+      "thread-delta-private-checklist.json",
+      pc.plan(a.catalog[original], rows, selected, example),
+    );
+  $("pCounts").onclick = () =>
+    download("thread-delta-project-counts.json", pc.totals(rows, example));
+  function sample(which) {
+    resetAll();
+    example = true;
+    $("pScenario").value = which;
+    const root = "C:/Example/Atlas",
+      k = pc.keys;
+    const ids = Array.from(
+      { length: 41 },
+      (_, i) => "d3100000-0000-4000-8000-" + String(i + 1).padStart(12, "0"),
+    );
+    const members = ids.slice(0, 39),
+      old = ids.slice(0, 20).concat("d3100000-0000-4000-8000-000000000099");
+    const assignments = (list, pid) =>
+      Object.fromEntries(
+        list.map((k) => [k, { projectKind: "local", projectId: pid }]),
+      );
+    const project = (id) => ({ id, name: "Atlas", rootPaths: [root] });
+    const left = pc.read({
+      [k.local]: { old: { ...project("old"), linked: true } },
+      [k.assigned]: assignments(old, "old"),
+    });
+    const active = which !== "lost";
+    const current =
+      which === "stale" || !active
+        ? []
+        : which === "swapped"
+          ? members.slice(1).concat(ids[39])
+          : members;
+    const right = pc.read({
+      format: pc.FORMAT,
+      desktop: {
+        [k.local]: active ? { fresh: project("fresh") } : {},
+        [k.map]: active ? { local: { fresh: "server-new" } } : {},
+        [k.assigned]: assignments(current, "fresh"),
+        [k.free]: ids.filter((x) => !current.includes(x)),
+      },
+      server: {
+        projects: active ? [project("server-new")] : [],
+        threads: ids.map((id, i) => ({
+          id,
+          cwd: i < 39 ? root : "C:/Example/Other",
+          projectId: active && i < 39 ? "server-new" : null,
+          child: false,
+          archived: i === 7,
+        })),
+      },
+    });
+    b = right;
+    if (!active) {
+      a = left;
+      original = 0;
+    } else {
+      checklist = {
+        format: pc.PLAN,
+        original: project("old"),
+        demo: true,
+        entries: members.map((id, i) => ({
+          id,
+          evidence: i < 20 ? "prior" : "hint",
+        })),
+      };
+      target = 0;
+    }
+    runReview();
+  }
+  $("pDemo").onclick = () => {
+    sample("lost");
+    $("pCases").scrollIntoView({ block: "start" });
+  };
+  $("pScenario").onchange = (e) => sample(e.target.value);
+  staticLabels();
+  render();
+  if (location.hash === "#projects") switchView(true);
+})();
 </script></body></html>

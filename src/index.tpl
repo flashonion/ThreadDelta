@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>ThreadDelta · 0.2</title>
+<title>ThreadDelta · 0.3</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#182f32;background:#f5f6f3;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif}
 main{max-width:1080px;margin:auto;padding:0 28px 40px}header,.bar,.meta,.actions,.brand,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar,.meta{justify-content:space-between}header{padding:22px 0;border-bottom:1px solid #d9dfda}.brand{font-size:21px;letter-spacing:-.8px;font-weight:750}.brand svg{width:36px}small,.sub,.meta,footer{font-size:13px;color:#516461}.tag,b.step,.num,code,.ver{font-family:ui-monospace,Consolas,monospace}.tag,.ver{font-size:12px;font-weight:600;letter-spacing:.5px}.tag{color:#126953}.ver{color:#647a73}
@@ -54,8 +54,11 @@ select,input[type=search]{max-width:100%;min-width:0}
 #reportActions{width:100%}#reportActions button{flex:1;padding:6px 5px}
 #onboard{padding-top:4px}.brief{width:100%}#onboard .tag{font-size:12px}
 }
+/*PROJECTSTYLE*/
 </style><body><main>
-<header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.2 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
+<header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.3 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
+<nav class="modes"><button id="fileTab" aria-pressed="true" data-zh="会话文件" data-en="Session files"></button><button id="projectTab" aria-pressed="false" data-zh="项目归属" data-en="Project membership"></button></nav>
+<section id="filesView">
 <section class="intro"><div><div class="tag">CODEX &nbsp; / &nbsp; CLAUDE CODE</div><h1 data-t="title"></h1><p data-t="intro"></p><div class="flex" id="onboard"><button id="demo" class="link" data-t="demo"></button><span class="tag" data-t="offline"></span></div></div>
 <svg class="figure" viewBox="0 0 160 95" fill="none" aria-hidden="true"><g stroke-width="2"><path stroke="#88b3a3" d="M23 15H137M23 55H137M23 75H137"/><path d="M23 35h54" stroke="#c68b46" stroke-dasharray="5 4"/><path stroke="#297e69" d="M77 55c30 0 24-20 60-20"/></g><g fill="#16725d"><circle cx="23" cy="15" r="5"/><circle cx="23" cy="55" r="5"/><circle cx="23" cy="75" r="5"/><circle cx="137" cy="15" r="5"/><circle cx="137" cy="35" r="5"/><circle cx="137" cy="55" r="5"/><circle cx="137" cy="75" r="5"/></g><g fill="#e4a557"><circle cx="23" cy="35" r="5"/><circle cx="77" cy="35" r="4"/></g></svg></section>
 <div class="cards"><section class="card">
@@ -88,5 +91,7 @@ select,input[type=search]{max-width:100%;min-width:0}
 <p class="sub" id="scope" data-t="scope"></p><div id="coverage" class="sub"></div><div class="nums" id="nums"></div><p id="summary"></p><div id="warn" class="note" hidden></div>
 <div class="bar foot"><div class="flex" id="filters"><select id="filter" aria-label="Status"></select><select id="order" aria-label="Sort"><option value="priority" data-t="priority"></option><option value="loss" data-t="loss"></option><option value="size" data-t="size"></option></select><input type="search" id="search" aria-label="ID"></div><div class="meta" id="count"></div></div>
 <div id="list"></div><div class="meta pages"><button id="prev">←</button><span id="page"></span><button id="next">→</button></div>
-</section><footer data-t="limit"></footer></main>
-<script>/*ENGINE*/</script><script>/*APP*/</script></body></html>
+</section><footer data-t="limit"></footer></section>
+<!--PROJECTVIEW-->
+</main>
+<script>/*ENGINE*/</script><script>/*APP*/</script><script>/*PROJECTS*/</script><script>/*PROJECT-UI*/</script></body></html>

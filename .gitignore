@@ -6,3 +6,5 @@ thread-delta-*.json
 *.sqlite*
 .env
 .DS_Store
+.codex-global-state*
+*.json.bak

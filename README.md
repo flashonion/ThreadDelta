@@ -8,6 +8,14 @@ Did all your Codex or Claude Code sessions make it to the new computer? ThreadDe
 2. Click **Try a demo**, then **Review**. Each side has seven files. Four IDs need a closer look.
 3. Click **Reset** to check a backup. Keep both copies until you’ve checked the flagged files and opened important chats in the app.
 
+## Chats missing from a Codex project?
+
+Choose **Project membership → Try the 39-chat example**. Compare a pre-incident project against current Desktop and server records. Review folder hints separately, save a private checklist and recheck the IDs after restarting the app. If you already know the expected IDs, paste your list locally to check the replacement project.
+
+The demo runs in the HTML file. Reading SQLite backup copies requires the included Python helper. [Step-by-step guide and reproducible test results](PROJECT-CHECK.md).
+
+![Sample recheck with one of 39 chats assigned only on the server](examples/restart-check.png)
+
 **Have a backup handy?** I’ve tested this beta on synthetic files. I’d love to hear how one result compares with what you find by hand. [Tell me where it got something wrong or where you got stuck](https://github.com/flashonion/ThreadDelta/issues/1). I’ll use the replies to improve detection and the folder instructions. One sentence is enough. Please keep your data private.
 
 ## On one computer
@@ -44,7 +52,7 @@ You can also **save a manifest on each computer** and load both later. If B is l
 
 [Reproduce the equal-totals test](examples/). Both synthetic folders have 105 recognized files and 18,480 recognized bytes. There are 103 matches, one same-size rewrite, one missing ID and one new ID.
 
-**Limits** · A matching file can still be absent from the sidebar. ThreadDelta cannot verify project membership, databases, indexes, attachments, cloud-only chats or whether the app can open a session. It never copies, repairs, deletes or restores your data. Keep the originals.
+**File comparison limits** · A matching file can still be absent from the sidebar. Use the separate project check to compare membership records. Attachments, cloud-only chats and in-app access remain outside coverage. It never copies, repairs, deletes or restores your data. Keep the originals.
 
 ## What stays local
 
@@ -66,7 +74,7 @@ Python 3.8+ and Node 22+ are enough for the build and engine tests.
 
 ```sh
 python3 build.py
-node --test tests/engine.test.js tests/inventory.test.js
+node --test tests/engine.test.js tests/inventory.test.js tests/projects.test.js
 ```
 
 For the simulated interface, install `jsdom@26` locally and run `node --test tests/*.test.js`. For browser checks, install Python Playwright and Chromium and run `python3 tests/browser.py`. Set `CHROMIUM_PATH` to override the binary. The browser tests use temporary synthetic files and check downloads, partial reads, both languages, small screens and network requests.
@@ -77,12 +85,14 @@ Contributions welcome. Please use fake IDs in filename examples, include a regre
 
 **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
 
+**项目从侧栏消失了？** 打开「项目归属」体验 39 条会话的案例。可以读取旧项目记录、筛选会话、保存清单，并在重启后逐条复核。读取数据库副本需用随附的 Python 脚本。[中文操作步骤](PROJECT-CHECK.md#中文步骤)
+
 换电脑或整理备份时，可以用 ThreadDelta 找出漏拷、变短、被改写或移到归档的会话文件。解压后用桌面版 Chrome 或 Edge 打开 **ThreadDelta.html**，点「试用示例」和「待核实」，不用选自己的文件。
 
 1. 先关闭正在写入会话的应用，点「清空」。A 选原件，B 选副本。Codex 通常选 `~/.codex/sessions`，可用「追加目录」加入 `~/.codex/archived_sessions`。Claude Code 选 `~/.claude/projects`。两边选择相同范围。
 2. 跨电脑时，可在旧电脑导出 A 清单，带到新电脑导入，再选择 B 目录。也可以两台电脑各导出一份清单。遇到「更长，未核实」，用 B 的实际目录重新核对，就能区分末尾追加和内容改写。
 3. 看一下排除项，点「开始核对」，展开待核实记录查看原因。若导出时有文件读取失败，页面会列出相应文件，清单也会保留标记。
 
-所有处理都在本地进行。清单和含路径的明细请自行保管。统计文件只有汇总数字、版本和模式标记。工具只检查受支持的本地文件，无法恢复会话或确认项目归属、附件和侧栏是否正常。请保留原件，并在应用里打开重要会话核实。
+所有处理都在本地进行。清单和含路径的明细请自行保管。统计文件只有汇总数字、版本和模式标记。会话文件核对与项目归属核对分开进行。工具无法恢复会话或确认附件和侧栏是否正常。请保留原件，并在应用里打开重要会话核实。
 
 目前只用模拟数据测过。手里有备份的话，想请你挑一条结果手动核对一下。[告诉我哪里判断错了，或哪一步让你犹豫](https://github.com/flashonion/ThreadDelta/issues/1)，我会据此改进识别和说明。请勿附聊天、路径、ID、清单或明细。
