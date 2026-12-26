@@ -1,6 +1,7 @@
 """Local, bilingual desktop front end for reviewed ThreadDelta recovery batches."""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 import locale
 import sys
 from pathlib import Path
@@ -10,6 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 from recovery_picker import Picker, error_text, fit_screen, scroll_form
 from recovery_audit_ui import AuditDialog
 from recovery_members_ui import MembersDialog
+from recovery_health_ui import HealthDialog
 
 
 GREEN, INK, PAPER = "#086655", "#183632", "#f4f6f3"
@@ -69,12 +71,16 @@ class Assistant:
         head.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 10))
         ttk.Label(head, text="ThreadDelta", font=("TkDefaultFont", 17, "bold"),
                   foreground=GREEN).pack(side="left")
-        ttk.Label(head, text="0.9 beta", foreground=MUTED).pack(side="left", padx=8)
+        ttk.Label(head, text="0.10 beta", foreground=MUTED).pack(side="left", padx=8)
         self.lang = ttk.Button(head, text=tr("English", "中文"), command=self.switch_language)
         self.lang.pack(side="right")
         self.demo = ttk.Button(head, text=tr("试恢复 39 条（模拟）", "Try a 39-chat rehearsal"),
                                command=lambda: self.submit("rehearsal"))
         self.demo.pack(side="right", padx=8)
+        if not self.history:
+            self.health = ttk.Button(head, text=tr("项目健康检查（只读）…", "Project health (read-only)…"),
+                                     style="Go.TButton", command=lambda: self.read_only("health"))
+            self.health.pack(side="right")
 
         nav = ttk.Frame(f)
         nav.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(0, 8))
@@ -90,7 +96,7 @@ class Assistant:
             self.audit = ttk.Button(nav, text=tr("只读核对 ID…", "Check IDs (read-only)…"),
                                     command=self.audit_ids)
             self.audit.pack(side="left", padx=(0, 5))
-            self.export = ttk.Button(nav, text=tr("导出只读快照…", "Save snapshot…"),
+            self.export = ttk.Button(nav, text=tr("从副本导出快照…", "Export from copy…"),
                                      command=self.snapshot)
             self.export.pack(side="right")
 
@@ -323,9 +329,11 @@ class Assistant:
             line(tr("找到多个匹配项目，请从「目标项目」列表选一个，再核对项目 ID 和路径。",
                     "Several projects match. Select a destination above and check its ID and folders."), "title")
         else:
-            line(tr("想知道项目里还有哪些会话？", "Which chats still belong to a project?"), "title")
-            line(tr("完全退出 Codex，确认数据目录。点「只读浏览项目会话…」查看归档、未归属或两端归属不一致的会话，无需 ID 清单。",
-                    "Quit Codex and confirm the profile. Browse chats (read-only) lists archived chats, unassigned IDs and differences between stores. No ID list needed."))
+            line(tr("检查项目有没有变化", "Check for project changes"), "title")
+            line(tr("完全退出 Codex，确认数据目录。点「项目健康检查（只读）…」查看异常，保存快照或对比早期记录。快照不含聊天正文。",
+                    "Quit Codex and confirm the profile. Choose Project health (read-only) to see discrepancies, save a baseline or compare earlier records. Snapshots exclude messages."))
+            line(tr("想知道项目里还有哪些会话？点「只读浏览项目会话…」，可筛选归档和未归属记录。",
+                    "Looking for a particular chat? Browse chats (read-only) includes archived and unassigned records."))
             line(tr("已经手动恢复？", "Already restored your chats?"), "title")
             line(tr("完全退出 Codex，核对上方目录，点「只读核对 ID…」并粘贴原始 ID 清单。无需恢复记录。",
                     "Quit Codex, confirm the folder above and choose Check IDs (read-only) to compare your original list. No recovery batch needed."))
@@ -359,6 +367,7 @@ class Assistant:
                 enable(getattr(self, op), can_review and self.ack.get() and self.can_change(op))
         else:
             enable(self.export)
+            enable(self.health, home)
             enable(self.audit, home)
             enable(self.members, home)
             enable(self.inspect, home)
@@ -432,7 +441,7 @@ class Assistant:
 
     def read_only(self, op, *args):
         home = self.paths["home"]
-        if self.busy or self.history or not home or op not in ("audit_targets", "members"):
+        if self.busy or self.history or not home or op not in ("audit_targets", "members", "health"):
             return
         # The independent check never supplies a plan or consent for a write.
         self.ack.set(False)
@@ -442,6 +451,40 @@ class Assistant:
         self.selection, self.paths["checklist"] = None, None
         self.build()
         self.submit(op, home, *args)
+
+    def health_result(self, future):
+        tr = self.tr
+        try:
+            report = future.result()
+            while True:
+                action = HealthDialog(self.root, tr, report).show()
+                if action == "compare":
+                    earlier = filedialog.askopenfilename(
+                        parent=self.root, title=tr("选择同一数据目录的早期快照或旧版 JSON",
+                                                    "Earlier snapshot or legacy JSON for this profile"),
+                        filetypes=[("JSON / BAK", ("*.json", "*.bak")), ("All files", "*")])
+                    if not earlier:
+                        continue
+                    self.read_only("health", Path(earlier))
+                elif action == "current":
+                    self.read_only("health")
+                elif action == "save":
+                    output = filedialog.asksaveasfilename(
+                        parent=self.root, title=tr("在 Codex 目录外保存私人快照（含 ID、项目名和路径）",
+                                                    "Save outside Codex · Private IDs, project names and paths"),
+                        initialdir=str(self.paths["home"].parent),
+                        initialfile=datetime.now().strftime("ThreadDelta-%Y%m%d-%H%M%S.json"),
+                        defaultextension=".json", filetypes=[("JSON", "*.json")])
+                    if not output:
+                        continue
+                    self.submit("save_baseline", self.paths["home"], Path(output))
+                break
+        except self.core.RecoveryError as exc:
+            self.error = error_text(tr, exc)
+        except Exception as exc:
+            self.error = tr("无法完成项目健康检查。", "Could not complete project health check.") + f" ({type(exc).__name__})"
+        if not self.busy:
+            self.refresh()
 
     def find_chats(self, inventory=False, *, rebuild=False):
         home = self.paths["home"]
@@ -564,6 +607,21 @@ class Assistant:
         self.progress.stop()
         if op == "scan":
             self.finish_scan(future)
+            return
+        if op == "health":
+            self.health_result(future)
+            return
+        if op == "save_baseline":
+            self.controls()
+            try:
+                result = future.result()
+                messagebox.showinfo("ThreadDelta", self.tr(
+                    "已保存私人快照，包含项目名、ID 和路径。下次在项目健康检查中点「对比早期快照…」。请另外备份聊天文件。",
+                    "Private baseline saved with names, IDs and paths. Choose Compare earlier snapshot in Project health next time. Back up your chat files separately.")
+                    + "\n\n" + str(result["file"]), parent=self.root)
+            except Exception as exc:
+                self.error = error_text(self.tr, exc) if isinstance(exc, self.core.RecoveryError) else type(exc).__name__
+                self.refresh()
             return
         if op in ("audit_targets", "members"):
             try:

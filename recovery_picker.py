@@ -83,6 +83,12 @@ def error_text(tr, exc):
     if message.startswith("Found a non-empty WAL or rollback journal."):
         return tr("检测到尚未合并的数据库日志。请完全关闭 Codex 后重试，保留数据库及其日志文件。", message)
     translations = {
+        "Save the baseline in a separate local folder outside the Codex profile.":
+            "请在 Codex 数据目录外另选一个本机文件夹存放私人快照。",
+        "Select an earlier project snapshot.": "请选择早期项目快照。",
+        "Mixed account identities in the historical snapshot.": "早期快照包含多个账号，无法确认原归属。",
+        "Ambiguous historical project mapping. Try an earlier backup.": "旧项目对应关系有歧义，请使用其他快照。",
+        "Earlier Desktop and server folders disagree.": "早期快照中两端的项目目录不一致。",
         "Expected Desktop settings database version 1. Use read-only checks on other versions.":
             "仅支持桌面端设置数据库第 1 版。请使用只读检查。",
         "Missing .codex-global-state.sqlite. Select your Desktop profile.":

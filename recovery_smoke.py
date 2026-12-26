@@ -10,6 +10,7 @@ from recovery_demo import sample_profile
 from recovery_home import detect_home
 from recovery_picker import Picker
 from recovery_members_ui import MembersDialog
+from recovery_health_ui import HealthDialog
 from recovery_store import require
 
 
@@ -81,6 +82,9 @@ def _exercise(assistant, missing):
             app.primary.invoke()
             wait()
             require(app.history and app.result["verified"] == 39)
+            earlier = home.parent / "healthy.json"
+            recovery.save_baseline(home, earlier)
+            require(not recovery.health(home, earlier)["findings"], "Fresh project snapshot disagrees.")
             browser = MembersDialog(root, app.tr, home, recovery.members(home))
             browser.projects.current(0)
             browser.change()
@@ -101,6 +105,12 @@ def _exercise(assistant, missing):
             wait()
             require(app.checked and app.result["verified"] == 39)
             require(recovery.undo(home, recovery.latest_batch(home))["changed"] == 39)
+            comparison = recovery.health(home, earlier)
+            require(comparison["summary"]["counts"] == {"lost": 39})
+            view = HealthDialog(root, app.tr, comparison)
+            view.query.set(chosen[-1])
+            require(len(view.tree.get_children()) == 1, "Health result filter failed.")
+            view.close()
             if missing:
                 final = ps.snapshot(home)
                 require(app.result["rebuild"] and final["server"]["threads"] == before["server"]["threads"])

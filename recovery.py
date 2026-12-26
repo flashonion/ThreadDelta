@@ -453,6 +453,10 @@ def export_snapshot(source, output, titles=False):
     output = Path(output)
     require(output.suffix.lower() == ".json", "Choose a new JSON file.")
     snapshot = ps.snapshot(Path(source), titles=titles)
+    return _save_snapshot(snapshot, output)
+
+
+def _save_snapshot(snapshot, output):
     text = store.encode(snapshot) + "\n"
     require(len(text) <= 64 * 1024 * 1024, "Snapshot exceeds 64 MiB. Try again without titles.")
     try:
@@ -500,6 +504,16 @@ def audit_targets(home):
 def members(home, titles=False):
     from recovery_members import browse
     return browse(home, titles)
+
+
+def health(home, baseline=None):
+    from recovery_health import scan
+    return scan(home, baseline)
+
+
+def save_baseline(home, output):
+    from recovery_health import save
+    return save(home, output)
 
 
 @public

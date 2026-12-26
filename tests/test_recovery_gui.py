@@ -128,6 +128,24 @@ class GuiTests(unittest.TestCase):
         a.run("apply")
         self.assertEqual(a.pool.submit.call_count, 2)
 
+    def test_health_discards_consent_and_returns_to_report_after_cancel(self):
+        a = self.app
+        self.load(preview())
+        self.consent()
+        a.read_only("health")
+        self.assertEqual(a.pool.submit.call_args.args, (self.backend.health, Path("test-home")))
+        self.assertFalse(self.enabled(a.health))
+        with patch.object(ui, "HealthDialog") as dialog:
+            dialog.return_value.show.side_effect = ["compare", "save", None]
+            ui.filedialog.askopenfilename.return_value = ""
+            ui.filedialog.asksaveasfilename.return_value = ""
+            self.finish({})
+            self.assertEqual(dialog.call_count, 3)
+        self.assertTrue(self.enabled(a.health))
+        self.assertFalse(self.enabled(a.primary))
+        self.assertIsNone(a.paths["checklist"])
+        self.assertEqual(a.pool.submit.call_count, 2)
+
     def test_batch_review_and_restart(self):
         a = self.app
         self.load(preview())

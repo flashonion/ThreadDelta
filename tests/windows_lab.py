@@ -84,6 +84,42 @@ def _rebuild(x, old):
         return choice, app.paths["folder"]
 
 
+def _health_from_gui(x, earlier, *, save=False):
+    """Save a private inventory, then revisit it on a fresh launch after undo."""
+    show = ui.HealthDialog.show
+    seen = []
+
+    def drive(dialog):
+        def select():
+            try:
+                summary = dialog.report["summary"]
+                seen.append(summary["compared"])
+                if summary["compared"]:
+                    _check(summary["counts"] == {"lost": 39}, "Unexpected health findings after undo")
+                    dialog.query.set(x.ids[3])
+                    _check(len(dialog.tree.get_children()) == 1 and
+                           x.ids[3] in dialog.detail.get("1.0", "end"), "Health result or suggestion missing")
+                    dialog.done.invoke()
+                else:
+                    _check(not summary["counts"], "Unexpected current discrepancies")
+                    (dialog.save if save else dialog.compare).invoke()
+            finally:
+                if dialog.window.winfo_exists():
+                    dialog.close()
+        dialog.window.after(300, select)
+        return show(dialog)
+
+    with _assistant(x.home) as (app, click), patch.object(ui.HealthDialog, "show", drive), \
+            patch.object(ui.filedialog, "askopenfilename", return_value=str(earlier)), \
+            patch.object(ui.filedialog, "asksaveasfilename", return_value=str(earlier)), \
+            patch.object(ui.messagebox, "showinfo") as info:
+        click(app.health)
+        if save:
+            info.assert_called_once()
+        _check(seen == ([False] if save else [False, True]) and earlier.is_file(), "Health flow incomplete")
+        _check(not app.selection and app.primary.instate(["disabled"]), "Health check enabled a restore")
+
+
 def _browse_from_gui(x):
     show = ui.MembersDialog.show
     checked = []
@@ -206,9 +242,13 @@ def exercise():
         _restart(x, choice, True)
         _browse_from_gui(x)
         _audit_from_gui(x)
+        earlier = x.home.parent / "重启后.json"
+        _health_from_gui(x, earlier, save=True)
         _reopen_and_undo(x, batch)
         print("Windows GUI: compatibility, review, rebuild, reopen, recheck and undo passed.")
         _restart(x, choice, False)
+        _health_from_gui(x, earlier)
+        print("Windows GUI: saved baseline and found exactly 39 lost memberships after undo.")
         _check(ps.snapshot(batch) == before, "Undo modified backup")
         print("Windows app-server: 39/39 persisted in the rebuilt project. Undo survived restart.")
         print("Read all 41 unique thread bodies after each restart. Both controls and all transcripts stayed intact.")

@@ -126,7 +126,7 @@ def _classify(row, left, right, marked, blocked, unknown):
 
 
 @core.public
-def browse(home, titles=False):
+def browse(home, titles=False, *, _identities=False):
     """List each project's union of IDs, including archived and one-sided rows."""
     home = audit._profile(home)
     with recovery_check._inspect_databases(home) as db:
@@ -134,6 +134,13 @@ def browse(home, titles=False):
         data, mapping, pending, incomplete = _settings(db, home)
         server = _server_projects(db)
         groups, desktop_index, server_index, free, unknown = _projects(data, mapping, server)
+        if _identities:
+            # Only the private health comparison needs the underlying keys.
+            # Do not expose them in the member browser's CLI or summary.
+            for key, group in desktop_index.items():
+                group["desktopId"] = key
+            for key, group in server_index.items():
+                group["serverId"] = key
         assigned, marked = data.get(ps.ASSIGNMENTS, {}), set(data.get(ps.PROJECTLESS, []))
         hosts = data.get(ps.HOSTS, {})
         for tid in sorted(set(threads) | set(assigned) | marked | pending):

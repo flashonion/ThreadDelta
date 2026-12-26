@@ -1,0 +1,228 @@
+"""Profile-wide checks on disposable Codex stores, with and without a baseline."""
+from collections import Counter
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import project_snapshot as ps
+import recovery_health as health
+import recovery_store as store
+from recovery_demo import sample_profile
+import test_recovery as fixtures
+from test_recovery_members import files
+
+
+class Health(unittest.TestCase):
+    def setUp(self):
+        self.f = f = fixtures.Batch()
+        self.addCleanup(f.doCleanups)
+        f.setUp()
+        f.change(ps.ASSIGNMENTS, {"kept": f.new})
+        self.baseline = f.base / "earlier.json"
+
+    def scan(self, home, baseline=None):
+        before = files(home)
+        with patch.object(store, "connect", side_effect=AssertionError("Opened the recovery connection")):
+            report = health.scan(home, baseline)
+        self.assertEqual(files(home), before)
+        summary, findings = report["summary"], report["findings"]
+        self.assertEqual(summary["compared"], baseline is not None)
+        self.assertEqual(summary["counts"], dict(Counter(r["code"] for r in findings)))
+        self.assertEqual(summary["affected"], len({r["id"] for r in findings if r["id"]}))
+        self.assertNotIn("private title", str(report))
+        self.assertNotIn(str(home.parent), str(summary))
+        for row in findings:
+            self.assertIsInstance(row["roots"], list)
+            self.assertIsInstance(row["id"], str)
+            self.assertIsInstance(row["project"], str)
+            self.assertIsInstance(row["other"], str)
+        return summary, findings
+
+    def save(self):
+        self.baseline.write_text(store.encode(ps.snapshot(self.f.home, titles=True)), encoding="utf-8")
+
+    def second(self):
+        f = self.f
+        other = f.base / "Second"
+        other.mkdir()
+        f.change(ps.PROJECTS, dict(f.data[ps.PROJECTS],
+                                   second=dict(id="second", name="Project", rootPaths=[str(other)])))
+        f.change(ps.MAPPING, {f.host: {"new": "native", "second": "second-server"}})
+        with fixtures.edit(f.s) as db:
+            db.execute("INSERT INTO projects VALUES('second-server','Project','{}')")
+            db.execute("INSERT INTO project_roots VALUES('second-server',?,0)", (str(other),))
+
+    def test_39_former_members_among_41_unassigned(self):
+        # Both current stores agree that these are projectless. Only a prior
+        # inventory distinguishes the 39 lost memberships from the two controls.
+        with sample_profile(missing=True) as (home, _, earlier, ids, controls):
+            original = ps.decode(earlier.read_bytes())
+            link = original[ps.ASSIGNMENTS][ids[0]]
+            original[ps.ASSIGNMENTS] = dict.fromkeys(ids, link)
+            earlier.write_text(store.encode(original), encoding="utf-8")
+            now, items = self.scan(home)
+            self.assertEqual((now["total"], items), (41, []))
+            summary, findings = self.scan(home, earlier)
+            self.assertEqual(summary["counts"], {"project_missing": 1, "lost": 39})
+            self.assertEqual((summary["expected"], summary["unchanged"], summary["affected"]), (39, 0, 39))
+            self.assertCountEqual([r["id"] for r in findings if r["code"] == "lost"], ids)
+            for private in controls:
+                self.assertNotIn(private, str(findings))
+
+    def test_working_directory_hints_alone_cannot_prove_prior_membership(self):
+        # This earlier JSON names only 21 of 39 chats with the same cwd.
+        with sample_profile(missing=True) as (home, _, earlier, ids, _):
+            summary, findings = self.scan(home, earlier)
+            self.assertEqual((summary["expected"], summary["affected"]), (21, 21))
+            self.assertCountEqual([r["id"] for r in findings if r["code"] == "lost"], ids[:21])
+
+    def test_unchanged_archive_and_ordinary_unassigned_are_not_losses(self):
+        f = self.f
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET archived=1 WHERE id IN ('kept','control')")
+        self.save()
+        for baseline in (None, self.baseline):
+            summary, findings = self.scan(f.home, baseline)
+            self.assertEqual((summary["desktop"], summary["server"], summary["paired"]), (1, 1, 1))
+            self.assertEqual((summary["total"], summary["affected"], findings), (4, 0, []))
+            self.assertEqual(summary["unchanged"], int(baseline is not None))
+
+    def test_same_name_swap_preserves_every_count_but_changes_two_memberships(self):
+        f = self.f
+        self.second()
+        other = dict(f.new, projectId="second")
+        f.change(ps.ASSIGNMENTS, {"kept": f.new, "two": other})
+        f.change(ps.PROJECTLESS, ["one", "control"])
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET project_id='second-server' WHERE id='two'")
+        self.save()
+        f.change(ps.ASSIGNMENTS, {"two": f.new, "kept": other})
+        with fixtures.edit(f.s) as db:
+            db.executemany("UPDATE threads SET project_id=? WHERE id=?",
+                           [("second-server", "kept"), ("native", "two")])
+        summary, findings = self.scan(f.home, self.baseline)
+        self.assertEqual((summary["total"], summary["expected"], summary["unchanged"]), (4, 2, 0))
+        self.assertEqual(summary["counts"], {"moved": 2})
+        self.assertCountEqual([r["id"] for r in findings], ["two", "kept"])
+        self.assertEqual(len({tuple(r["roots"]) for r in findings}), 2)
+
+    def test_deleted_row_is_distinct_from_detached_membership(self):
+        f = self.f
+        self.save()
+        f.change(ps.ASSIGNMENTS, {})
+        with fixtures.edit(f.s) as db:
+            db.execute("DELETE FROM threads WHERE id='kept'")
+        summary, findings = self.scan(f.home, self.baseline)
+        self.assertEqual(summary["counts"], {"missing": 1})
+        self.assertEqual((summary["total"], findings[0]["id"]), (3, "kept"))
+
+    def test_changed_root_does_not_mean_a_missing_project(self):
+        f = self.f
+        self.save()
+        new = str(f.base / "other-folder")
+        f.change(ps.PROJECTS, {"new": dict(f.data[ps.PROJECTS]["new"], rootPaths=[new])})
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE project_roots SET path=?", (new,))
+        summary, _ = self.scan(f.home, self.baseline)
+        self.assertEqual(summary["counts"].get("roots_changed"), 1)
+        self.assertNotIn("project_missing", summary["counts"])
+        self.assertNotIn("lost", summary["counts"])
+
+    def test_migration_and_one_sided_links_count_distinct_chats(self):
+        f = self.f
+        f.change(ps.ASSIGNMENTS, {"kept": f.new, "one": f.new})
+        f.change(ps.PROJECTLESS, ["two", "control"])
+        f.change(store.MIGRATION, {f.host: dict(threadAssignmentsMigrated=False,
+                                                pendingThreadAssignmentIds=["one", "two"])})
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET project_id='native' WHERE id='two'")
+        summary, findings = self.scan(f.home)
+        self.assertEqual(summary["affected"], 2)
+        self.assertEqual(summary["counts"], {"desktop_only": 1, "server_only": 1, "pending": 2, "incomplete": 1})
+        self.assertEqual({r["id"] for r in findings if r["code"] == "pending"}, {"one", "two"})
+
+    def test_current_disagreement_does_not_count_twice(self):
+        f = self.f
+        self.second()
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET project_id='second-server' WHERE id='kept'")
+        summary, findings = self.scan(f.home)
+        self.assertEqual((summary["total"], summary["affected"]), (4, 1))
+        self.assertEqual([(r["code"], r["id"]) for r in findings], [("conflict", "kept")])
+
+    def test_ambiguous_map_keeps_the_two_catalogs_separate(self):
+        f = self.f
+        f.change(ps.MAPPING, {f.host: {"new": "native", "other": "native"}})
+        summary, _ = self.scan(f.home)
+        self.assertEqual(summary["paired"], 0)
+        self.assertEqual(summary["counts"].get("unpaired_desktop"), 1)
+        self.assertEqual(summary["counts"].get("unpaired_server"), 1)
+
+    def test_pending_move_cannot_confirm_a_loss(self):
+        f = self.f
+        self.save()
+        f.change(ps.ASSIGNMENTS, {})
+        f.change(ps.PROJECTLESS, f.free + ["kept"])
+        f.change(store.MIGRATION, {f.host: dict(pendingThreadAssignmentIds=["kept"])})
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET project_id=NULL")
+        summary, _ = self.scan(f.home, self.baseline)
+        self.assertEqual(summary["counts"], {"pending": 1})
+        self.assertEqual((summary["expected"], summary["unchanged"]), (1, 0))
+
+    def test_stale_mapping_does_not_hide_a_server_project_in_the_baseline(self):
+        # A legacy ID still maps to the server, but the Desktop catalog was
+        # already empty before the server project disappeared.
+        f = self.f
+        f.change(ps.PROJECTS, {})
+        f.change(ps.ASSIGNMENTS, {})
+        self.save()
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET project_id=NULL")
+            db.execute("DELETE FROM project_roots")
+            db.execute("DELETE FROM projects")
+        f.change(ps.PROJECTLESS, f.free + ["kept"])
+        summary, findings = self.scan(f.home, self.baseline)
+        self.assertEqual(summary["expected"], 1)
+        self.assertEqual(summary["counts"], {"project_missing": 1, "unknown": 1})
+        self.assertIn(("unknown", "kept"), [(r["code"], r["id"]) for r in findings])
+
+    def test_unverifiable_historical_claim_does_not_become_a_loss(self):
+        f = self.f
+        old = ps.snapshot(f.home)
+        # The old assignment contradicts the old projectless marker.
+        old["desktop"][ps.ASSIGNMENTS]["one"] = f.new
+        self.baseline.write_text(store.encode(old), encoding="utf-8")
+        summary, findings = self.scan(f.home, self.baseline)
+        self.assertNotIn("lost", summary["counts"])
+        self.assertIn(("unknown", "one"), [(r["code"], r["id"]) for r in findings])
+
+    def test_remote_and_child_are_not_candidates_for_loss(self):
+        f = self.f
+        f.change(ps.HOSTS, {"one": "remote"})
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET attached_thread_parent_id='kept' WHERE id='two'")
+        summary, findings = self.scan(f.home)
+        self.assertEqual(summary["counts"], {"unsupported": 2})
+        self.assertCountEqual([r["id"] for r in findings], ["one", "two"])
+
+    def test_nonempty_journal_blocks_scan_and_preserves_files(self):
+        f = self.f
+        (f.home / (store.SERVER + "-wal")).write_bytes(b"pending")
+        before = files(f.home)
+        with self.assertRaisesRegex(store.RecoveryError, "WAL"):
+            health.scan(f.home)
+        self.assertEqual(files(f.home), before)
+
+    def test_review_checklist_cannot_serve_as_an_earlier_catalog(self):
+        f = self.f
+        before = files(f.home)
+        with self.assertRaises(store.RecoveryError):
+            health.scan(f.home, f.plan)
+        self.assertEqual(files(f.home), before)
+
+
+if __name__ == "__main__":
+    unittest.main()

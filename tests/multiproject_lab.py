@@ -18,6 +18,7 @@ from recovery_lab import _check, _read_chat, _standalone
 import project_snapshot as ps
 import recovery as core
 import recovery_audit as audit
+import recovery_health as health
 import recovery_review as review
 import recovery_store as store
 
@@ -51,6 +52,28 @@ def _fixture(home, folders, groups, original, native):
     return earlier
 
 
+def _files(home):
+    return [(path.stat().st_mtime_ns, path.read_bytes())
+            for path in (home / store.SERVER, home / store.DESKTOP)]
+
+
+def _health(home, baseline, groups, *, lost=(), moved=()):
+    """Match every finding to the known fixture IDs, including the unaffected groups."""
+    before = _files(home)
+    report = health.scan(home, baseline)
+    _check(_files(home) == before, "Health scan changed a database")
+    summary = report["summary"]
+    expected = {tid: code for code, indices in (("lost", lost), ("moved", moved))
+                for i in indices for tid in groups[i]}
+    actual = [(row["id"], row["code"]) for row in report["findings"] if row["id"]]
+    _check(sorted(actual) == sorted(expected.items()), "Unexpected per-chat health findings")
+    _check(summary["expected"] == sum(SIZES) and summary["affected"] == len(expected)
+           and summary["unchanged"] == sum(SIZES) - len(expected), "Wrong health comparison totals")
+    for code, indices in (("lost", lost), ("moved", moved)):
+        _check(summary["counts"].get(code, 0) == sum(SIZES[i] for i in indices), "Wrong health category count")
+    return report
+
+
 def _run(base, binary):
     home = base / ".codex"
     folders = [base / f"repo-{i:02}" for i in range(len(SIZES))]
@@ -73,6 +96,11 @@ def _run(base, binary):
             rpc("project/delete", projectId=server)
     _standalone(home / store.SERVER)
     earlier = _fixture(home, folders, groups, original, native)
+    before = _health(home, earlier, groups, lost=(0, 1, 2))
+    missing = [row for row in before["findings"] if row["code"] == "project_missing"]
+    _check(before["summary"]["counts"]["project_missing"] == 3 and
+           {tuple(row["roots"]) for row in missing} == {(str(p),) for p in folders[:3]},
+           "Expected exactly the three missing project folders")
     desktop, server = original[:], native[:]
     batches = []
     for i in range(3):
@@ -121,9 +149,25 @@ def _run(base, binary):
         _check(all(p.read_bytes() == data for p, data in transcripts.items()), "A transcript changed")
 
     restart()
+    _health(home, earlier, groups, moved=(0, 1, 2))
+    restored = base / "after-restore.json"
+    unchanged = _files(home)
+    health.save(home, restored)
+    _check(_files(home) == unchanged, "Baseline save changed a database")
+    snapshot = restored.read_bytes()
+    saved = ps.decode(snapshot)
+    _check(saved["format"] == "ThreadDelta/projects-1" and len(saved["server"]["threads"]) == 294
+           and all("title" not in row for row in saved["server"]["threads"]),
+           "Wrong saved baseline format or unexpected private titles")
+    _check(not _health(home, restored, groups)["findings"], "Fresh baseline disagrees with restored profile")
     print("Multi-project restart: 176/176 reassigned, 118/118 controls intact, 294 bodies read.")
     core.undo(home, batches[1])
     restart(undone=1)
+    _health(home, earlier, groups, lost=(1,), moved=(0, 2))
+    after = _health(home, restored, groups, lost=(1,))
+    _check(len(after["findings"]) == 33 and restored.read_bytes() == snapshot,
+           "Unexpected changes since the restored baseline")
+    print("Health check: 176 lost, then 176 moved. Saved baseline isolated 33 lost and 261 unchanged after undo.")
     print("Multi-project undo: 33 detached, 143 other restored and 118 control memberships intact, 294 bodies read.")
 
 

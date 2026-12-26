@@ -24,7 +24,10 @@ def _indexed(rows):
 
 
 def _baseline(path):
-    raw = core._read(path)
+    return _history_records(core._read(path))
+
+
+def _history_records(raw, *, comparison=False):
     require("demo" not in raw, "Use an earlier project snapshot, not a sample or checklist.")
     if "format" in raw:
         require(raw["format"] == "ThreadDelta/projects-1", "Select an earlier project snapshot.")
@@ -78,9 +81,13 @@ def _baseline(path):
                     "Earlier Desktop and server folders disagree.")
         catalog.append((key, sid, item))
     for sid, item in native.items():
-        if sid not in reverse and item.get("hostId", "local") == "local":
+        # A dangling mapping is not an entry in the earlier Desktop catalog.
+        # Keep this evidence in health reports without widening recovery.
+        dangling = comparison and not any(key in projects for key in reverse.get(sid, ()))
+        if (sid not in reverse or dangling) and item.get("hostId", "local") == "local":
             catalog.append((None, sid, item))
-    require(catalog, "No original projects in this snapshot. Choose a backup from before the loss.")
+    require(catalog or (comparison and (ps.PROJECTS in desk or "projects" in server)),
+            "No original projects in this snapshot. Choose a backup from before the loss.")
     # Keep a single index even for large profiles with many projects.
     by_local, by_server = defaultdict(set), defaultdict(set)
     assigned = set(assignments)
@@ -99,6 +106,16 @@ def _baseline(path):
                         rootPaths=ps.strings(item["rootPaths"]))
         old.append(dict(original=original, knownServer=sid, prior=by_local[did] | by_server[sid],
                         conflicts=foreign, assigned=assigned))
+        if comparison:
+            old[-1]["knownDesktop"] = did
+            if desk and server:
+                # A paired baseline is strong evidence only where both stores agreed.
+                foreign.update(by_local[did] ^ by_server[sid])
+    if comparison:
+        unseen = assigned.difference(*(entry["prior"] for entry in old))
+        if unseen:
+            old.append(dict(original=dict(name="", rootPaths=[]), knownServer=None,
+                            knownDesktop=None, prior=unseen, conflicts=unseen))
     return old
 
 
