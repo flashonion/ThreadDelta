@@ -1,0 +1,27 @@
+name: Windows recovery rehearsal
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'recovery*.py'
+      - 'project_snapshot.py'
+      - 'tests/test_recovery*.py'
+      - '.github/workflows/recovery-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Check native Tk and Python
+        run: |
+          python -c "import sys, tkinter; assert sys.version_info >= (3, 11); root = tkinter.Tk(); root.destroy()"
+      - name: Run disposable SQLite and GUI tests
+        run: python -B -m unittest discover -s tests -p "test_recovery*.py" -v

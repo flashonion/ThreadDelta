@@ -104,6 +104,7 @@
       r.status,
     );
   const clearResult = () => {
+    $("pNextSteps").hidden = true;
     selected.clear();
     pageP = 0;
     filterP = "all";
@@ -213,7 +214,14 @@
     target = Number(e.target.value);
     runReview();
   };
-  $("pUseIDs").onclick = () => {
+  function saveReviewed(plan) {
+    download("thread-delta-private-checklist.json", plan);
+    $("pNextSteps").hidden = plan.demo;
+    if (!plan.demo) $("pNextSteps").scrollIntoView({ block: "nearest" });
+  }
+  $("pUseIDs").onclick = () => useInventory(false);
+  $("pSaveIDs").onclick = () => useInventory(true);
+  function useInventory(save) {
     let imported;
     try {
       imported = pc.inventory($("pIDs").value, $("pRoots").value);
@@ -228,7 +236,8 @@
     a = null;
     original = target = -1;
     runReview();
-  };
+    if (save) saveReviewed(imported);
+  }
   for (const side of ["A", "B"]) {
     $("pChoose" + side).onclick = () => $("pInput" + side).click();
     $("pInput" + side).onchange = async (e) => {
@@ -382,6 +391,7 @@
       "pDemo",
       "pReset",
       "pUseIDs",
+      "pSaveIDs",
       "pOriginal",
       "pTarget",
     ])
@@ -457,13 +467,14 @@
             "Some IDs could not be confirmed in both stores. Check each reason.",
           )
       : t(
-          "旧归属是历史证据。目录相同的会话请逐条看过再勾选。保存清单后，在桌面应用里手动移动会话。",
-          "Review each folder hint in the app. Save a private checklist, then move the confirmed chats in the desktop app.",
+          "旧归属是历史证据。目录相同的会话请逐条看过再勾选。仅真实清单可用于本地恢复。",
+          "Review each folder hint in the app. Only real checklists can be used for local recovery.",
         );
     updateChoice();
     showRows();
   }
   function updateChoice() {
+    $("pNextSteps").hidden = true;
     const prior = rows.filter((r) => r.status === "prior"),
       n = prior.filter((x) => selected.has(x.id)).length;
     $("pPriors").checked = n > 0 && n === prior.length;
@@ -561,10 +572,7 @@
     showRows();
   };
   $("pSave").onclick = () =>
-    download(
-      "thread-delta-private-checklist.json",
-      pc.plan(a.catalog[original], rows, selected, example),
-    );
+    saveReviewed(pc.plan(a.catalog[original], rows, selected, example));
   $("pCounts").onclick = () =>
     download("thread-delta-project-counts.json", pc.totals(rows, example));
   function sample(which) {

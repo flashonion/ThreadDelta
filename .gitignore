@@ -8,3 +8,5 @@ thread-delta-*.json
 .DS_Store
 .codex-global-state*
 *.json.bak
+.threaddelta-recovery/
+receipt.json

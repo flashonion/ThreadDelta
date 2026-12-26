@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>ThreadDelta · 0.3</title>
+<title>ThreadDelta · 0.4</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#182f32;background:#f5f6f3;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif}
 main{max-width:1080px;margin:auto;padding:0 28px 40px}header,.bar,.meta,.actions,.brand,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar,.meta{justify-content:space-between}header{padding:22px 0;border-bottom:1px solid #d9dfda}.brand{font-size:21px;letter-spacing:-.8px;font-weight:750}.brand svg{width:36px}small,.sub,.meta,footer{font-size:13px;color:#516461}.tag,b.step,.num,code,.ver{font-family:ui-monospace,Consolas,monospace}.tag,.ver{font-size:12px;font-weight:600;letter-spacing:.5px}.tag{color:#126953}.ver{color:#647a73}
@@ -253,7 +253,7 @@ select,input[type=search]{max-width:100%;min-width:0}
 }
 
 </style><body><main>
-<header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.3 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
+<header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.4 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
 <nav class="modes"><button id="fileTab" aria-pressed="true" data-zh="会话文件" data-en="Session files"></button><button id="projectTab" aria-pressed="false" data-zh="项目归属" data-en="Project membership"></button></nav>
 <section id="filesView">
 <section class="intro"><div><div class="tag">CODEX &nbsp; / &nbsp; CLAUDE CODE</div><h1 data-t="title"></h1><p data-t="intro"></p><div class="flex" id="onboard"><button id="demo" class="link" data-t="demo"></button><span class="tag" data-t="offline"></span></div></div>
@@ -294,7 +294,7 @@ select,input[type=search]{max-width:100%;min-width:0}
     <div>
       <div class="tag">CODEX DESKTOP</div>
       <h1 data-zh="会话还在，项目不见了？" data-en="Chats still there, project gone?"></h1>
-      <p data-zh="找出哪些会话曾属于这个项目，逐条确认后保存清单。重新分配并重启桌面应用后，用清单复核。" data-en="Find former members, review possible matches and save a checklist. After moving chats in the desktop app, restart it and recheck your list."></p>
+      <p data-zh="核对原归属，保存确认过的会话。可用随附的恢复助手批量关联，重启后再复核。" data-en="Find former members and save a reviewed checklist. Use the optional recovery assistant to reattach them in one batch, then recheck after restart."></p>
       <div class="flex ptools">
         <button id="pDemo" class="primary" data-zh="试试 39 条会话的案例" data-en="Try the 39-chat example"></button>
         <button id="pHow" class="link" data-zh="怎样准备快照？" data-en="How do I get snapshots?"></button>
@@ -316,7 +316,8 @@ select,input[type=search]{max-width:100%;min-width:0}
       <li data-zh="在项目解压目录用 Python 3 运行下方命令，B 载入生成的 after.json。Windows 可将 python3 换成 py。需要用标题在桌面端找对话时，可加 --titles。" data-en="In the extracted ZIP directory, run the command below with Python 3. Use py on Windows. Add --titles to identify chats in the desktop app. Load the resulting after.json in B."></li>
     </ol>
     <code class="cmd">python3 project_snapshot.py after -o after.json</code>
-    <p data-zh="核实后保存私有清单。用桌面应用为原目录建一个新项目，手动移入确认过的会话。重启并退出应用后，重新生成一份快照。A 载入清单，B 载入新快照，再选择新项目。请在应用里打开重要对话并检查侧栏。" data-en="Save the private checklist. Create a replacement in the app for the original folder and move only confirmed chats. Restart and quit, then capture a fresh snapshot. Load the checklist in A and the new snapshot in B. Select the replacement and check important chats in the sidebar."></p>
+    <p data-zh="保存私有清单后，在桌面应用里为原目录建好本地项目。可手动移入会话，或完全退出 Codex，启动恢复助手批量关联。重启并退出应用后，重新生成一份快照。A 载入清单，B 载入新快照，再选择新项目。请在应用里打开重要对话并检查侧栏。" data-en="Save the private checklist and create a local project for the original folders. Move reviewed chats in the app or quit Codex completely and use the recovery assistant. Restart and quit, then capture a fresh snapshot. Load the checklist in A and the new snapshot in B. Select the replacement and check important chats in the sidebar."></p>
+    <p data-zh="Windows 双击 Recover-Windows.cmd（需 Python 3.11+ 和 Tk），也可在助手里导出只读快照。实验性恢复会备份并修改两份本地数据库，请先读 RECOVERY.md。示例清单不能用于恢复。" data-en="On Windows, open Recover-Windows.cmd with Python 3.11+ and Tk. It also exports read-only snapshots. Experimental recovery backs up and edits both databases. Read RECOVERY.md first. Sample checklists are excluded."></p>
   </details>
   <div class="cards">
     <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="故障前的记录" data-en="Earlier state"></h2></div>
@@ -326,12 +327,15 @@ select,input[type=search]{max-width:100%;min-width:0}
       <input hidden type="file" id="pInputA">
       <details id="pManual" class="pg">
         <summary data-zh="已有独立的会话 ID 清单？" data-en="Already have a list of chat IDs?"></summary>
-        <p data-zh="用已核实的清单复查现有项目。这里不推断过去的归属。" data-en="Recheck a project against your own reviewed list. This cannot establish its history."></p>
+        <p data-zh="只填你已核实的 ID。可直接保存为恢复清单，也可复查现有项目。" data-en="Enter only IDs you have verified. Save them for recovery or recheck a project."></p>
         <label for="pRoots" data-zh="原项目绝对路径，每行一个" data-en="Original absolute folders, one per line"></label>
         <textarea rows="2" id="pRoots" autocomplete="off" spellcheck="false"></textarea>
         <label for="pIDs" data-zh="仅填会话 ID，每行一个" data-en="Only thread IDs, one per line"></label>
         <textarea rows="4" id="pIDs" autocomplete="off" spellcheck="false"></textarea>
-        <button id="pUseIDs" data-zh="使用这份清单复核" data-en="Recheck these IDs"></button>
+        <div class="flex ptools">
+          <button id="pSaveIDs" data-zh="保存为恢复清单" data-en="Save reviewed IDs"></button>
+          <button id="pUseIDs" data-zh="使用这份清单复核" data-en="Recheck these IDs"></button>
+        </div>
         <p role="alert" id="pBadIDs" hidden data-zh="请检查绝对路径及每行的 ID，去掉重复项、说明文字和标点。" data-en="Check the absolute paths and IDs. Remove duplicates, descriptions and punctuation."></p>
       </details>
     </section>
@@ -346,6 +350,7 @@ select,input[type=search]{max-width:100%;min-width:0}
     <div id="pHelp" class="brief" role="status"></div>
     <button class="link" id="pReset" data-zh="清空" data-en="Reset"></button>
   </div>
+  <p id="pNextSteps" class="note" role="status" hidden data-zh="清单下载后，先在 Codex 中为原目录建好本地项目，完全退出 Codex。打开 Recover-Windows.cmd 或 recovery_gui.py，选择数据目录和清单，核对后点「恢复」。实验性功能会写入数据库，详见 RECOVERY.md。" data-en="After downloading, set up a local project for the original folders and fully quit Codex. Open Recover-Windows.cmd or recovery_gui.py, choose the profile and checklist, review and select Restore. This experimental feature edits databases. See RECOVERY.md."></p>
   <div id="pCases" hidden>
     <label for="pScenario" class="tag" data-zh="模拟数据" data-en="SYNTHETIC DATA"></label>
     <select id="pScenario">
@@ -373,7 +378,7 @@ select,input[type=search]{max-width:100%;min-width:0}
     <div id="pRows"></div>
     <div class="meta pages"><button id="pPrev">←</button><span id="pPage"></span><button id="pNext">→</button></div>
   </div>
-  <footer data-zh="只读取你选择的副本。快照与清单含会话 ID 和本地路径，请自行保管。工具不会更改 Codex，也无法确认聊天正文是否完整。" data-en="Reads selected copies only. Snapshots and checklists contain IDs and paths. Keep them private. This tool never edits Codex or validates chat contents."></footer>
+  <footer data-zh="只读取你选择的副本。快照与清单含会话 ID 和本地路径，请自行保管。本网页只做核对。恢复助手需另外启动。" data-en="Reads selected copies only. Snapshots and checklists contain IDs and paths. Keep them private. This page is read-only. Recovery runs separately."></footer>
 </section>
 
 </main>
@@ -653,7 +658,7 @@ const TD = (() => {
   // Keep shareable data allowlisted. Never spread original records into an export.
   function summary(a, b, rows, demo = false) {
     return {
-      version: "0.3",
+      version: "0.4",
       demo,
       fromManifest: !!a.manifest,
       toManifest: !!b.manifest,
@@ -1996,6 +2001,7 @@ if (typeof module !== "undefined") module.exports = ProjectCheck;
       r.status,
     );
   const clearResult = () => {
+    $("pNextSteps").hidden = true;
     selected.clear();
     pageP = 0;
     filterP = "all";
@@ -2105,7 +2111,14 @@ if (typeof module !== "undefined") module.exports = ProjectCheck;
     target = Number(e.target.value);
     runReview();
   };
-  $("pUseIDs").onclick = () => {
+  function saveReviewed(plan) {
+    download("thread-delta-private-checklist.json", plan);
+    $("pNextSteps").hidden = plan.demo;
+    if (!plan.demo) $("pNextSteps").scrollIntoView({ block: "nearest" });
+  }
+  $("pUseIDs").onclick = () => useInventory(false);
+  $("pSaveIDs").onclick = () => useInventory(true);
+  function useInventory(save) {
     let imported;
     try {
       imported = pc.inventory($("pIDs").value, $("pRoots").value);
@@ -2120,7 +2133,8 @@ if (typeof module !== "undefined") module.exports = ProjectCheck;
     a = null;
     original = target = -1;
     runReview();
-  };
+    if (save) saveReviewed(imported);
+  }
   for (const side of ["A", "B"]) {
     $("pChoose" + side).onclick = () => $("pInput" + side).click();
     $("pInput" + side).onchange = async (e) => {
@@ -2274,6 +2288,7 @@ if (typeof module !== "undefined") module.exports = ProjectCheck;
       "pDemo",
       "pReset",
       "pUseIDs",
+      "pSaveIDs",
       "pOriginal",
       "pTarget",
     ])
@@ -2349,13 +2364,14 @@ if (typeof module !== "undefined") module.exports = ProjectCheck;
             "Some IDs could not be confirmed in both stores. Check each reason.",
           )
       : t(
-          "旧归属是历史证据。目录相同的会话请逐条看过再勾选。保存清单后，在桌面应用里手动移动会话。",
-          "Review each folder hint in the app. Save a private checklist, then move the confirmed chats in the desktop app.",
+          "旧归属是历史证据。目录相同的会话请逐条看过再勾选。仅真实清单可用于本地恢复。",
+          "Review each folder hint in the app. Only real checklists can be used for local recovery.",
         );
     updateChoice();
     showRows();
   }
   function updateChoice() {
+    $("pNextSteps").hidden = true;
     const prior = rows.filter((r) => r.status === "prior"),
       n = prior.filter((x) => selected.has(x.id)).length;
     $("pPriors").checked = n > 0 && n === prior.length;
@@ -2453,10 +2469,7 @@ if (typeof module !== "undefined") module.exports = ProjectCheck;
     showRows();
   };
   $("pSave").onclick = () =>
-    download(
-      "thread-delta-private-checklist.json",
-      pc.plan(a.catalog[original], rows, selected, example),
-    );
+    saveReviewed(pc.plan(a.catalog[original], rows, selected, example));
   $("pCounts").onclick = () =>
     download("thread-delta-project-counts.json", pc.totals(rows, example));
   function sample(which) {

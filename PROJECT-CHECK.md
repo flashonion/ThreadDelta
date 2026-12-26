@@ -2,7 +2,7 @@
 
 [中文步骤](#中文步骤) · [Reproduce the test](#reproduce-the-test) · [Share feedback without private data](https://github.com/flashonion/ThreadDelta/issues/1)
 
-A chat can survive a move and still disappear from its project. ThreadDelta checks **which IDs you can account for**, helps you review the remainder and checks the new membership after a restart. It works on offline copies. All changes to real chats happen in the desktop app under your control.
+A chat can survive a move and still disappear from its project. ThreadDelta checks **which IDs you can account for**, helps you review the remainder and checks the new membership after a restart. It works on offline copies. You can move reviewed chats in Desktop or use the optional [offline recovery assistant](RECOVERY.md).
 
 ## Try it in under a minute
 
@@ -52,7 +52,7 @@ Load the **saved checklist in A** and the **new snapshot in B**. Explicitly sele
 
 **Both agree** requires the same thread ID in the desktop assignment and server table, an unambiguous local mapping between the two project IDs, matching root sets and no outstanding projectless marker. The new IDs may differ from the original. Missing data, another assignment, a cloud link on the replacement, mixed known owners, child threads or inconsistent mappings can prevent a pass. The result covers the reviewed IDs only. It does not confirm the app’s sidebar, validate transcript bodies, verify which root is primary, establish account continuity or guarantee future persistence.
 
-The two records can diverge. A [reported Windows case](https://github.com/openai/codex/issues/54482) describes the desktop app undoing a server-side move. A server-only success cannot establish that Desktop kept the change. ThreadDelta never writes a live database or calls a repair API on your machine. No earlier records and no independent inventory means no reliable way to reconstruct the exact membership from paths alone.
+The two records can diverge. A [reported Windows case](https://github.com/openai/codex/issues/54482) describes the desktop app undoing a server-side move. A server-only success cannot establish that Desktop kept the change. The HTML checker never edits databases. The separate experimental recovery assistant requires a closed profile and backs up both databases before changing memberships. No earlier records and no independent inventory means no reliable way to reconstruct the exact membership from paths alone.
 
 ## Reproduce the test
 
@@ -85,7 +85,7 @@ This reproduces the loss of local membership and its reassignment. It does not r
 2. 核对实际数据时，先完全退出 Codex，保留原始备份。A 载入故障前的 `.codex-global-state.json` 或 JSON 备份。只有数据库备份时，用下面的脚本单独生成旧快照。
 3. 从同一账号、同一台电脑、同一时间点的完整备份中，将 `state_5.sqlite` 和 `.codex-global-state.sqlite` 的副本放在解压目录下的 `after` 文件夹。旧版可用 `.codex-global-state.json`。请保留对应的数据库日志文件。若脚本提示日志未合并，请改用一致的独立备份，不能直接删日志。
 4. Windows 下从解压目录运行 `py project_snapshot.py after -o thread-delta-after.json`，其他系统把 `py` 换成 `python3`。需要按标题找会话时可以加 `--titles`。B 载入生成的 JSON。快照含路径、项目名和会话 ID，请保存在本地。
-5. 检查旧归属，逐条核实仅有目录线索的会话，保存私有清单。若项目消失，在桌面应用中为原目录新建项目，手动移入核实过的会话。重启应用检查侧栏，再退出并生成一份新快照。
+5. 检查旧归属，逐条核实仅有目录线索的会话，保存私有清单。若项目消失，在桌面应用中为原目录新建项目，手动移入核实过的会话，或完全退出 Codex 后使用[恢复助手](RECOVERY.md#中文步骤)批量关联。重启应用检查侧栏，再退出并生成一份新快照。
 6. A 载入刚才保存的清单，B 载入新快照并选择重建后的项目。如果本来就有核实过的 ID 名单，可直接在 A 展开「已有独立的会话 ID 清单？」，输入原目录与会话 ID。两边记录对上后，还应在应用里确认重要对话能打开。
 
-本次测试使用真实 Codex 本地服务和模拟会话。Windows 桌面端的项目记录由测试构造。实际事故的 39 个 ID 未公开，工具无法凭目录证明全部原归属，也不会替你修改真实项目。
+本次测试使用真实 Codex 本地服务和模拟会话。Windows 桌面端的项目记录由测试构造。实际事故的 39 个 ID 未公开，工具无法凭目录证明全部原归属，网页本身只做核对。

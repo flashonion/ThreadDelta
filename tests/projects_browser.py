@@ -103,6 +103,7 @@ def exercise(work, playwright):
                                           f"check-{width}-{_}.png"))
     el("pPriors").check()
     assert export("pSave", "sample.json")["demo"]
+    assert el("pNextSteps").is_hidden()
     page.set_input_files("#pInputA", work / "sample.json")
     el("pHelp").filter(has_text="示例清单").wait_for()
     assert el("pReport").is_hidden()
@@ -123,6 +124,7 @@ def exercise(work, playwright):
     for item in page.locator("#pRows input").all():
         item.check()
     chosen = export("pSave", "review.json")
+    assert el("pNextSteps").is_visible()
     assert not chosen["demo"] and {x["id"] for x in chosen["entries"]} == set(IDS[:39])
     assert "Example" not in json.dumps(chosen)
     assert sum(x["evidence"] == "hint" for x in chosen["entries"]) == 18
@@ -141,6 +143,24 @@ def exercise(work, playwright):
     assert counts == {"format": "ThreadDelta/project-counts-1", "demo": False,
                       "total": 39, "counts": {"verified": 39}}
     el("pReset").click()
+    page.locator("#pManual summary").click()
+    el("pRoots").fill(PATH)
+    page.set_viewport_size({"width": 320, "height": 800})
+    for _ in range(2):
+        el("lang").click()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    el("pIDs").fill("abc\nabc")
+    el("pSaveIDs").click()
+    assert el("pBadIDs").is_visible()
+    el("pIDs").fill("\n".join(IDS[:39]))
+    manual = export("pSaveIDs", "manual.json")
+    assert manual["format"] == "ThreadDelta/review-1" and not manual["demo"]
+    assert manual["entries"] == [{"id": k, "evidence": "inventory"} for k in IDS[:39]]
+    assert manual["original"]["rootPaths"] == [PATH]
+    assert el("pNextSteps").is_visible() and not el("pIDs").input_value()
+    el("pReset").click()
+    assert el("pNextSteps").is_hidden()
+    page.set_viewport_size({"width": 1150, "height": 880})
     page.locator("#pManual summary").click()
     el("pRoots").fill(PATH)
     el("pIDs").fill("abc\nabc")

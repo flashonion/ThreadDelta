@@ -3,7 +3,7 @@
     <div>
       <div class="tag">CODEX DESKTOP</div>
       <h1 data-zh="会话还在，项目不见了？" data-en="Chats still there, project gone?"></h1>
-      <p data-zh="找出哪些会话曾属于这个项目，逐条确认后保存清单。重新分配并重启桌面应用后，用清单复核。" data-en="Find former members, review possible matches and save a checklist. After moving chats in the desktop app, restart it and recheck your list."></p>
+      <p data-zh="核对原归属，保存确认过的会话。可用随附的恢复助手批量关联，重启后再复核。" data-en="Find former members and save a reviewed checklist. Use the optional recovery assistant to reattach them in one batch, then recheck after restart."></p>
       <div class="flex ptools">
         <button id="pDemo" class="primary" data-zh="试试 39 条会话的案例" data-en="Try the 39-chat example"></button>
         <button id="pHow" class="link" data-zh="怎样准备快照？" data-en="How do I get snapshots?"></button>
@@ -25,7 +25,8 @@
       <li data-zh="在项目解压目录用 Python 3 运行下方命令，B 载入生成的 after.json。Windows 可将 python3 换成 py。需要用标题在桌面端找对话时，可加 --titles。" data-en="In the extracted ZIP directory, run the command below with Python 3. Use py on Windows. Add --titles to identify chats in the desktop app. Load the resulting after.json in B."></li>
     </ol>
     <code class="cmd">python3 project_snapshot.py after -o after.json</code>
-    <p data-zh="核实后保存私有清单。用桌面应用为原目录建一个新项目，手动移入确认过的会话。重启并退出应用后，重新生成一份快照。A 载入清单，B 载入新快照，再选择新项目。请在应用里打开重要对话并检查侧栏。" data-en="Save the private checklist. Create a replacement in the app for the original folder and move only confirmed chats. Restart and quit, then capture a fresh snapshot. Load the checklist in A and the new snapshot in B. Select the replacement and check important chats in the sidebar."></p>
+    <p data-zh="保存私有清单后，在桌面应用里为原目录建好本地项目。可手动移入会话，或完全退出 Codex，启动恢复助手批量关联。重启并退出应用后，重新生成一份快照。A 载入清单，B 载入新快照，再选择新项目。请在应用里打开重要对话并检查侧栏。" data-en="Save the private checklist and create a local project for the original folders. Move reviewed chats in the app or quit Codex completely and use the recovery assistant. Restart and quit, then capture a fresh snapshot. Load the checklist in A and the new snapshot in B. Select the replacement and check important chats in the sidebar."></p>
+    <p data-zh="Windows 双击 Recover-Windows.cmd（需 Python 3.11+ 和 Tk），也可在助手里导出只读快照。实验性恢复会备份并修改两份本地数据库，请先读 RECOVERY.md。示例清单不能用于恢复。" data-en="On Windows, open Recover-Windows.cmd with Python 3.11+ and Tk. It also exports read-only snapshots. Experimental recovery backs up and edits both databases. Read RECOVERY.md first. Sample checklists are excluded."></p>
   </details>
   <div class="cards">
     <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="故障前的记录" data-en="Earlier state"></h2></div>
@@ -35,12 +36,15 @@
       <input hidden type="file" id="pInputA">
       <details id="pManual" class="pg">
         <summary data-zh="已有独立的会话 ID 清单？" data-en="Already have a list of chat IDs?"></summary>
-        <p data-zh="用已核实的清单复查现有项目。这里不推断过去的归属。" data-en="Recheck a project against your own reviewed list. This cannot establish its history."></p>
+        <p data-zh="只填你已核实的 ID。可直接保存为恢复清单，也可复查现有项目。" data-en="Enter only IDs you have verified. Save them for recovery or recheck a project."></p>
         <label for="pRoots" data-zh="原项目绝对路径，每行一个" data-en="Original absolute folders, one per line"></label>
         <textarea rows="2" id="pRoots" autocomplete="off" spellcheck="false"></textarea>
         <label for="pIDs" data-zh="仅填会话 ID，每行一个" data-en="Only thread IDs, one per line"></label>
         <textarea rows="4" id="pIDs" autocomplete="off" spellcheck="false"></textarea>
-        <button id="pUseIDs" data-zh="使用这份清单复核" data-en="Recheck these IDs"></button>
+        <div class="flex ptools">
+          <button id="pSaveIDs" data-zh="保存为恢复清单" data-en="Save reviewed IDs"></button>
+          <button id="pUseIDs" data-zh="使用这份清单复核" data-en="Recheck these IDs"></button>
+        </div>
         <p role="alert" id="pBadIDs" hidden data-zh="请检查绝对路径及每行的 ID，去掉重复项、说明文字和标点。" data-en="Check the absolute paths and IDs. Remove duplicates, descriptions and punctuation."></p>
       </details>
     </section>
@@ -55,6 +59,7 @@
     <div id="pHelp" class="brief" role="status"></div>
     <button class="link" id="pReset" data-zh="清空" data-en="Reset"></button>
   </div>
+  <p id="pNextSteps" class="note" role="status" hidden data-zh="清单下载后，先在 Codex 中为原目录建好本地项目，完全退出 Codex。打开 Recover-Windows.cmd 或 recovery_gui.py，选择数据目录和清单，核对后点「恢复」。实验性功能会写入数据库，详见 RECOVERY.md。" data-en="After downloading, set up a local project for the original folders and fully quit Codex. Open Recover-Windows.cmd or recovery_gui.py, choose the profile and checklist, review and select Restore. This experimental feature edits databases. See RECOVERY.md."></p>
   <div id="pCases" hidden>
     <label for="pScenario" class="tag" data-zh="模拟数据" data-en="SYNTHETIC DATA"></label>
     <select id="pScenario">
@@ -82,5 +87,5 @@
     <div id="pRows"></div>
     <div class="meta pages"><button id="pPrev">←</button><span id="pPage"></span><button id="pNext">→</button></div>
   </div>
-  <footer data-zh="只读取你选择的副本。快照与清单含会话 ID 和本地路径，请自行保管。工具不会更改 Codex，也无法确认聊天正文是否完整。" data-en="Reads selected copies only. Snapshots and checklists contain IDs and paths. Keep them private. This tool never edits Codex or validates chat contents."></footer>
+  <footer data-zh="只读取你选择的副本。快照与清单含会话 ID 和本地路径，请自行保管。本网页只做核对。恢复助手需另外启动。" data-en="Reads selected copies only. Snapshots and checklists contain IDs and paths. Keep them private. This page is read-only. Recovery runs separately."></footer>
 </section>
