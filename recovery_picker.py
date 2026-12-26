@@ -10,6 +10,18 @@ def single(text):
     return " ".join(str(text).split())
 
 
+def watch_writes(window, variable, callback):
+    """Remove the Tcl callback, and its reference to the dialog, on every exit."""
+    token = variable.trace_add("write", callback)
+
+    def detach(event):
+        # A toplevel also receives destroy events from all its children.
+        if event.widget is window:
+            variable.trace_remove("write", token)
+
+    window.bind("<Destroy>", detach, add="+")
+
+
 def fit_screen(window, width, height):
     """Allow for the taskbar and title bar on short laptop screens."""
     scale = max(1, window.winfo_fpixels("1i") / 96)
@@ -216,7 +228,7 @@ class Picker:
         tools.grid(row=4, sticky="ew", pady=(0, 8))
         ttk.Label(tools, text=tr("搜索", "Find")).pack(side="left")
         self.query = tk.StringVar(self.window)
-        self.query.trace_add("write", self.filter)
+        watch_writes(self.window, self.query, self.filter)
         self.search = ttk.Entry(tools, textvariable=self.query, width=14)
         self.search.pack(side="left", fill="x", expand=True, padx=6)
         self.search.bind("<Down>", self.first_result)

@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import ttk
 
 import recovery_audit
-from recovery_picker import error_text, fit_screen, scroll_form, single
+from recovery_picker import watch_writes, error_text, fit_screen, scroll_form, single
 from recovery_store import RecoveryError
 
 
@@ -105,8 +105,8 @@ class AuditDialog:
         self.copy.pack(side="left")
         self.done = ttk.Button(bottom, text=tr("关闭", "Close"), command=self.close)
         self.done.pack(side="right")
-        self.query.trace_add("write", self.filter)
-        self.issues_only.trace_add("write", self.filter)
+        watch_writes(self.window, self.query, self.filter)
+        watch_writes(self.window, self.issues_only, self.filter)
         self.change()
 
     def build_table(self, parent):

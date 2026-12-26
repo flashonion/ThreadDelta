@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from recovery_members_ui import folder_label
-from recovery_picker import fit_screen, scroll_form
+from recovery_picker import watch_writes, fit_screen, scroll_form
 
 
 PAGE = 100
@@ -186,7 +186,7 @@ class HealthDialog:
         self.copy = ttk.Button(bottom, text=tr("仅复制全部统计", "Copy all counts only"), command=self.copy_counts)
         self.copy.pack(side="right", padx=6)
         self.filter()
-        self.query.trace_add("write", self.filter)
+        watch_writes(self.window, self.query, self.filter)
 
     def build_table(self, parent):
         frame = ttk.Frame(parent)

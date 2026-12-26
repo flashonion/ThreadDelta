@@ -3,7 +3,7 @@ from collections import Counter
 import tkinter as tk
 from tkinter import ttk
 
-from recovery_picker import fit_screen, scroll_form, single
+from recovery_picker import watch_writes, fit_screen, scroll_form, single
 
 
 KINDS = {
@@ -141,7 +141,7 @@ class MembersDialog:
         self.copy = ttk.Button(bottom, command=self.copy_counts)
         self.copy.pack(side="right", padx=6)
         self.change()
-        self.query.trace_add("write", self.filter)
+        watch_writes(self.window, self.query, self.filter)
 
     def build_table(self, parent):
         frame = ttk.Frame(parent)

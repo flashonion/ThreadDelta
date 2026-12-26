@@ -15,11 +15,17 @@ from recovery_store import require
 
 
 def exercise(assistant):
-    for missing in (False, True):
-        _exercise(assistant, missing)
+    # Keep one interpreter on the GUI thread until all workers have exited.
+    parent = tk.Tk()
+    parent.withdraw()
+    try:
+        for missing in (False, True):
+            _exercise(parent, assistant, missing)
+    finally:
+        parent.destroy()
 
 
-def _exercise(assistant, missing):
+def _exercise(parent, assistant, missing):
     with sample_profile(missing=missing) as (home, _, old, chosen, controls):
         # Limit discovery to this process's disposable home.
         saved = {k: os.environ.get(k) for k in ("CODEX_HOME", "CODEX_SQLITE_HOME")}
@@ -36,9 +42,9 @@ def _exercise(assistant, missing):
                     os.environ[name] = previous
 
         errors = []
-        root = tk.Tk()
+        root = tk.Toplevel(parent)
         root.withdraw()
-        root.report_callback_exception = lambda *args: errors.append(args)
+        parent.report_callback_exception = lambda *args: errors.append(args)
         app = assistant(root, recovery, home=found)
 
         def wait():

@@ -20,11 +20,11 @@ import recovery_gui as ui
 
 
 @contextmanager
-def _assistant(home):
+def _assistant(parent, home):
     """Use native widgets and real background workers. Supply only file and prompt answers."""
-    root = ui.tk.Tk()
+    root = ui.tk.Toplevel(parent)
     errors = []
-    root.report_callback_exception = lambda *args: errors.append(args)
+    parent.report_callback_exception = lambda *args: errors.append(args)
     app = ui.Assistant(root, core, home)
     app.chinese = True
     app.build()
@@ -48,7 +48,7 @@ def _assistant(home):
         root.destroy()
 
 
-def _rebuild(x, old):
+def _rebuild(parent, x, old):
     show = ui.Picker.show
 
     def open_review(picker):
@@ -66,7 +66,7 @@ def _rebuild(x, old):
         picker.window.after(300, choose)
         return show(picker)
 
-    with _assistant(x.home) as (app, click), patch.object(ui.messagebox, "showerror") as error:
+    with _assistant(parent, x.home) as (app, click), patch.object(ui.messagebox, "showerror") as error:
         with patch.object(ui.messagebox, "showinfo") as info:
             click(app.inspect)
             error.assert_not_called()
@@ -84,7 +84,7 @@ def _rebuild(x, old):
         return choice, app.paths["folder"]
 
 
-def _health_from_gui(x, earlier, *, save=False):
+def _health_from_gui(parent, x, earlier, *, save=False):
     """Save a private inventory, then revisit it on a fresh launch after undo."""
     show = ui.HealthDialog.show
     seen = []
@@ -109,7 +109,7 @@ def _health_from_gui(x, earlier, *, save=False):
         dialog.window.after(300, select)
         return show(dialog)
 
-    with _assistant(x.home) as (app, click), patch.object(ui.HealthDialog, "show", drive), \
+    with _assistant(parent, x.home) as (app, click), patch.object(ui.HealthDialog, "show", drive), \
             patch.object(ui.filedialog, "askopenfilename", return_value=str(earlier)), \
             patch.object(ui.filedialog, "asksaveasfilename", return_value=str(earlier)), \
             patch.object(ui.messagebox, "showinfo") as info:
@@ -120,7 +120,7 @@ def _health_from_gui(x, earlier, *, save=False):
         _check(not app.selection and app.primary.instate(["disabled"]), "Health check enabled a restore")
 
 
-def _browse_from_gui(x):
+def _browse_from_gui(parent, x):
     show = ui.MembersDialog.show
     checked = []
 
@@ -145,13 +145,13 @@ def _browse_from_gui(x):
         dialog.window.after(300, select)
         return show(dialog)
 
-    with _assistant(x.home) as (app, click), patch.object(ui.MembersDialog, "show", inspect):
+    with _assistant(parent, x.home) as (app, click), patch.object(ui.MembersDialog, "show", inspect):
         click(app.members)
         _check(checked and not app.selection and app.primary.instate(["disabled"]), "Invalid browse state")
     print("Windows GUI: found 39 members and two controls without a supplied ID list.")
 
 
-def _audit_from_gui(x):
+def _audit_from_gui(parent, x):
     """A fresh launch, no batch selected. Drive the native modal and worker."""
     show = ui.AuditDialog.show
     reports = []
@@ -188,7 +188,7 @@ def _audit_from_gui(x):
         w.after(300, enter)
         return show(dialog)
 
-    with _assistant(x.home) as (app, click), patch.object(ui.AuditDialog, "show", open_audit):
+    with _assistant(parent, x.home) as (app, click), patch.object(ui.AuditDialog, "show", open_audit):
         click(app.audit)
         _check(len(reports) == 1 and reports[0]["counts"]["verified"] == 38 and reports[0]["extras"] == 1,
                "Unexpected counts from native ID check")
@@ -197,8 +197,8 @@ def _audit_from_gui(x):
     print("Windows GUI: checked 39 IDs with no receipt, displayed one mismatch and one extra.")
 
 
-def _reopen_and_undo(x, batch):
-    with _assistant(x.home) as (app, click):
+def _reopen_and_undo(parent, x, batch):
+    with _assistant(parent, x.home) as (app, click):
         app.tabs[1].invoke()
         click(app.latest)
         _check(app.paths["folder"] == batch, "Did not find the new batch after reopening")
@@ -218,6 +218,17 @@ def exercise():
             or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"):
         raise RuntimeError("Use the Windows recovery workflow on a hosted runner")
     binary = Path(os.environ["RUNNER_TEMP"]) / "td-codex.exe"
+    # Reuse the Tcl interpreter. A worker collecting an earlier Tk interpreter
+    # can abort the process with Tcl_AsyncDelete when a new session starts.
+    parent = ui.tk.Tk()
+    parent.withdraw()
+    try:
+        _exercise(parent, binary)
+    finally:
+        parent.destroy()
+
+
+def _exercise(parent, binary):
     with tempfile.TemporaryDirectory(prefix="ThreadDelta 复核 ") as directory:
         x = _RecoveryLab(Path(directory).resolve(), str(binary))
         choice, = core.preview(x.home, x.checklist)
@@ -237,17 +248,17 @@ def exercise():
             ps.PROJECTS: {"old": dict(id="old", name="项目 Atlas", rootPaths=[str(x.repo)])},
             ps.ASSIGNMENTS: {tid: dict(projectKind="local", projectId="old") for tid in x.ids[:20]},
         }), encoding="utf-8")
-        choice, batch = _rebuild(x, old)
+        choice, batch = _rebuild(parent, x, old)
         _check(ps.snapshot(batch) == before, "Original backup disagrees")
         _restart(x, choice, True)
-        _browse_from_gui(x)
-        _audit_from_gui(x)
+        _browse_from_gui(parent, x)
+        _audit_from_gui(parent, x)
         earlier = x.home.parent / "重启后.json"
-        _health_from_gui(x, earlier, save=True)
-        _reopen_and_undo(x, batch)
+        _health_from_gui(parent, x, earlier, save=True)
+        _reopen_and_undo(parent, x, batch)
         print("Windows GUI: compatibility, review, rebuild, reopen, recheck and undo passed.")
         _restart(x, choice, False)
-        _health_from_gui(x, earlier)
+        _health_from_gui(parent, x, earlier)
         print("Windows GUI: saved baseline and found exactly 39 lost memberships after undo.")
         _check(ps.snapshot(batch) == before, "Undo modified backup")
         print("Windows app-server: 39/39 persisted in the rebuilt project. Undo survived restart.")

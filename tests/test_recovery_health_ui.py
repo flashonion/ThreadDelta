@@ -169,11 +169,13 @@ class NativeHealth(unittest.TestCase):
         self.assertIn("没有匹配项", d.detail.get("1.0", "end"))
         d.current.invoke()
         self.assertEqual(d.action, "current")
+        self.assertFalse(d.query.trace_info(), "Closed dialog still owns a Tcl callback")
         d = ui.HealthDialog(root, english, fixture(0, False))
         root.update()
         self.assertIn("Compare an earlier snapshot", d.detail.get("1.0", "end"))
         d.compare.invoke()
         self.assertEqual(d.action, "compare")
+        self.assertFalse(d.query.trace_info())
         self.assertFalse(errors)
 
 
