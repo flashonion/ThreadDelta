@@ -47,6 +47,9 @@ def exercise(work, playwright):
     heading = page.locator("#pBatchHeading")
 
     def load(side, path):
+        # Direct file injection bypasses the disabled picker while reading.
+        picker = "#pOpen" if path.is_dir() else "#pChoose"
+        expect(page.locator(picker + side)).to_be_enabled(timeout=15000)
         page.set_input_files(("#pFolder" if path.is_dir() else "#pInput") + side, path)
         expect(page.locator("#pSource" + side)).to_contain_text(path.name, timeout=15000)
 
@@ -114,6 +117,9 @@ def exercise(work, playwright):
     load("B", renamed)
     duplicate()
     page.set_input_files("#pInputA", invalid)
+    # A report is hidden as soon as reading starts. Wait for the rejection
+    # itself before attempting to select a replacement.
+    expect(page.locator("#pHelp")).to_contain_text("Unrecognized input", timeout=15000)
     expect(same).to_be_hidden()
     expect(run).to_be_hidden()
     load("A", snapshot)
