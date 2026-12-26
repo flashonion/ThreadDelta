@@ -25,4 +25,6 @@ The test uses a temporary Unicode path and two unselected controls. It checks th
 
 The second run uses 36 projects, including two named Atlas in different folders. The test follows the server's pagination cursor, checks 121 rebuilt memberships and 99 controls, verifies the name reminder identifies both folders and repeats the restart after undoing 16 assignments.
 
-The workflow also runs the JavaScript engine tests and checks that the single-file HTML matches its sources before publishing both downloads and their SHA-256 checksums.
+A separate macOS job runs the [offline database folder check](../tests/copy_browser.py) and [project workflow](../tests/projects_browser.py) in a headless browser. It uses temporary, synthetic copies.
+
+The Windows job installs the pinned web build dependencies, runs the JavaScript engine tests and checks that the single-file HTML matches its sources before publishing both downloads and their SHA-256 checksums.

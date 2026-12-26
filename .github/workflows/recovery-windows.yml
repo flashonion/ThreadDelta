@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   mac-copy-check:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -103,7 +103,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'flashonion/ThreadDelta' &&
       github.ref == 'refs/heads/main' &&
-      github.event.head_commit.message == 'Release ThreadDelta v0.10.0-beta.1 for Windows'
+      github.event.head_commit.message == 'Release ThreadDelta v0.11.0-beta.1 for Windows'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -129,6 +129,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.10.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --latest=false --title "ThreadDelta v0.10.0-beta.1 · Compare project health before and after an update" \
-            --notes-file windows/v0.10.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/ThreadDelta.html dist/SHA256SUMS.txt
+          gh release create v0.11.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "ThreadDelta v0.11.0-beta.1 · Recheck all projects from offline database copies" \
+            --notes-file windows/v0.11.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/ThreadDelta.html dist/SHA256SUMS.txt

@@ -4,7 +4,7 @@
 
 A chat can survive a move and still disappear from its project. ThreadDelta checks **which IDs you can account for**, helps you review the remainder and checks the new membership after a restart. It works on offline copies. You can move reviewed chats in Desktop or use the optional [offline recovery assistant](RECOVERY.md).
 
-**Checking several projects at once?** Use [Project health](RECOVERY.md#project-health) in the assistant to save a private baseline before an update, then compare all local projects in one pass.
+**Checking several projects at once?** Use [Recheck all projects](#recheck-all-projects) with two folders of database copies. The [desktop assistant](RECOVERY.md#project-health) can also save a private baseline from a closed profile.
 
 **No original list?** [Browse current chats](RECOVERY.md#browse-project-chats) by project, archive flag or one-sided membership in the desktop assistant.
 
@@ -12,15 +12,30 @@ A chat can survive a move and still disappear from its project. ThreadDelta chec
 
 ## Try it in under a minute
 
-Open **ThreadDelta.html** in desktop Chrome or Edge. Choose **Project membership → Try the 39-chat example**. Change the scenario to see the result after a restart, when only the server changed, or when the right number of chats includes one wrong ID.
+Open **ThreadDelta.html** in desktop Chrome or Edge. Under **Project membership**, choose **Check 121 restored chats**. The synthetic example follows the numbers from [Codex #70776](https://github.com/openai/codex/issues/70776). It includes 121 reassigned chats and 99 unchanged ones across 36 projects. Tick **Swap two chats** to see the two wrong assignments. Expand a flagged row to see the other folder.
+
+For an earlier point in recovery, choose **Try the 39-chat example**. Change the scenario to see the result after a restart, when only the server changed, or when the right number of chats includes one wrong ID.
 
 The [Windows incident report](https://github.com/openai/codex/issues/53954#issuecomment-7993526472) described 21 earlier assignments, 41 unassigned markers, 39 reassigned conversations and an extra historical ID without a surviving thread record. The overlap was private. The example assumes 20 surviving prior assignments, one historical-only entry, 19 folder hints and two unrelated markers. The integration test also covers 21 earlier assignments plus 18 hints. Both are synthetic.
+
+## Recheck all projects
+
+1. Fully quit Codex, including editor and CLI clients. Keep a complete, independent backup untouched. Use two separate working folders from the same account and computer, one for each point in time. Use a fresh copy after restarting and quitting Codex to check persistence.
+2. Each folder needs `.codex-global-state.sqlite` and `state_5.sqlite` at the top level, with any corresponding `-wal`, `-shm` and `-journal` files. Copy them together. Select only the working folder. A browser may call this an upload. The HTML reads the two databases on your computer in a temporary worker. It never saves database changes.
+3. In **Project membership**, choose the earlier folder in A and the current folder in B. Click **Recheck all projects**. Filter to projects needing review, search for an ID or folder and expand the row. An earlier ThreadDelta snapshot or legacy Desktop JSON can also go in A.
+4. Only have an earlier list of chat IDs? In A, open **Already have a list of chat IDs?** Enter the original absolute folders in order and the IDs for one project, one per line. Click **Recheck these IDs**. Choose the current folder in B and select the restored project by full path. Repeat with the next list. You can keep the same B folder loaded.
+
+**Reading the result.** The all-project check uses earlier explicit memberships. It matches project folders only when the complete set is unique on both sides and the order agrees. Each original chat ID must appear under that destination in both current stores. A changed project ID is fine after a rebuild. Missing folders, conflicting assignments, cloud-linked destinations or ambiguous mappings can prevent verification. A flagged chat may still open normally. The report covers earlier member IDs and lists additional IDs as counts per matched group. Newer chats may account for those extras. It cannot establish cloud state or whether later sync will preserve the result.
+
+**Keeping your data private.** The databases enter browser memory. The reader extracts membership metadata and omits chat titles and messages. **Save private snapshot** creates a separate JSON containing IDs, names and paths. **Counts without IDs** exports totals only. Reset or close the page to clear the comparison. No undo step is needed for this check. Keep your original full backup for recovery.
+
+**If reading stops.** Recent desktop Chrome or Edge can load a pair up to 256 MiB combined. Keep all sidecars. A nonempty WAL or rollback journal stops the check. Use a consistent standalone backup made with Codex closed. Omitted sidecars cannot be detected. If you have an older layout, a larger pair or a browser without the required support, try [the Python helper](#make-a-private-snapshot). The JSON import limit is 64 MiB.
 
 ## Find former members
 
 1. **Use stable backups.** Work with copies from the same account and machine. Keep the original backup intact. Quit Codex completely before taking fresh copies. Look in your configured Codex data folder, often `~/.codex` or `%USERPROFILE%\.codex`. A custom SQLite directory may contain the server database.
-2. **In A**, load an older `.codex-global-state.json` or its JSON backup from before the project disappeared. Select the original project. For an older SQLite backup, use the helper below on that backup separately. A backup taken after the incident may already lack the project.
-3. **In B**, load a current private JSON snapshot from the helper. Include both desktop and server records. A pre-recovery snapshot is useful for detecting detached chats.
+2. **In A**, load an older `.codex-global-state.json` or its JSON backup from before the project disappeared. Select the original project. For an earlier SQLite backup, select its folder or use the helper below. A backup taken after the incident may already lack the project.
+3. **In B**, choose a current folder or load its private JSON snapshot. Include both desktop and server records. A pre-recovery snapshot is useful for detecting detached chats.
 4. **Review the evidence.** A previous assignment and a current unassigned marker, together with an existing unassigned server row, give a candidate with documented history. A matching working folder alone needs independent review. Select those hints individually. The bulk checkbox selects historical members on the current page only. Selections stay checked across filters and pages until you clear them. Use `--titles` when preparing a snapshot if it would help you find each chat in the app.
 5. **Save the private checklist.** Only the IDs you select are included, with their evidence type and the original project’s name, ID and roots. No previous cloud link is saved. Retain a copy before changing anything.
 
@@ -56,7 +71,7 @@ For a vanished registration with a surviving folder and documented members, **Re
 
 Create a fresh local project in the desktop app for the original folder(s), if needed. Move only the chats you have checked. Avoid reusing a retired cloud association. Restart the desktop app, check important chats, then quit and take a new pair of snapshots. Generate a new output filename.
 
-Load the **saved checklist in A** and the **new snapshot in B**. Explicitly select the replacement in B. If you already have a reviewed list from another source, open **Already have a list of chat IDs?** in A. Enter the original absolute root paths and the reviewed chat IDs, one per line. This option works without an earlier project registration.
+Load the **saved checklist in A** and a **fresh folder or snapshot in B**. Explicitly select the replacement in B. If you already have a reviewed list from another source, open **Already have a list of chat IDs?** in A. Enter the original absolute root paths and the reviewed chat IDs, one per line. This option works without an earlier project registration.
 
 **Both agree** requires the same thread ID in the desktop assignment and server table, an unambiguous local mapping between the two project IDs, matching folders in the same order and a recorded projectless list that excludes the reviewed ID. The new IDs may differ from the original. Missing data, another assignment, a cloud link on the replacement, mixed known owners, child threads or inconsistent mappings can prevent a pass. The result covers the reviewed IDs only. It does not confirm the app’s sidebar, validate transcript bodies, establish account continuity or guarantee future persistence.
 
@@ -67,8 +82,11 @@ The two records can diverge. A [reported Windows case](https://github.com/openai
 Run these commands from the source directory.
 
 ```sh
+npm ci --prefix web --ignore-scripts
 python3 build.py
-node --test tests/engine.test.js tests/inventory.test.js tests/projects.test.js
+export NODE_PATH="$PWD/web/node_modules"
+node --test tests/engine.test.js tests/inventory.test.js tests/projects.test.js tests/project-batch.test.js tests/copy.test.js tests/sqlite-read.test.js
+python3 -B tests/copy_browser.py
 python3 -B tests/test_project_snapshot.py
 python3 -B tests/projects_browser.py
 python3 -B tests/project_pipeline.py
@@ -89,16 +107,26 @@ This reproduces the loss of local membership and its reassignment. It does not r
 
 ## 中文步骤
 
-要一次核对多个项目，可在助手的[项目健康检查](RECOVERY.md#项目健康检查)里保存升级前的快照，升级后选择同一份快照逐条核对。
+### 用网页复核所有项目
+
+1. 用电脑上的 Chrome 或 Edge 打开 **ThreadDelta.html**。点「项目归属」→「试试复核 121 条会话」。示例包含 36 个项目，重建的 3 个项目分别恢复 62、16 和 43 条，另外 99 条归属未变。勾选互换两条归属，结果会从 220/220 变成 218/220。展开异常项能看到会话实际所在的目录。
+2. 检查自己的文件前，完全退出 Codex、命令行和编辑器插件。保留一份独立、完整、可还原的备份。用同一台电脑、同一账号的早期备份和重启后新备份，分别准备两个工作副本文件夹。每个文件夹顶层都放入 `.codex-global-state.sqlite` 和 `state_5.sqlite`，以及所有对应的 `-wal`、`-shm`、`-journal` 文件。
+3. 在 A 选择早期副本文件夹，在 B 选择当前副本文件夹，点「复核全部项目」。只核对早期已有归属记录的会话。原目录需能唯一匹配且顺序一致，两端记录还要指向预期项目。新增会话可能显示为额外关联。无法核实的会话仍可能在本地，请在 Codex 中打开确认。
+4. 如果你只有以前导出的 ID 清单，可在 A 展开「已有独立的会话 ID 清单？」，逐行填入一个项目的原始绝对路径和 ID，点「使用这份清单复核」。B 选择当前副本文件夹，按完整路径选择对应项目。下一组可以继续使用同一份 B。
+5. 网页只在浏览器内存里读取副本，关闭页面即可结束。每组数据库合计上限 256 MiB。遇到未合并日志请换用一致的备份，保留全部日志。漏拷的日志无法检测。「保存私人快照」会另存含路径、名称和 ID 的 JSON，省略标题和聊天正文。对外反馈可只用「下载统计（无 ID）」。
+
+### 查找故障前的归属
+
+也可在助手的[项目健康检查](RECOVERY.md#项目健康检查)里保存升级前的快照。
 
 没有原始清单时，可先[只读浏览项目会话](RECOVERY.md#只读浏览项目会话)，核对项目中尚存的记录。
 
 手上有原始 ID 清单，替代项目也已建好时，可直接在桌面助手里[只读核对项目归属](RECOVERY.md#只读核对项目归属)，无需导出快照或准备恢复记录。
 
-1. 解压后打开 **ThreadDelta.html**，点「项目归属」→「试试 39 条会话的案例」。可切换项目消失、重启成功、仅服务端更新、总数相同但错配一条四种情况。
-2. 核对实际数据时，先完全退出 Codex，保留原始备份。A 载入故障前的 `.codex-global-state.json` 或 JSON 备份。只有数据库备份时，用下面的脚本单独生成旧快照。
+1. 解压后打开 **ThreadDelta.html**，点「项目归属」→「查看 39 条丢失案例」。可切换项目消失、重启成功、仅服务端更新、总数相同但错配一条四种情况。
+2. 核对实际数据时，先完全退出 Codex，保留原始备份。A 载入故障前的 `.codex-global-state.json` 或 JSON 备份。只有数据库备份时，可直接选择早期副本文件夹，也可用下面的脚本生成旧快照。
 3. 从同一账号、同一台电脑、同一时间点的完整备份中，将 `state_5.sqlite` 和 `.codex-global-state.sqlite` 的副本放在解压目录下的 `after` 文件夹。旧版可用 `.codex-global-state.json`。请保留对应的数据库日志文件。若脚本提示日志未合并，请改用一致的独立备份，不能直接删日志。
-4. Windows 下从解压目录运行 `py project_snapshot.py after -o thread-delta-after.json`，其他系统把 `py` 换成 `python3`。需要按标题找会话时可以加 `--titles`。B 载入生成的 JSON。快照含路径、项目名和会话 ID，请保存在本地。
+4. 如果选择用脚本生成快照，Windows 下从解压目录运行 `py project_snapshot.py after -o thread-delta-after.json`，其他系统把 `py` 换成 `python3`。需要按标题找会话时可以加 `--titles`。B 载入生成的 JSON。快照含路径、项目名和会话 ID，请保存在本地。
 5. 批量勾选只作用于本页旧归属。切换筛选或翻页会保留已选项。逐条核实仅有目录线索的会话，保存私有清单。项目已消失时，可完全退出 Codex，用[恢复助手](RECOVERY.md#中文步骤)直接载入故障前的记录重建项目。已有目标项目时也可在桌面端手动移入会话。重启应用检查侧栏，再退出并生成一份新快照。
 6. A 载入刚才保存的清单，B 载入新快照并选择重建后的项目。如果本来就有核实过的 ID 名单，可直接在 A 展开「已有独立的会话 ID 清单？」，输入原目录与会话 ID。只有两边的项目目录及顺序一致、归属对应且能确认 ID 已移出无项目清单，才会显示两边一致。请在应用里确认重要对话能打开。
 

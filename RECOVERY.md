@@ -6,7 +6,7 @@
 
 ## Try it without your data
 
-**Windows x64** · [Download the standalone EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.10.0-beta.1/ThreadDelta-Windows-x64.exe). Open it and choose **Try a 39-chat rehearsal**. No installer or separate Python is needed. The beta executable is unsigned. For an integrity check, compare `Get-FileHash .\ThreadDelta-Windows-x64.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/flashonion/ThreadDelta/releases/download/v0.10.0-beta.1/SHA256SUMS.txt).
+**Windows x64** · [Download the standalone EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.11.0-beta.1/ThreadDelta-Windows-x64.exe). Open it and choose **Try a 39-chat rehearsal**. No installer or separate Python is needed. The beta executable is unsigned. For an integrity check, compare `Get-FileHash .\ThreadDelta-Windows-x64.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/flashonion/ThreadDelta/releases/download/v0.11.0-beta.1/SHA256SUMS.txt).
 
 **From source** · Extract the source ZIP. With Python 3.11+ and Tk, run `python3 -B recovery_gui.py` or use `Recover-Windows.cmd`. To build the Windows EXE, see the [build and test guide](windows/README.md).
 
@@ -14,7 +14,7 @@ The rehearsal creates two temporary databases, makes and checks backups, builds 
 
 ## Project health
 
-Use the Windows assistant or the Python helper below. The HTML checker has its own [snapshot comparison](PROJECT-CHECK.md). Health checks leave both local databases unchanged.
+Use the Windows assistant or the Python helper below. The [offline HTML checker](PROJECT-CHECK.md#recheck-all-projects) also accepts separate backup folders and can recheck all earlier memberships without a command line. Health checks leave both local databases unchanged.
 
 1. **Before an update or move**, fully quit Codex, including CLI and editor sessions. Confirm your profile in the assistant. Open **Project health (read-only)** and choose **Save baseline**. Pick a new JSON filename in a local folder outside the profile.
 2. **After the change**, open Codex, let it finish starting up and quit it fully. Select the corresponding profile. Open **Project health (read-only)** → **Compare earlier snapshot** and select the saved file. You can also use an earlier ThreadDelta project snapshot or legacy `.codex-global-state.json` backup from the same profile.
@@ -63,7 +63,7 @@ These are local records. The browser cannot predict the removal dialog's count, 
 
 ### Terminal option
 
-From the extracted [source ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/tags/v0.10.0-beta.1.zip), use Python 3.11+ with the standard library. This command needs no Tk or GUI. Replace the path if your closed profile is elsewhere.
+From the extracted [source ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/tags/v0.11.0-beta.1.zip), use Python 3.11+ with the standard library. This command needs no Tk or GUI. Replace the path if your closed profile is elsewhere.
 
 ```sh
 python3 -B recovery_members.py "$HOME/.codex"
@@ -82,7 +82,7 @@ The [browser tests](tests/test_recovery_members.py) use disposable data based on
 
 ## Check a manual recovery
 
-If you have an independent list of the original chat IDs, you can check the replacement project directly. This works without a ThreadDelta batch or an exported snapshot.
+If you have an independent list of the original chat IDs, you can check the replacement project directly. To work on a disposable copy, including on macOS, follow [the browser steps](PROJECT-CHECK.md#recheck-all-projects). This works without a ThreadDelta batch or an exported snapshot.
 
 1. After restarting Codex, check the sidebar and open important chats. Fully quit Desktop, CLI and IDE clients. Confirm the Codex home in the assistant.
 2. Choose **Check IDs (read-only)** and select the current project. Confirm the folders, especially if two projects share a name. The project needs a valid entry in both local databases and no cloud link. If the project itself is missing, use the [snapshot comparison](PROJECT-CHECK.md) to investigate.
@@ -190,6 +190,8 @@ These labs simulate the Windows Desktop records. The [original report](https://g
 
 ### 项目健康检查
 
+macOS 用户或手上只有数据库副本时，可用[离线网页一次核对多个项目](PROJECT-CHECK.md#中文步骤)，无需运行命令。
+
 1. **升级或迁移前**，完全退出 Codex、命令行和编辑器插件。在 Windows 助手确认数据目录，点「项目健康检查（只读）…」→「保存当前快照…」。选择 Codex 数据目录以外的本地文件夹，使用新的 JSON 文件名。
 2. **升级或迁移后**，打开 Codex，等它启动完成再完全退出。确认对应的数据目录，点「项目健康检查（只读）…」→「对比早期快照…」。选择之前保存的文件，也支持同一份资料的旧版 `.codex-global-state.json` 备份或 ThreadDelta 项目快照。
 3. 按提示类型筛选，或搜索项目、会话 ID 和路径。点选一行查看建议。「仅复制全部统计」包含筛选前的全部统计，省略项目名、ID、标题和路径。同一条会话可有多条提示，「涉及会话」按 ID 去重。
@@ -231,7 +233,7 @@ These labs simulate the Windows Desktop records. The [original report](https://g
 
 **实验性恢复会直接修改本地两份数据库。** 可为原目录新建本地项目，重新关联现有会话。请先独立备份整个 Codex 数据目录。无法找回缺失的聊天文件或云端链接。
 
-1. Windows x64 可直接[下载独立 EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.10.0-beta.1/ThreadDelta-Windows-x64.exe)，无需安装 Python。测试版尚未签名，可用 [SHA-256 校验值](https://github.com/flashonion/ThreadDelta/releases/download/v0.10.0-beta.1/SHA256SUMS.txt) 核对文件。点右上角「试恢复 39 条（模拟）」会在临时数据库中演练备份、恢复、复核和撤销。使用源码时需 Python 3.11+ 和 Tk，运行 `python3 -B recovery_gui.py` 或在 Windows 双击 `Recover-Windows.cmd`。
+1. Windows x64 可直接[下载独立 EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.11.0-beta.1/ThreadDelta-Windows-x64.exe)，无需安装 Python。测试版尚未签名，可用 [SHA-256 校验值](https://github.com/flashonion/ThreadDelta/releases/download/v0.11.0-beta.1/SHA256SUMS.txt) 核对文件。点右上角「试恢复 39 条（模拟）」会在临时数据库中演练备份、恢复、复核和撤销。使用源码时需 Python 3.11+ 和 Tk，运行 `python3 -B recovery_gui.py` 或在 Windows 双击 `Recover-Windows.cmd`。
 2. 完全退出 Codex、命令行、编辑器插件和后台进程。确认助手识别的目录。识别失败时可手动选择，两份数据库需在同一目录。点「检查本机兼容性」，只读查看数据库、可核对会话和目标项目数量。初筛数量包含无关会话，请以核对后的预览为准。若提示未合并的日志，请保留数据库和日志，完全退出 Codex 后重试。
 3. 项目消失且原目录还在时，点「重建消失的项目」。已有对应的本地项目时，点「从旧记录找回」。载入故障前的 `.codex-global-state.json`、JSON 备份或 ThreadDelta 项目快照。需要查看标题时请在载入前勾选「在核对时读取标题」。
 4. 搜索时「勾选可见旧归属」只添加匹配项。之前已勾选的项目仍会保留，请查看隐藏条数，目录线索需逐条确认。重建至少要选中一条有旧归属且工作目录匹配的会话。点「核对并预览」，检查项目和目录。勾选确认后点「新建本地项目并恢复 N 条」。新项目使用全新的 ID，不继承旧云端关联。粘贴 ID 或导入清单仅用于已有项目。
