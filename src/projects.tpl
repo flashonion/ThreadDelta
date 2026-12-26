@@ -26,7 +26,7 @@
     </ol>
     <code class="cmd">python3 project_snapshot.py after -o after.json</code>
     <p data-zh="保存私有清单后，在桌面应用里为原目录建好本地项目。可手动移入会话，或完全退出 Codex，启动恢复助手批量关联。重启并退出应用后，重新生成一份快照。A 载入清单，B 载入新快照，再选择新项目。请在应用里打开重要对话并检查侧栏。" data-en="Save the private checklist and create a local project for the original folders. Move reviewed chats in the app or quit Codex completely and use the recovery assistant. Restart and quit, then capture a fresh snapshot. Load the checklist in A and the new snapshot in B. Select the replacement and check important chats in the sidebar."></p>
-    <p data-zh="Windows 双击 Recover-Windows.cmd（需 Python 3.11+ 和 Tk），也可在助手里导出只读快照。实验性恢复会备份并修改两份本地数据库，请先读 RECOVERY.md。示例清单不能用于恢复。" data-en="On Windows, open Recover-Windows.cmd with Python 3.11+ and Tk. It also exports read-only snapshots. Experimental recovery backs up and edits both databases. Read RECOVERY.md first. Sample checklists are excluded."></p>
+    <p data-zh="Windows 可从 GitHub 发布页下载独立 EXE，直接核对旧记录或导出只读快照。实验性恢复会备份并修改两份本地数据库，请先读 RECOVERY.md。示例清单不能用于恢复。" data-en="On Windows, the standalone EXE from GitHub Releases can review earlier records or export read-only snapshots. Experimental recovery backs up and edits both databases. Read RECOVERY.md first. Sample checklists are excluded."></p>
   </details>
   <div class="cards">
     <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="故障前的记录" data-en="Earlier state"></h2></div>
@@ -59,7 +59,7 @@
     <div id="pHelp" class="brief" role="status"></div>
     <button class="link" id="pReset" data-zh="清空" data-en="Reset"></button>
   </div>
-  <p id="pNextSteps" class="note" role="status" hidden data-zh="清单下载后，先在 Codex 中为原目录建好本地项目，完全退出 Codex。打开 Recover-Windows.cmd 或 recovery_gui.py，选择数据目录和清单，核对后点「恢复」。实验性功能会写入数据库，详见 RECOVERY.md。" data-en="After downloading, set up a local project for the original folders and fully quit Codex. Open Recover-Windows.cmd or recovery_gui.py, choose the profile and checklist, review and select Restore. This experimental feature edits databases. See RECOVERY.md."></p>
+  <p id="pNextSteps" class="note" role="status" hidden data-zh="清单下载后，先在 Codex 中为原目录建好本地项目，完全退出 Codex。打开 ThreadDelta-Windows-x64.exe 或 recovery_gui.py，确认数据目录并导入清单，核对后点「恢复」。实验性功能会写入数据库，详见 RECOVERY.md。" data-en="After downloading, set up a local project for the original folders and fully quit Codex. Open ThreadDelta-Windows-x64.exe or recovery_gui.py, confirm the profile and import the checklist, review and select Restore. This experimental feature edits databases. See RECOVERY.md."></p>
   <div id="pCases" hidden>
     <label for="pScenario" class="tag" data-zh="模拟数据" data-en="SYNTHETIC DATA"></label>
     <select id="pScenario">

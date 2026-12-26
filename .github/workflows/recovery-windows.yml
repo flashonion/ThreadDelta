@@ -33,7 +33,7 @@ jobs:
           python -B recovery_gui.py --self-test
       - name: Build and test the standalone EXE
         run: ./windows/build.ps1
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ThreadDelta-Windows-x64
           path: |
@@ -41,3 +41,37 @@ jobs:
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    needs: rehearsal
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'flashonion/ThreadDelta' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == 'Release ThreadDelta v0.5.0-beta.1 for Windows'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: windows
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: ThreadDelta-Windows-x64
+          path: dist
+      - name: Confirm the exact tested executable
+        working-directory: dist
+        run: |
+          test -s ThreadDelta-Windows-x64.exe
+          grep -Eq '^[a-f0-9]{64}  ThreadDelta-Windows-x64\.exe$' <(tr -d '\r' < SHA256SUMS.txt)
+          sha256sum --check <(tr -d '\r' < SHA256SUMS.txt)
+      - name: Create the Windows pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.5.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "ThreadDelta v0.5.0-beta.1 · Windows project recovery" \
+            --notes-file windows/v0.5.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/SHA256SUMS.txt
