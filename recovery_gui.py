@@ -29,6 +29,7 @@ class Assistant:
         self.detected = home
         self.selection = None
         self.inventory = False
+        self.rebuild_review = False
         self.titles = tk.BooleanVar(root, value=False)
         self.choices, self.index = [], -1
         self.ack = tk.BooleanVar(root, value=False)
@@ -68,7 +69,7 @@ class Assistant:
         head.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 10))
         ttk.Label(head, text="ThreadDelta", font=("TkDefaultFont", 17, "bold"),
                   foreground=GREEN).pack(side="left")
-        ttk.Label(head, text="0.5 beta", foreground=MUTED).pack(side="left", padx=8)
+        ttk.Label(head, text="0.6 beta", foreground=MUTED).pack(side="left", padx=8)
         self.lang = ttk.Button(head, text=tr("English", "中文"), command=self.switch_language)
         self.lang.pack(side="right")
         self.demo = ttk.Button(head, text=tr("试恢复 39 条（模拟）", "Try a 39-chat rehearsal"),
@@ -132,12 +133,17 @@ class Assistant:
         actions = ttk.Frame(f)
         actions.grid(row=5, column=0, columnspan=3, sticky="ew", pady=8)
         if not self.history:
-            self.find = ttk.Button(actions, text=tr("从旧记录找回…", "Find from backup…"),
+            sources = ttk.Frame(actions)
+            sources.pack(side="top", fill="x", pady=(0, 6))
+            self.find = ttk.Button(sources, text=tr("从旧记录找回…", "Find from backup…"),
                                    style="TButton" if self.choice else "Go.TButton", command=self.find_chats)
             self.find.pack(side="left")
-            self.manual = ttk.Button(actions, text=tr("粘贴已核实的 ID…", "Paste verified IDs…"),
+            self.rebuild = ttk.Button(sources, text=tr("重建消失的项目…", "Rebuild missing project…"),
+                                      command=lambda: self.find_chats(rebuild=True))
+            self.rebuild.pack(side="left", padx=5)
+            self.manual = ttk.Button(sources, text=tr("粘贴已核实的 ID…", "Paste verified IDs…"),
                                      command=lambda: self.find_chats(True))
-            self.manual.pack(side="left", padx=5)
+            self.manual.pack(side="left")
             self.with_titles = ttk.Checkbutton(actions, variable=self.titles,
                                                text=tr("在核对时读取标题", "Read titles for review"))
             self.with_titles.pack(side="left")
@@ -160,9 +166,15 @@ class Assistant:
 
         text = tr("我已完全退出 Codex，核对过会话和项目，同意写入两份数据库。",
                   "I quit Codex, reviewed the IDs and approve editing both databases.")
-        if self.history:
+        if self.history and self.result and self.result.get("rebuild") and self.phase == "prepared":
+            text = tr("我已退出 Codex，确认继续重建本地项目和恢复所选会话。",
+                      "I quit Codex and approve completing this local rebuild and restore.")
+        elif self.history:
             text = tr("我已完全退出 Codex，并选中了要检查的批次。",
                       "I fully quit Codex and selected the correct batch.")
+        elif self.creating:
+            text = tr("我已退出 Codex，核对过目录和会话，同意新建本地项目并写入两份数据库。",
+                      "I quit Codex, reviewed the chats and approve creating a local project in both databases.")
         self.confirm = ttk.Checkbutton(f, text=text, variable=self.ack, command=self.controls)
         self.confirm.grid(row=7, column=0, columnspan=3, sticky="w", pady=(12, 7))
         actions = ttk.Frame(f)
@@ -180,7 +192,9 @@ class Assistant:
         else:
             n = self.choice["pending"] if self.choice else 0
             units = "membership" if n == 1 else "memberships"
-            self.primary = ttk.Button(actions, text=tr(f"恢复 {n} 条归属", f"Restore {n} {units}"),
+            label = (tr(f"新建本地项目并恢复 {n} 条", f"Create local project and restore {n}")
+                     if self.creating else tr(f"恢复 {n} 条归属", f"Restore {n} {units}"))
+            self.primary = ttk.Button(actions, text=label,
                                       style="Go.TButton", command=lambda: self.run("apply"))
         self.primary.pack(side="right")
         self.summary = ttk.Label(actions, foreground=GREEN)
@@ -190,6 +204,10 @@ class Assistant:
     @property
     def choice(self):
         return self.choices[self.index] if self.index >= 0 else None
+
+    @property
+    def creating(self):
+        return bool(self.choice and self.choice.get("rebuild"))
 
     @property
     def phase(self):
@@ -210,6 +228,12 @@ class Assistant:
             line(display(dest["name"]) + "    ·    " + display(dest["target"]), "title")
             line("   ·   ".join(display(p) for p in dest["roots"]))
         line(tr("当前关联", "Currently assigned") + f"    {r['verified']} / {r['total']}", "title")
+        if r.get("rebuild"):
+            if phase == "prepared":
+                line(tr("继续操作将完成新本地项目的登记和会话关联。",
+                        "Resuming completes the new local project registration and chat assignments."), "warn")
+            line(tr("撤销仅还原本批修改的会话归属，保留新建的本地项目。",
+                    "Undo reverses the membership changes and keeps the new local project."), "warn")
         if phase in ("prepared", "undoing"):
             line(tr("上次操作在写入完成标记前中断。", "The previous operation stopped before final confirmation."), "warn")
             if status == "reverted":
@@ -261,6 +285,10 @@ class Assistant:
                 line(str(self.paths["folder"]), "id")
         elif self.choice:
             p = self.choice
+            if self.creating:
+                line(tr("将新建本地项目（实验性）", "Create a new local project (experimental)"), "warn")
+                line(tr("项目使用新 ID，不继承原云端关联。撤销只还原会话归属，会保留新项目。",
+                        "The project gets a fresh ID without the old cloud link. Undo restores memberships and keeps the new project."), "warn")
             line(display(p["name"]), "title")
             line(f"Desktop ID   {display(p['target'])}\nServer ID     {display(p['server'])}", "id")
             for path in p["roots"]:
@@ -275,14 +303,14 @@ class Assistant:
                 line(f"{state:8} {display(item['id'])}    {evidence}", "id")
         else:
             line(tr("恢复前的准备", "Prepare a reviewed batch"), "title")
-            line(tr("第一次使用？右上角可用临时数据试跑备份、恢复和撤销，不读取你的 Codex 目录。",
+            line(tr("第一次使用？右上角可用临时数据演练项目重建、会话恢复和撤销。",
                     "First time? Try the rehearsal above. It uses a temporary profile and never reads your Codex files."))
-            line(tr("1. 在桌面应用中确认原目录已有目标项目，然后完全退出 Codex。",
-                    "1. Make sure the destination project exists for the original folder. Quit Codex completely."))
-            line(tr("2. 核对上方目录。若未识别，请选含两份数据库的 .codex 文件夹。",
-                    "2. Check the folder above. If empty, select the .codex folder that contains both databases."))
-            line(tr("3. 点「从旧记录找回」，载入故障前的 .codex-global-state.json、JSON 备份或项目快照。已有名单也可直接粘贴 ID 或导入清单。",
-                    "3. Select Find from backup and open an earlier .codex-global-state.json, JSON backup or project snapshot. You can also paste verified IDs or import a reviewed checklist."))
+            line(tr("1. 完全退出 Codex，核对上方目录。若未识别，请选含两份数据库的 .codex 文件夹。",
+                    "1. Quit Codex completely. Check the detected folder or choose the .codex folder with both databases."))
+            line(tr("2. 如果项目已消失且原文件夹还在，点「重建消失的项目」（实验性）。如果目标项目已存在，点「从旧记录找回」。",
+                    "2. If the project is gone and the original folders still exist, choose Rebuild missing project (experimental). For an existing destination, choose Find from backup."))
+            line(tr("3. 载入故障前的 .codex-global-state.json、JSON 备份或项目快照。已有项目也可直接粘贴 ID 或导入清单。",
+                    "3. Open an earlier .codex-global-state.json, JSON backup or project snapshot. For existing projects you can also paste verified IDs or import a checklist."))
             line(tr("先备份整个目录。选中会话只会生成预览，确认恢复后才会修改本地数据库。",
                     "Keep a separate profile backup. Selection opens a preview. Only a confirmed restore changes memberships."), "warn")
         t.configure(state="disabled")
@@ -305,6 +333,7 @@ class Assistant:
         else:
             enable(self.export)
             enable(self.find, home)
+            enable(self.rebuild, home)
             enable(self.manual, home)
             enable(self.with_titles, home)
             enable(self.preview, home and (self.selection or self.paths["checklist"]))
@@ -321,6 +350,8 @@ class Assistant:
         self.summary.configure(text=text)
 
     def switch_language(self):
+        if self.creating or (self.result and self.result.get("rebuild")):
+            self.ack.set(False)
         self.chinese = not self.chinese
         self.build()
 
@@ -350,6 +381,7 @@ class Assistant:
             self.paths["folder"] = None
         if key in ("home", "checklist"):
             self.selection = None
+            self.rebuild_review = False
             if key == "home":
                 self.titles.set(False)
         self.paths[key] = Path(path)
@@ -360,9 +392,9 @@ class Assistant:
         if not self.history and self.paths["home"] and self.paths["checklist"]:
             self.run("preview")
 
-    def find_chats(self, inventory=False):
+    def find_chats(self, inventory=False, *, rebuild=False):
         home = self.paths["home"]
-        if self.busy or self.history or not home:
+        if self.busy or self.history or not home or (inventory and rebuild):
             return
         baseline = None
         if not inventory:
@@ -373,16 +405,24 @@ class Assistant:
                 return
             baseline = Path(path)
         self.inventory = inventory
+        self.rebuild_review = rebuild
         self.selection, self.paths["checklist"] = None, None
         self.choices, self.index, self.error = [], -1, None
         self.ack.set(False)
         self.build()
-        self.submit("scan", home, baseline, bool(self.titles.get()) and not inventory)
+        titles = bool(self.titles.get()) and not inventory
+        if rebuild:
+            self.submit("scan", home, baseline, titles, True)
+        else:
+            self.submit("scan", home, baseline, titles)
 
     def finish_scan(self, future):
         self.controls()
         try:
-            choices = future.result()
+            choices = [c for c in future.result() if bool(c.get("rebuild")) == self.rebuild_review]
+            if not choices:
+                raise self.core.RecoveryError(self.tr("找不到符合条件的项目。请核对旧记录。",
+                                                      "No eligible projects. Check the earlier snapshot."))
             dialog = Picker(self.root, self.tr, choices, self.inventory)
             self.selection = dialog.show()
         except self.core.RecoveryError as exc:
@@ -424,10 +464,14 @@ class Assistant:
                 return
             if op != "verify" and not self.can_change(op):
                 return
-            if op == "undo" and not messagebox.askyesno(
-                "ThreadDelta", self.tr("要撤销这批变更吗？", "Undo the changes from this batch?") +
-                f"\n\n{home}\n\n{folder}", parent=self.root, default="no"):
-                return
+            if op == "undo":
+                question = self.tr("要撤销这批变更吗？", "Undo the changes from this batch?")
+                if self.result.get("rebuild"):
+                    question = self.tr("要撤销本批会话归属吗？新建的本地项目会保留。",
+                                       "Undo this batch’s memberships? The new local project will remain.")
+                if not messagebox.askyesno("ThreadDelta", question + f"\n\n{home}\n\n{folder}",
+                                           parent=self.root, default="no"):
+                    return
             args = (home, folder, self.phase) if op == "resume" else (home, folder)
         else:
             if self.history or not plan:
@@ -435,6 +479,8 @@ class Assistant:
             args = (home, plan)
             if op == "apply":
                 if not self.choice or not self.choice["pending"]:
+                    return
+                if self.creating != self.rebuild_review or (self.creating and not self.selection):
                     return
                 args += (self.choice["target"], self.choice["token"])
         self.submit(op, *args)
@@ -472,8 +518,8 @@ class Assistant:
                 data = future.result()
                 n, k, u = data["verified"], data["controls"], data["undone"]
                 messagebox.showinfo("ThreadDelta", self.tr(
-                    f"模拟恢复通过。已验证备份，恢复 {n}/39 条，另 {k} 条未改动。已撤销 {u} 条。\n\n演练只使用临时数据库，未启动 Codex。",
-                    f"Backup verified. Restored {n}/39 chats and left {k} controls unchanged. Undid {u} changes.\n\nThe rehearsal used temporary databases only. Codex was never started."), parent=self.root)
+                    f"演练通过。已验证备份、重建本地项目，恢复 {n}/39 条，另 {k} 条未改动。已撤销 {u} 条归属。\n\n演练只使用临时数据库，未启动 Codex。",
+                    f"Backup verified. Rebuilt a local project, restored {n}/39 chats and left {k} controls unchanged. Undid {u} memberships.\n\nThe rehearsal used temporary databases only. Codex was never started."), parent=self.root)
             except Exception as exc:
                 messagebox.showerror("ThreadDelta", self.tr(
                     "模拟恢复未通过。请暂时使用只读检查。", "Rehearsal failed. Use read-only checks for now.") +
@@ -492,6 +538,7 @@ class Assistant:
             if op == "latest_batch":
                 self.paths["folder"] = data
             elif op == "preview":
+                data = [c for c in data if bool(c.get("rebuild")) == self.rebuild_review]
                 if self.selection:
                     # Never substitute another project, even one sharing the same roots.
                     _, target, server = self.selection
@@ -510,6 +557,7 @@ class Assistant:
                 if op == "apply" and data.get("folder"):
                     self.paths["folder"] = Path(data["folder"])
                     self.selection = None
+                    self.rebuild_review = False
         except self.core.RecoveryError as exc:
             self.error = str(exc)
             if getattr(exc, "folder", None):

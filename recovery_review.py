@@ -9,6 +9,7 @@ from collections import defaultdict
 import project_snapshot as ps
 import recovery as core
 import recovery_store as store
+import recovery_rebuild as create
 from recovery_store import require, RecoveryError
 
 
@@ -94,7 +95,7 @@ def _baseline(path):
     for did, sid, item in catalog:
         original = dict(id=item["id"], name=ps.string(item["name"], allow_empty=True),
                         rootPaths=ps.strings(item["rootPaths"]))
-        old.append(dict(original=original, prior=by_local[did] | by_server[sid],
+        old.append(dict(original=original, knownServer=sid, prior=by_local[did] | by_server[sid],
                         conflicts=foreign, assigned=assigned))
     return old
 
@@ -181,12 +182,35 @@ def _review(db, old, all_old, dest, data, current, blocked):
 
 
 @core.public
-def scan(home, baseline=None, titles=False):
+def scan(home, baseline=None, titles=False, rebuild=False):
     """Load historical candidates or just list eligible targets for a verified ID list."""
     home = store.profile(home)
     history = _baseline(baseline) if baseline is not None else None
     with store.connect(home) as db:
         data = store.settings(db, [])
+        if rebuild:
+            require(history, "Rebuilding requires a pre-loss project record.")
+            create.schema(db)
+            ids = set(data[ps.PROJECTLESS])
+            for old in history:
+                ids.update(old["prior"])
+            rows, blocked = _current(db, home, data, ids, titles is True)
+            choices, errors = [], []
+            for old in history:
+                if not old["prior"] or not old["original"]["rootPaths"]:
+                    continue
+                try:
+                    spec = create.propose(db, home, data, old["original"], old["knownServer"])
+                    dest, _, _, _ = create.inspect(db, home, data, old["original"], spec, initial=True)
+                    entry = _review(db, old, history, dest, data, rows, blocked)
+                    create.require_anchor(entry, rows)
+                    choices.append(dict(entry, rebuild=True, spec=spec))
+                except (RecoveryError, ps.SnapshotError) as exc:
+                    errors.append(exc)
+            if not choices and errors:
+                raise errors[0]
+            require(choices, "No missing project with documented local members in this backup.")
+            return choices
         targets = _targets(db, home, data)
         if history is None:
             store.thread_rows(db, [])
@@ -211,8 +235,12 @@ def make_plan(choice, selected_ids):
     wanted = set(selected)
     entries = [dict(id=e["id"], evidence=e["evidence"]) for e in choice["entries"] if e["id"] in wanted]
     require(len(entries) == len(selected) == len(wanted), "Choose only unique IDs shown in this review.")
-    return core._plan(dict(format="ThreadDelta/review-1", demo=False,
+    plan = core._plan(dict(format="ThreadDelta/review-1", demo=False,
                            original=choice["original"], entries=entries))
+    if choice.get("rebuild"):
+        create.require_anchor(plan, {e["id"]: e for e in choice["entries"]})
+        return create.Selection(plan, choice["spec"])
+    return plan
 
 
 @core.public

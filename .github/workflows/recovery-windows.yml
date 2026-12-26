@@ -8,6 +8,7 @@ on:
       - 'tests/test_recovery*.py'
       - 'assets/threaddelta.ico'
       - 'windows/**'
+      - 'LICENSE'
       - '.github/workflows/recovery-windows.yml'
   workflow_dispatch:
 
@@ -26,12 +27,14 @@ jobs:
         with:
           python-version: '3.12'
           architecture: x64
-      - name: Check native Tk and recovery
+      - name: Check Python and bundled license notices
+        run: ./windows/build.ps1 -CheckInputsOnly
+      - name: Test Windows recovery and native GUI
         run: |
           python -B -m unittest discover -s tests -p "test_recovery*.py" -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B recovery_gui.py --self-test
-      - name: Build and test the standalone EXE
+      - name: Build EXE and test restore with and without an existing project
         run: ./windows/build.ps1
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -48,7 +51,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'flashonion/ThreadDelta' &&
       github.ref == 'refs/heads/main' &&
-      github.event.head_commit.message == 'Release ThreadDelta v0.5.0-beta.1 for Windows'
+      github.event.head_commit.message == 'Release ThreadDelta v0.6.0-beta.1 for Windows'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -72,6 +75,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.5.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --latest=false --title "ThreadDelta v0.5.0-beta.1 · Windows project recovery" \
-            --notes-file windows/v0.5.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/SHA256SUMS.txt
+          gh release create v0.6.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "ThreadDelta v0.6.0-beta.1 · Rebuild missing local projects" \
+            --notes-file windows/v0.6.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/SHA256SUMS.txt

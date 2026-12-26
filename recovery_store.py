@@ -264,7 +264,8 @@ def update_server(db, tid, expected, target):
 
 
 def update_desktop(db, key, value, exists):
-    require(key in (ASSIGN, FREE))
+    require(key in (ASSIGN, FREE, ps.HOSTS) or
+            (key in (ps.PROJECTS, ps.MAPPING, "project-order") and value is not None))
     if value is None:
         cur = db.execute("DELETE FROM desk.settings WHERE scope='global' AND key=?", (key,))
     elif exists:

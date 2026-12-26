@@ -12,7 +12,12 @@ from recovery_store import require
 
 
 def exercise(assistant):
-    with sample_profile() as (home, _, old, chosen, controls):
+    for missing in (False, True):
+        _exercise(assistant, missing)
+
+
+def _exercise(assistant, missing):
+    with sample_profile(missing=missing) as (home, _, old, chosen, controls):
         # Limit discovery to this process's disposable home.
         saved = {k: os.environ.get(k) for k in ("CODEX_HOME", "CODEX_SQLITE_HOME")}
         try:
@@ -42,13 +47,14 @@ def exercise(assistant):
 
         try:
             before = ps.snapshot(home)
-            manual = Picker(root, app.tr, recovery.scan(home), True)
-            manual.paste.insert("1.0", chosen[0])
-            root.update()
-            manual.preview.invoke()
-            require(manual.result and len(manual.result[0]["entries"]) == 1, "ID input failed.")
+            if not missing:
+                manual = Picker(root, app.tr, recovery.scan(home), True)
+                manual.paste.insert("1.0", chosen[0])
+                root.update()
+                manual.preview.invoke()
+                require(manual.result and len(manual.result[0]["entries"]) == 1, "ID input failed.")
             app.switch_language()
-            picker = Picker(root, app.tr, recovery.scan(home, old))
+            picker = Picker(root, app.tr, recovery.scan(home, old, rebuild=missing))
             root.update()
             require(len(picker.entries) == 39 and not picker.selected, "Wrong initial selection.")
             picker.priors.invoke()
@@ -59,10 +65,12 @@ def exercise(assistant):
             for key in chosen[21:]:
                 picker.toggle(key)
             picker.preview.invoke()
+            app.rebuild_review = missing
             app.selection = picker.result
             require(app.selection and app.paths["home"] == home, "Review did not return a batch.")
             app.run("preview")
             wait()
+            require(app.creating == missing)
             require(app.choice["pending"] == 39 and app.primary.instate(["disabled"]))
             app.confirm.invoke()
             app.primary.invoke()
@@ -75,7 +83,13 @@ def exercise(assistant):
             wait()
             require(app.checked and app.result["verified"] == 39)
             require(recovery.undo(home, recovery.latest_batch(home))["changed"] == 39)
-            require(ps.snapshot(home) == before, "Undo mismatch.")
+            if missing:
+                final = ps.snapshot(home)
+                require(app.result["rebuild"] and final["server"]["threads"] == before["server"]["threads"])
+                require(len(final["desktop"][ps.PROJECTS]) == len(final["server"]["projects"]) == 1)
+                require(not final["desktop"][ps.ASSIGNMENTS])
+            else:
+                require(ps.snapshot(home) == before, "Undo mismatch.")
         finally:
             app.pool.shutdown(wait=True)
             root.destroy()

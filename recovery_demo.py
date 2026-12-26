@@ -10,7 +10,7 @@ import project_snapshot as ps
 
 
 @contextmanager
-def sample_profile():
+def sample_profile(missing=False):
     """Own every path. No user paths are accepted by the rehearsal."""
     with tempfile.TemporaryDirectory(prefix="threaddelta-demo-") as temp:
         base = Path(temp).resolve()
@@ -26,6 +26,10 @@ def sample_profile():
             ps.PROJECTLESS: ids,
             ps.MAPPING: {"local:" + str(home): {target: server}},
         }
+        if missing:
+            state[ps.PROJECTS] = {}
+            state[ps.MAPPING] = {"local:" + str(home): {}}
+            state["project-order"] = []
         with closing(sqlite3.connect(home / store.DESKTOP)) as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("PRAGMA user_version=1")
@@ -36,13 +40,18 @@ def sample_profile():
         with closing(sqlite3.connect(home / store.SERVER)) as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript("""
-                CREATE TABLE projects(id TEXT PRIMARY KEY, name TEXT, metadata TEXT);
-                CREATE TABLE project_roots(project_id TEXT, path TEXT, position INTEGER);
+                CREATE TABLE projects(id TEXT PRIMARY KEY, name TEXT NOT NULL, metadata TEXT NOT NULL DEFAULT '{}',
+                                      position INTEGER NOT NULL, created_at_ms INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL);
+                CREATE TABLE project_roots(project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                                           position INTEGER NOT NULL, path TEXT NOT NULL, PRIMARY KEY(project_id,position));
+                CREATE TABLE project_idempotency_keys(key TEXT PRIMARY KEY, project_id TEXT NOT NULL,
+                                                      created_at_ms INTEGER NOT NULL);
                 CREATE TABLE threads(id TEXT PRIMARY KEY, project_id TEXT REFERENCES projects(id),
                                      cwd TEXT, source TEXT, archived INTEGER);
             """)
-            db.execute("INSERT INTO projects VALUES(?,'Atlas','{}')", (server,))
-            db.execute("INSERT INTO project_roots VALUES(?,?,0)", (server, str(root)))
+            if not missing:
+                db.execute("INSERT INTO projects VALUES(?,'Atlas','{}',0,1,1)", (server,))
+                db.execute("INSERT INTO project_roots VALUES(?,0,?)", (server, str(root)))
             db.executemany("INSERT INTO threads VALUES(?,NULL,?,'cli',0)",
                            [(key, str(root if key in chosen else base)) for key in ids])
             db.commit()
@@ -62,11 +71,14 @@ def sample_profile():
 
 def rehearsal():
     import recovery as core
-    with sample_profile() as (home, file, old, chosen, controls):
-        target = "demo-desktop"
+    import recovery_review as review
+    with sample_profile(missing=True) as (home, _, old, chosen, controls):
         before = ps.snapshot(home)
-        choice, = core.preview(home, file)
-        result = core.apply(home, file, target, choice["token"])
+        proposed, = core.scan(home, old, rebuild=True)
+        plan = review.make_plan(proposed, chosen)
+        choice, = core.preview(home, plan)
+        target = choice["target"]
+        result = core.apply(home, plan, target, choice["token"])
         folder = Path(result["folder"])
         store.require(ps.snapshot(folder) == before, "Rehearsal backup mismatch.")
         checked = core.verify(home, folder)
@@ -77,7 +89,13 @@ def rehearsal():
                       {r["id"] for r in after["server"]["threads"] if r["projectId"] is None} == set(controls),
                       "Unexpected change to control chats.")
         core.undo(home, folder)
-        store.require(ps.snapshot(home) == before and core.verify(home, folder)["status"] == "reverted",
+        final = ps.snapshot(home)
+        store.require(final["server"]["threads"] == before["server"]["threads"] and
+                      final["desktop"][ps.ASSIGNMENTS] == {} and
+                      final["desktop"][ps.PROJECTLESS] == before["desktop"][ps.PROJECTLESS] and
+                      list(final["desktop"][ps.PROJECTS]) == [target] and
+                      final["server"]["projects"] == after["server"]["projects"] and
+                      core.verify(home, folder)["status"] == "reverted",
                       "Rehearsal undo mismatch.")
         return dict(verified=checked["verified"], controls=len(controls), undone=result["changed"])
 

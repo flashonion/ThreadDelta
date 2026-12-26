@@ -27,10 +27,14 @@ class Picker:
         f.rowconfigure(5, weight=1)
         caption = tr("选择目标项目", "Choose a destination") if inventory else tr(
             "原项目  →  目标项目", "Earlier project  →  Destination")
+        if choices and all(c.get("rebuild") for c in choices):
+            caption = tr("重建消失的项目（实验性）", "Rebuild missing project (experimental)")
         ttk.Label(f, text=caption, foreground="#086655", font=("TkDefaultFont", 13, "bold")).grid(
             row=0, sticky="w", pady=(0, 5))
         def name(i, c):
             old = "" if inventory else single(c["original"]["name"]) + "  →  "
+            if c.get("rebuild"):
+                old += tr("新建本地项目 ", "New local project ")
             return f"{i + 1}. {old}{single(c['name'])}    ·    {single(c['target'])}"
         self.projects = ttk.Combobox(f, state="readonly", values=[name(i, c) for i, c in enumerate(choices)])
         self.projects.grid(row=1, sticky="ew")
@@ -118,6 +122,9 @@ class Picker:
             k, m, b = c["kept"], c["missing"], c["blocked"]
             stats = tr(f"旧归属 {n}   ·   目录线索 {h}   ·   已在目标中 {k}   ·   缺失 {m}   ·   排除 {b}",
                        f"Previous {n}    ·    Folder hints {h}    ·    Already assigned {k}    ·    Missing {m}    ·    Blocked {b}")
+            if c.get("rebuild"):
+                stats = tr("请至少勾选一条工作目录位于原项目内的旧归属。确认后才会创建无云端关联的新项目。",
+                           "Include a previous member in the original folder. Only confirmation creates a new local project without a cloud link.") + "\n" + stats
         else:
             stats = ""
         self.info.configure(text=stats)

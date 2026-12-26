@@ -13,6 +13,7 @@ import sys
 
 import project_snapshot as ps
 import recovery_store as store
+import recovery_rebuild as create
 from recovery_store import ASSIGN, FREE, RecoveryError, require
 
 RECEIPT = "receipt.json"
@@ -138,8 +139,13 @@ def _hints(db, plan, dest, data, rows):
                     "A folder hint changed or overlaps another project. Review the checklist again.")
 
 
-def _choice(db, home, plan, data, rows, key):
-    dest = _match(db, home, plan, data, key)
+def _choice(db, home, plan, data, rows, key, spec=None):
+    if spec is None:
+        dest = _match(db, home, plan, data, key)
+    else:
+        dest, _, _, _ = create.inspect(db, home, data, plan["original"], spec, initial=True, ids=rows)
+        require(dest["target"] == key, "Review the proposed project again.")
+        create.require_anchor(plan, rows)
     identity, states = _inspect(home, plan, data, rows, dest)
     _hints(db, plan, dest, data, rows)
     result = dict(dest, entries=[], pending=0, kept=0)
@@ -150,7 +156,10 @@ def _choice(db, home, plan, data, rows, key):
         state = "pending" if pair[0] == "free" else "kept"
         result["entries"].append(dict(entry, state=state))
         result[state] += 1
-    result["token"] = store.digest([identity, states])
+    if spec is not None:
+        require(not result["kept"])
+        result["rebuild"] = True
+    result["token"] = store.digest([identity, states, spec])
     return result, dest, identity
 
 
@@ -162,6 +171,8 @@ def preview(home, checklist):
     with store.connect(home) as db:
         data, rows = _load(db, home, plan)
         _history(home, [e["id"] for e in plan["entries"]])
+        if isinstance(checklist, create.Selection):
+            return [_choice(db, home, plan, data, rows, checklist.spec["target"], checklist.spec)[0]]
         candidates = []
         for key, item in data[ps.PROJECTS].items():
             if item.get("rootPaths") and store.roots(item["rootPaths"]) == store.roots(plan["original"]["rootPaths"]):
@@ -238,17 +249,31 @@ def _result(folder, data, states):
                    for k, pair in states.items())
     status = "restored" if done == len(states) else "reverted" if reverted else "partial"
     return dict(folder=str(folder), status=status, verified=done, total=len(states), dest=data["dest"],
+                rebuild="newProject" in data,
                 changed=len(changed), phase=data["phase"])
 
 
 def _recheck(db, home, receipt):
     plan, target = receipt["plan"], receipt["dest"]
     data, rows = _load(db, home, plan)
-    dest = _match(db, home, plan, data, target["target"])
+    registered = None
+    if "newProject" in receipt and receipt["phase"] == "prepared":
+        dest, registered, _, _ = create.inspect(db, home, data, plan["original"], receipt["newProject"], ids=rows)
+        create.require_anchor(plan, rows)
+        require(set(receipt["changed"]) == set(rows))
+        missing_hosts = set(rows).difference(data.get(ps.HOSTS, {}))
+        require(missing_hosts == (set() if registered[0] else set(receipt["newHostIds"])),
+                "Desktop host records changed during the interrupted operation.")
+    else:
+        dest = _match(db, home, plan, data, target["target"])
     if receipt["phase"] == "prepared":
         _hints(db, plan, dest, data, rows)
     require(dest == target, "The project registration changed. Review it before continuing.")
     identity, states = _inspect(home, plan, data, rows, dest)
+    if registered is not None:
+        expected = tuple("target" if present else "free" for present in registered)
+        require(all(pair == expected for pair in states.values()),
+                "The interrupted project and its assignments no longer agree. Inspect the batch.")
     require(identity == receipt["identity"],
             "A reviewed chat's identity, archive state or folder changed. Review it again.")
     return data, states
@@ -301,6 +326,8 @@ def _write(db, data, states, receipt, undoing):
         if desk != goal:
             if undoing:
                 _check_assignments(data, receipt)
+                if "newProject" in receipt:
+                    create.undo_hosts(db, data, receipt)
                 for key in changed:
                     del current[key]
                 for key in receipt["wasNull"]:
@@ -343,7 +370,8 @@ def _run(home, checklist=None, target=None, token=None, folder=None, action="app
                 plan = _checklist(checklist)
                 data, rows = _load(db, home, plan)
                 sequence = _history(home, [e["id"] for e in plan["entries"]])
-                choice, dest, identity = _choice(db, home, plan, data, rows, target)
+                spec = checklist.spec if isinstance(checklist, create.Selection) else None
+                choice, dest, identity = _choice(db, home, plan, data, rows, target, spec)
                 require(token == choice["token"], "Preview expired. Review this batch again.")
                 if not choice["pending"]:
                     return dict(status="unchanged", folder="", verified=choice["kept"],
@@ -355,6 +383,10 @@ def _run(home, checklist=None, target=None, token=None, folder=None, action="app
                                plan=plan, dest=dest, identity=identity, changed=changed,
                                hashes=hashes, free=data[FREE], hadAssignments=ASSIGN in data,
                                wasNull=[k for k in changed if k in data.get(ASSIGN, {})])
+                if spec is not None:
+                    receipt["newProject"] = spec
+                    receipt["newHostIds"] = [k for k in changed if k not in data.get(ps.HOSTS, {})]
+                    receipt["hadHosts"] = ps.HOSTS in data
                 receipt = _phase(folder, receipt, "prepared")
                 received = folder
             else:
@@ -375,6 +407,9 @@ def _run(home, checklist=None, target=None, token=None, folder=None, action="app
                 receipt = _phase(folder, receipt, "undoing")
             undoing = receipt["phase"] == "undoing"
             expected = "reverted" if undoing else "restored"
+            if "newProject" in receipt and not undoing:
+                _allowed(receipt, states, False)
+                create.register(db, home, data, receipt)
             _write(db, data, states, receipt, undoing)
             _assert_result(db, home, folder, receipt, expected)
         # Reopen both files. Only after checking the committed records do we
@@ -422,9 +457,9 @@ def export_snapshot(source, output, titles=False):
 
 
 @public
-def scan(home, baseline=None, titles=False):
+def scan(home, baseline=None, titles=False, rebuild=False):
     from recovery_review import scan as find
-    return find(home, baseline, titles)
+    return find(home, baseline, titles, rebuild)
 
 
 @public
