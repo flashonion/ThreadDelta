@@ -8,7 +8,7 @@ python -m pip install --only-binary=:all: --require-hashes -r windows/requiremen
 if ($LASTEXITCODE) { throw 'Build dependency check failed.' }
 
 # Include the licenses with the standalone application.
-$Notices = @('LICENSE', "$Base/LICENSE.txt", "$Base/tcl/tcl8.6/license.terms", "$Base/tcl/tk8.6/license.terms")
+$Notices = @('LICENSE', "$Base/LICENSE.txt", 'windows/TCL-LICENSE.txt', 'windows/TK-LICENSE.txt')
 $Bundle = @()
 foreach ($File in $Notices) {
     if (!(Test-Path -LiteralPath $File)) { throw "Missing notice $File" }
