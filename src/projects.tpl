@@ -39,6 +39,7 @@
   </details>
   <div class="cards">
     <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="早期记录" data-en="Earlier state"></h2></div>
+      <bdi hidden id="pSourceA" class="sourceName"></bdi>
       <p id="pInfoA"></p>
       <select hidden id="pOriginal" aria-label="Original project"></select>
       <div class="actions">
@@ -62,6 +63,7 @@
       </details>
     </section>
     <section class="card"><div class="flex"><b class="step">B</b><h2 data-zh="当前记录" data-en="Current records"></h2></div>
+      <bdi hidden id="pSourceB" class="sourceName"></bdi>
       <p id="pInfoB"></p>
       <select hidden id="pTarget" aria-label="Replacement project"></select>
       <div class="actions">
@@ -71,6 +73,11 @@
       <input hidden type="file" id="pInputB">
       <button class="link snapshotSave" hidden id="pExportB" data-zh="保存私人快照（含路径与 ID）" data-en="Save private snapshot with paths and IDs"></button>
     </section>
+  </div>
+  <div id="pSame" class="note" hidden>
+    <strong role="status" data-zh="A 和 B 的项目与会话归属记录相同。" data-en="A and B have matching project and chat records."></strong>
+    <div data-zh="请确认 B 来自恢复或重启后的新备份。两次备份可能确实没有变化，也可能选了两次同一份副本。" data-en="Check that B comes from a fresh backup after recovery or restart. You may have picked the same copy twice, or the records may genuinely be unchanged."></div>
+    <label><input type="checkbox" id="pSameConfirm"> <span data-zh="已核对两份来源，继续查看" data-en="I checked both sources. Show the comparison."></span></label>
   </div>
   <div class="bar strip">
     <div id="pHelp" class="brief" role="status"></div>
@@ -82,20 +89,25 @@
   <section hidden id="pBatchReport" class="card">
     <div class="bar">
       <div><div class="tag" id="pBatchScope"></div><h2 id="pBatchHeading" role="status"></h2></div>
-      <button id="pBatchCounts" data-zh="下载统计（无 ID）" data-en="Counts without IDs"></button>
+      <div class="flex">
+        <button id="pCopyCounts" data-zh="复制统计" data-en="Copy counts"></button>
+        <a id="pBatchCounts" class="countLink" download="thread-delta-batch-counts.json" data-zh="下载统计（无 ID）" data-en="Download counts without IDs"></a>
+      </div>
     </div>
+    <div role="status" id="pCopyStatus" class="sub"></div>
     <details id="pBatchInline">
       <summary data-zh="直接查看统计（无 ID）" data-en="View counts without IDs"></summary>
       <pre id="pBatchSummary" tabindex="0"></pre>
     </details>
     <div id="pBatchExample" hidden>
-      <p data-zh="模拟 36 个项目，3 个项目重建后恢复了 62、16、43 条会话，另外 99 条保持原归属。" data-en="In this example, three rebuilt projects regained 62, 16 and 43 chats. The other 99 kept their projects."></p>
+      <p data-zh="模拟 36 个项目，3 个项目重建后恢复了 62、16、43 条会话，另外 99 条保持原归属。当前有 3 条已归档。" data-en="In this example, three rebuilt projects regained 62, 16 and 43 chats. The other 99 kept their projects. Three chats are archived."></p>
       <label><input type="checkbox" id="pSwap"><span data-zh="互换两条归属，保持每组总数不变" data-en="Swap two chats while keeping each project count the same"></span></label>
     </div>
     <p id="pBatchNote" class="note"></p>
     <div class="bar">
       <input type="search" id="pBatchSearch" autocapitalize="off" autocomplete="off" spellcheck="false">
       <label><input type="checkbox" id="pBatchProblems"><span data-zh="仅看需核实的项目" data-en="Only projects to review"></span></label>
+      <label id="pArchiveFilter" hidden><input type="checkbox" id="pArchived"><span id="pArchiveLabel"></span></label>
       <span id="pBatchShown" class="sub"></span>
     </div>
     <div id="pBatchList"></div>
@@ -117,7 +129,7 @@
     <p class="sub" data-zh="这里假设旧记录的 21 条中有 20 条仍在，另有 19 条只有目录线索。实际事故未公布这些 ID 的交集。重启示例使用预先核对的模拟清单。" data-en="This example assumes 20 of 21 earlier assignments survived and 19 more share the folder. The incident did not disclose that overlap. Restart examples use a predetermined synthetic checklist."></p>
   </div>
   <div id="pReport" class="card" hidden>
-    <div class="bar"><h2 id="pHeading"></h2><button id="pCounts" data-zh="下载统计（无 ID）" data-en="Counts without IDs"></button></div>
+    <div class="bar"><h2 id="pHeading"></h2><a id="pCounts" class="countLink" download="thread-delta-project-counts.json" data-zh="下载统计（无 ID）" data-en="Download counts without IDs"></a></div>
     <div id="pContext" class="sub"></div>
     <div class="nums" id="pNumbers"></div>
     <p id="pNote" class="note"></p>

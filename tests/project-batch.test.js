@@ -242,3 +242,50 @@ test("large inputs verify exact IDs without mutation or truncation", () => {
   assert.deepEqual(a, old);
   assert.deepEqual(b, current);
 });
+
+test("a record match ignores file and row order, titles and other irrelevant fields", () => {
+  const a = snapshot([2, 2]),
+    b = structuredClone(a);
+  b.server.threads.reverse();
+  b.server.projects.reverse();
+  b.server.threads.forEach((row) => delete row.title);
+  b.desktop[k.local] = Object.fromEntries(
+    Object.entries(b.desktop[k.local]).reverse(),
+  );
+  assert(batch.sameRecords(pc.read(a), pc.read(b)));
+  for (const mutate of [
+    (x) => x.server.threads.pop(),
+    (x) => (x.server.threads[0].archived = true),
+    (x) => (x.server.threads[0].projectId = "sold0"),
+    (x) => (x.desktop[k.assigned]["t-0-1"] = link("dold1")),
+    (x) => (x.desktop[k.map]["local:mac"].dold1 = "sold0"),
+    (x) => x.desktop[k.free].push("t-1-1"),
+    (x) => (x.server.projects[0].rootPaths = ["/other"]),
+    (x) => delete x.desktop[k.free],
+    (x) => (x.desktop[k.host] = { "t-0-1": "remote" }),
+  ]) {
+    const other = structuredClone(b);
+    mutate(other);
+    assert.equal(
+      batch.sameRecords(pc.read(a), pc.read(other)),
+      false,
+      String(mutate),
+    );
+  }
+});
+
+test("archive flags follow current exact IDs and never change the membership verdict", () => {
+  const a = snapshot([3]),
+    b = snapshot([3], true);
+  a.server.threads[2].archived = true;
+  b.server.threads[0].archived = true;
+  b.server.threads[1].archived = true;
+  b.server.threads[1].projectId = null;
+  b.server.threads.reverse();
+  const report = check(a, b);
+  assert.deepEqual(report.counts, { verified: 2, blocked: 1 });
+  assert.deepEqual(
+    report.groups[0].rows.filter((r) => r.archived).map((r) => r.id),
+    ["t-0-0", "t-0-1"],
+  );
+});

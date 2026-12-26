@@ -38,6 +38,33 @@ jobs:
           export TD_SYSTEM_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
           python -B tests/copy_browser.py
           python -B tests/projects_browser.py
+          python -B tests/recheck_browser.py
+      - name: Compare the installed Chrome download with a standalone link
+        env:
+          TD_SYSTEM_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+        run: python -B tests/native_download.py
+
+  mac-chrome:
+    runs-on: macos-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Verify downloaded reports in installed Chrome
+        env:
+          CHROMIUM_PATH: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+          TD_SYSTEM_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: playwright==1.62.0
+          uname -m
+          python -B tests/native_download.py
+          unset TD_SYSTEM_CHROME
+          python -B tests/copy_browser.py
+          python -B tests/recheck_browser.py
 
   rehearsal:
     runs-on: windows-latest
@@ -93,12 +120,12 @@ jobs:
           retention-days: 14
 
   publish:
-    needs: [rehearsal, mac-copy-check]
+    needs: [rehearsal, mac-copy-check, mac-chrome]
     if: >-
       github.event_name == 'push' &&
       github.repository == 'flashonion/ThreadDelta' &&
       github.ref == 'refs/heads/main' &&
-      github.event.head_commit.message == 'Release ThreadDelta v0.11.0-beta.1 for Windows'
+      github.event.head_commit.message == 'Release ThreadDelta v0.12.0-beta.1'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -120,10 +147,10 @@ jobs:
           grep -Eq '^[a-f0-9]{64}  ThreadDelta\.html$' <(tr -d '\r' < SHA256SUMS.txt)
           grep -Eq '^[a-f0-9]{64}  ThreadDelta-Windows-x64\.exe$' <(tr -d '\r' < SHA256SUMS.txt)
           sha256sum --check <(tr -d '\r' < SHA256SUMS.txt)
-      - name: Create the Windows pre-release
+      - name: Publish both tested downloads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.11.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --latest=false --title "ThreadDelta v0.11.0-beta.1 · Recheck all projects from offline database copies" \
-            --notes-file windows/v0.11.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/ThreadDelta.html dist/SHA256SUMS.txt
+          gh release create v0.12.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "ThreadDelta v0.12.0-beta.1 · Spot archived chats and check backup sources" \
+            --notes-file windows/v0.12.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/ThreadDelta.html dist/SHA256SUMS.txt

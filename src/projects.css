@@ -334,3 +334,28 @@
   user-select: all;
   -webkit-user-select: all;
 }
+.countLink {
+  color: #075e50;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 0;
+  text-underline-offset: 3px;
+}
+.sourceName {
+  color: #086655;
+  font-weight: 600;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#pSame label {
+  display: inline-block;
+  margin-top: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#pCopyStatus:empty {
+  display: none;
+}
+#pBatchList .archiveTag {
+  color: #475989;
+}

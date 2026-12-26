@@ -98,7 +98,17 @@
   };
   const batch = batchView(pc, reasons);
   const copies = { A: null, B: null };
-  let reading = null;
+  const sources = { A: "", B: "" };
+  const confirmSources = $("pSameConfirm");
+  let reading = null,
+    same = false;
+
+  function updateSources() {
+    same = !!(a && b && !example && ProjectBatch.sameRecords(a, b));
+    confirmSources.checked = false;
+  }
+  const needsCheck = () => same && !confirmSources.checked;
+  confirmSources.onchange = () => runReview();
   const labelP = (k) =>
       k === "hold" && checklist ? t("需复核", "Needs review") : names[k][+en],
     selected = new Set();
@@ -120,6 +130,7 @@
     );
   const clearResult = () => {
     batch.clear();
+    $("pCounts").removeAttribute("href");
     $("pNextSteps").hidden = true;
     selected.clear();
     pageP = 0;
@@ -138,6 +149,8 @@
     clearManual();
     clearResult();
     copies.A = copies.B = null;
+    sources.A = sources.B = "";
+    same = confirmSources.checked = false;
     a = b = checklist = null;
     original = target = -1;
     example = false;
@@ -202,6 +215,7 @@
   }
   function runReview() {
     clearResult();
+    if (needsCheck()) return render();
     if (checklist && b && target >= 0)
       rows = pc.verify(checklist, b, b.catalog[target]);
     else if (a && b && original >= 0)
@@ -264,7 +278,9 @@
     err = "";
     copies.A = null;
     checklist = imported;
+    sources.A = "";
     a = null;
+    updateSources();
     original = target = -1;
     runReview();
     if (save) saveReviewed(imported);
@@ -274,6 +290,8 @@
     if (example) resetAll();
     clearResult();
     copies[side] = null;
+    sources[side] = "";
+    same = confirmSources.checked = false;
     err = "";
     loading = true;
     reading = folder ? new AbortController() : null;
@@ -311,6 +329,9 @@
         } else b = data;
         if (folder) copies[side] = raw;
       }
+      sources[side] = folder
+        ? CopyReader.choose(source).desktop.webkitRelativePath.split("/")[0]
+        : source.name;
     } catch (error) {
       err = folder
         ? Object.hasOwn(CopyReader.messages, error.message)
@@ -320,6 +341,7 @@
     } finally {
       loading = false;
       reading = null;
+      updateSources();
       if (err === "sqlite") $("pGuide").open = true;
       runReview();
     }
@@ -343,11 +365,11 @@
     }
   }
   $("pBatchRun").onclick = () => {
-    if (loading || !a || !b || example) return;
+    if (loading || !a || !b || example || needsCheck()) return;
     clearResult();
     original = target = -1;
     try {
-      batch.run(a, b);
+      batch.run(a, b, false, same);
     } catch {
       err = "invalid";
     }
@@ -379,6 +401,11 @@
       return t(
         "未识别的文件。请选择有效项目快照，或在 A 载入清单，最大 64 MiB。",
         "Unrecognized input. Load a project snapshot or use A for a checklist. Limit 64 MiB.",
+      );
+    if (needsCheck())
+      return t(
+        "先核对 A 和 B 的来源。",
+        "Check both sources before comparing.",
       );
     if (a && b && !example && original < 0)
       return t(
@@ -459,7 +486,14 @@
   }
   function render() {
     batch.render();
+    $("pSame").hidden = !same;
+    $("pBatchRun").disabled = needsCheck();
     $("pBatchRun").hidden = loading || !a || !b || example;
+    for (const side of ["A", "B"]) {
+      const name = $("pSource" + side);
+      name.hidden = !sources[side];
+      name.textContent = sources[side];
+    }
     $("pStop").hidden = !reading;
     for (const side of ["A", "B"])
       $("pExport" + side).hidden = !copies[side] || loading;
@@ -524,7 +558,9 @@
     const keys = checklist
       ? ["all", "verified", "detached", "hold"]
       : ["all", "prior", "hint", "hold"];
-    const counts = pc.totals(rows).counts;
+    const totals = pc.totals(rows, example);
+    countLink($("pCounts"), totals);
+    const counts = totals.counts;
     const number = (k) =>
       k === "all"
         ? rows.length
@@ -696,8 +732,6 @@
   };
   $("pSave").onclick = () =>
     saveReviewed(pc.plan(a.catalog[original], rows, selected, example));
-  $("pCounts").onclick = () =>
-    download("thread-delta-project-counts.json", pc.totals(rows, example));
   function sample(which) {
     resetAll();
     example = true;

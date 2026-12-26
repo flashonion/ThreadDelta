@@ -36,6 +36,43 @@ const ProjectBatch = (() => {
     return { desktop, server, folders };
   }
 
+  // Compare the normalized records used for review. The picker does not
+  // expose absolute source paths, and different folders can hold the same
+  // snapshot. Agreement is a reason to double-check, not proof of identity.
+  function sameRecords(a, b) {
+    const sameMap = (x, y, equal) => {
+      if (x.size !== y.size) return false;
+      for (const [key, value] of x)
+        if (!y.has(key) || !equal(value, y.get(key))) return false;
+      return true;
+    };
+    for (const flag of ["hasDesktop", "hasServer", "hasMarkers", "hasCatalog"])
+      if (a[flag] !== b[flag]) return false;
+    for (const key of ["free", "foreign"]) {
+      if (a[key].size !== b[key].size) return false;
+      for (const id of a[key]) if (!b[key].has(id)) return false;
+    }
+    // All project objects have been normalized by ProjectCheck.read.
+    const equalProject = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    const catalog = (s) =>
+      new Map(s.catalog.map((p) => [p.did ? "d:" + p.did : "s:" + p.sid, p]));
+    return (
+      sameMap(a.assigned, b.assigned, Object.is) &&
+      sameMap(
+        a.threads,
+        b.threads,
+        (x, y) =>
+          x.projectId === y.projectId &&
+          x.archived === y.archived &&
+          x.child === y.child &&
+          x.cwd === y.cwd &&
+          x.owner === y.owner,
+      ) &&
+      sameMap(a.server, b.server, equalProject) &&
+      sameMap(catalog(a), catalog(b), equalProject)
+    );
+  }
+
   function history(a, old) {
     const unknown = { id: "", name: "", rootPaths: [], unknown: true };
     const ids = new Set(a.assigned.keys()),
@@ -157,12 +194,16 @@ const ProjectBatch = (() => {
           if (!expected.has(id)) extras++;
       }
       total += rows.length;
-      for (const row of rows)
+      for (const row of rows) {
+        // Archive state is independent of membership. Only surface an
+        // explicit positive marker on the current record for this exact ID.
+        if (b.threads.get(row.id)?.archived) row.archived = true;
         counts[row.status] = (counts[row.status] || 0) + 1;
+      }
       groups.push({ original, target, rows, extras });
     }
     return { groups, total, verified: counts.verified || 0, counts };
   }
-  return { compare };
+  return { compare, sameRecords };
 })();
 if (typeof module !== "undefined") module.exports = ProjectBatch;

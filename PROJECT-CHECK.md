@@ -25,9 +25,13 @@ The [Windows incident report](https://github.com/openai/codex/issues/53954#issue
 3. In **Project membership**, choose the earlier folder in A and the current folder in B. Click **Recheck all projects**. Filter to projects needing review, search for an ID or folder and expand the row. An earlier ThreadDelta snapshot or legacy Desktop JSON can also go in A.
 4. Only have an earlier list of chat IDs? In A, open **Already have a list of chat IDs?** Enter the original absolute folders in order and the IDs for one project, one per line. Click **Recheck these IDs**. Choose the current folder in B and select the restored project by full path. Repeat with the next list. You can keep the same B folder loaded.
 
+**Matching records.** Check the selected folder or file names in A and B. If the project and thread records used for review match, the page pauses until you confirm both sources. It compares the records, so even a renamed snapshot can trigger this check. The two backups may genuinely agree. Confirm that B is a fresh capture after restart. The page cannot determine backup dates from the records.
+
+**Missing from the sidebar.** Select **Archived only** to see which earlier chat IDs the current thread table marks as archived. Expand a project to see those IDs. Membership totals stay the same. An archived chat can still belong to the right project. An older snapshot may lack archive markers. The page never changes them.
+
 **Reading the result.** The all-project check uses earlier explicit memberships. It matches project folders only when the complete set is unique on both sides and the order agrees. Each original chat ID must appear under that destination in both current stores. A changed project ID is fine after a rebuild. Missing folders, conflicting assignments, cloud-linked destinations or ambiguous mappings can prevent verification. A flagged chat may still open normally. The report covers earlier member IDs and lists additional IDs as counts per matched group. Newer chats may account for those extras. It cannot establish cloud state or whether later sync will preserve the result.
 
-**Keeping your data private.** The databases enter browser memory. The reader extracts membership metadata and omits chat titles and messages. **Save private snapshot** creates a separate JSON containing IDs, names and paths. **Counts without IDs** exports totals only. To copy the same totals without downloading a file, expand **View counts without IDs**. Reset or close the page to clear the comparison. No undo step is needed for this check. Keep your original full backup for recovery.
+**Keeping your data private.** The databases enter browser memory. The reader extracts membership metadata and omits chat titles and messages. **Save private snapshot** creates a separate JSON containing IDs, names and paths. **Download counts without IDs** saves the membership totals. **Copy counts** copies the same JSON. If clipboard access is unavailable, the page selects the text for you. Press ⌘C or Ctrl+C. The totals omit names, paths, IDs and individual archive flags. Reset or close the page to clear the comparison. No undo step is needed for this check. Keep your original full backup for recovery.
 
 **If reading stops.** Recent desktop Chrome or Edge can load a pair up to 256 MiB combined. Keep all sidecars. A nonempty WAL or rollback journal stops the check. Use a consistent standalone backup made with Codex closed. Omitted sidecars cannot be detected. If you have an older layout, a larger pair or a browser without the required support, try [the Python helper](#make-a-private-snapshot). The JSON import limit is 64 MiB.
 
@@ -113,7 +117,11 @@ This reproduces the loss of local membership and its reassignment. It does not r
 2. 检查自己的文件前，完全退出 Codex、命令行和编辑器插件。保留一份独立、完整、可还原的备份。用同一台电脑、同一账号的早期备份和重启后新备份，分别准备两个工作副本文件夹。每个文件夹顶层都放入 `.codex-global-state.sqlite` 和 `state_5.sqlite`，以及所有对应的 `-wal`、`-shm`、`-journal` 文件。
 3. 在 A 选择早期副本文件夹，在 B 选择当前副本文件夹，点「复核全部项目」。只核对早期已有归属记录的会话。原目录需能唯一匹配且顺序一致，两端记录还要指向预期项目。新增会话可能显示为额外关联。无法核实的会话仍可能在本地，请在 Codex 中打开确认。
 4. 如果你只有以前导出的 ID 清单，可在 A 展开「已有独立的会话 ID 清单？」，逐行填入一个项目的原始绝对路径和 ID，点「使用这份清单复核」。B 选择当前副本文件夹，按完整路径选择对应项目。下一组可以继续使用同一份 B。
-5. 网页只在浏览器内存里读取副本，关闭页面即可结束。每组数据库合计上限 256 MiB。遇到未合并日志请换用一致的备份，保留全部日志。漏拷的日志无法检测。「保存私人快照」会另存含路径、名称和 ID 的 JSON，省略标题和聊天正文。对外反馈可只用「下载统计（无 ID）」，也可以展开「直接查看统计（无 ID）」复制同一份统计。
+5. 网页只在浏览器内存里读取副本，关闭页面即可结束。每组数据库合计上限 256 MiB。遇到未合并日志请换用一致的备份，保留全部日志。漏拷的日志无法检测。「保存私人快照」会另存含路径、名称和 ID 的 JSON，省略标题和聊天正文。对外反馈可点「复制统计」或「下载统计（无 ID）」。若浏览器不允许自动复制，页面会选中统计文字，按 ⌘C 或 Ctrl+C 即可。
+
+**A、B 记录相同怎么办？** 核对输入区显示的文件夹名或文件名，确认 B 来自恢复或重启后的新备份。即使改过文件名，项目与会话记录一致时也会提示。两次备份可能确实没有变化。核对来源后勾选确认即可继续。网页无法据此判断实际备份时间。
+
+**归属正确，侧栏却少了会话？** 勾选「只看当前已归档」并展开项目，查看 B 中明确标为已归档的会话 ID。筛选时，项目右侧数字仍显示整组的归属核对结果。旧版数据可能没有归档标记。网页不会改变归档状态。
 
 ### 查找故障前的归属
 

@@ -1,11 +1,25 @@
+// Small, counts-only reports are native download links. Private exports
+// stay out of links and use the separate, on-demand Blob path.
+function countLink(anchor, data) {
+  const text = data ? JSON.stringify(data, null, 2) : "";
+  anchor.hidden = !text;
+  if (text)
+    anchor.href =
+      "data:application/json;charset=utf-8," + encodeURIComponent(text);
+  else anchor.removeAttribute("href");
+  return text;
+}
+
 // Recheck historical lists in memory. Never pass these matched folders to a restore.
 function batchView(pc, reasons) {
   const size = 10;
   let result = null,
     demo = false,
+    matching = false,
     page = 0,
     groups = [];
   const search = $("pBatchSearch"),
+    archived = $("pArchived"),
     issues = $("pBatchProblems");
   const matches = (s, q) => s.toLowerCase().includes(q);
   const verified = (row) => row.status === "verified";
@@ -14,15 +28,28 @@ function batchView(pc, reasons) {
     groups = [];
     page = 0;
     demo = false;
+    matching = false;
     $("pBatchReport").hidden = true;
+    countLink($("pBatchCounts"), null);
+    $("pCopyStatus").textContent = "";
+    $("pArchiveFilter").hidden = true;
+    $("pArchiveLabel").textContent = "";
     $("pBatchList").replaceChildren();
     $("pBatchInline").open = false;
-    for (const field of ["Heading", "Note", "Scope", "Shown", "Page", "Summary"])
+    for (const field of [
+      "Heading",
+      "Note",
+      "Scope",
+      "Shown",
+      "Page",
+      "Summary",
+    ])
       $("pBatch" + field).textContent = "";
     search.value = "";
-    issues.checked = $("pSwap").checked = false;
+    archived.checked = issues.checked = $("pSwap").checked = false;
   }
-  function run(a, b, sample = false) {
+  function run(a, b, sample = false, identical = false) {
+    matching = identical;
     result = ProjectBatch.compare(pc, a, b);
     groups = result.groups
       .map((g) => {
@@ -32,7 +59,14 @@ function batchView(pc, reasons) {
             x.id.localeCompare(y.id),
         );
         const good = rows.filter(verified).length;
-        return { ...g, rows, good, review: good !== rows.length || !!g.extras };
+        const archivedCount = rows.filter((r) => r.archived).length;
+        return {
+          ...g,
+          rows,
+          good,
+          archivedCount,
+          review: good !== rows.length || !!g.extras,
+        };
       })
       .sort(
         (x, y) =>
@@ -41,7 +75,8 @@ function batchView(pc, reasons) {
     demo = sample;
     page = 0;
     search.value = "";
-    issues.checked = false;
+    archived.checked = issues.checked = false;
+    $("pCopyStatus").textContent = "";
     render();
   }
   function item(g, q) {
@@ -53,6 +88,14 @@ function batchView(pc, reasons) {
       p.name || p.id || t("原项目待核实", "Unknown earlier project"),
     );
     label.append(node("span", p.rootPaths.join("  ·  "), "sub"));
+    if (g.archivedCount)
+      label.append(
+        node(
+          "span",
+          t("已归档 " + g.archivedCount + " 条", g.archivedCount + " archived"),
+          "sub archiveTag",
+        ),
+      );
     if (g.extras)
       label.append(
         node(
@@ -100,10 +143,17 @@ function batchView(pc, reasons) {
           ),
         );
       }
-      const ids = q ? g.rows.filter((row) => matches(row.id, q)) : [];
-      const exceptions = g.rows.filter((r) => !verified(r));
-      let rows = ids.length ? ids : exceptions.length ? exceptions : g.rows;
-      if (!ids.length && exceptions.length && g.good) {
+      const candidates = archived.checked
+        ? g.rows.filter((r) => r.archived)
+        : g.rows;
+      const ids = q ? candidates.filter((row) => matches(row.id, q)) : [];
+      const exceptions = candidates.filter((r) => !verified(r));
+      let rows = ids.length
+        ? ids
+        : archived.checked || !exceptions.length
+          ? candidates
+          : exceptions;
+      if (!archived.checked && !ids.length && exceptions.length && g.good) {
         const toggle = node("button", "", "link");
         const setText = () => {
           toggle.textContent =
@@ -142,7 +192,16 @@ function batchView(pc, reasons) {
             : verified(r)
               ? t("两端一致", "Both records agree")
               : t(...reasons[r.reason]);
-          entry.append(node("code", r.id), node("p", message));
+          entry.append(node("code", r.id));
+          if (r.archived)
+            entry.append(
+              node(
+                "small",
+                t("当前已归档", "Currently archived"),
+                "archiveTag",
+              ),
+            );
+          entry.append(node("p", message));
           body.append(entry);
         }
         offset += 25;
@@ -153,7 +212,12 @@ function batchView(pc, reasons) {
       detail.append(body);
     }
     detail.ontoggle = expand;
-    if (q && g.rows.some((row) => matches(row.id, q))) {
+    if (
+      q &&
+      g.rows.some(
+        (row) => (!archived.checked || row.archived) && matches(row.id, q),
+      )
+    ) {
       detail.open = true;
       expand();
     }
@@ -165,6 +229,7 @@ function batchView(pc, reasons) {
     const visible = groups.filter(
       (g) =>
         (!issues.checked || g.review) &&
+        (!archived.checked || g.archivedCount) &&
         (!q ||
           [
             g.original.name,
@@ -173,7 +238,9 @@ function batchView(pc, reasons) {
             g.target?.id || "",
             ...g.original.rootPaths,
           ].some((s) => matches(s, q)) ||
-          g.rows.some((r) => matches(r.id, q))),
+          g.rows.some(
+            (r) => (!archived.checked || r.archived) && matches(r.id, q),
+          )),
     );
     page = Math.max(
       0,
@@ -216,12 +283,19 @@ function batchView(pc, reasons) {
         result.total +
         t(" 条原归属已核实", " earlier memberships verified")
       : t("没有可核实的早期归属", "No earlier memberships to verify");
-    $("pBatchCounts").disabled = !result.total;
+    const nArchived = groups.reduce((sum, g) => sum + g.archivedCount, 0);
+    $("pArchiveFilter").hidden = !nArchived;
+    $("pArchiveLabel").textContent = t(
+      "只看当前已归档的 " + nArchived + " 条",
+      "Archived only (" + nArchived + ")",
+    );
+    $("pCopyCounts").hidden = !result.total;
     $("pBatchInline").hidden = !result.total;
-    $("pBatchSummary").textContent = result.total
-      ? JSON.stringify(counts(), null, 2)
-      : "";
-    $("pBatchNote").classList.toggle("ok", !n && result.total > 0);
+    $("pBatchSummary").textContent = countLink(
+      $("pBatchCounts"),
+      result.total ? counts() : null,
+    );
+    $("pBatchNote").classList.toggle("ok", !matching && !n && result.total > 0);
     $("pBatchNote").textContent = !result.total
       ? t(
           "请换一份有明确项目归属的早期备份。仅凭目录无法判断原归属。",
@@ -242,6 +316,20 @@ function batchView(pc, reasons) {
           "只核对早期有归属的会话。还请在 Codex 里打开重要会话确认。",
           "Only previously assigned chats are checked. Open important chats in Codex to confirm.",
         );
+    if (nArchived)
+      $("pBatchNote").textContent += t(
+        "其中 " + nArchived + " 条在当前记录中已归档，可能不会显示在侧栏。",
+        " The current backup marks " +
+          nArchived +
+          (nArchived === 1 ? " chat" : " chats") +
+          " as archived. Check the archive if you can’t find them in the sidebar.",
+      );
+    if (matching)
+      $("pBatchNote").textContent =
+        t(
+          "A 和 B 的记录相同。请再确认 B 的备份时间。",
+          "A and B have matching records. Double-check when B was taken. ",
+        ) + $("pBatchNote").textContent;
     search.placeholder = t(
       "搜索目录、项目或会话 ID",
       "Find folder, project or chat ID",
@@ -258,10 +346,38 @@ function batchView(pc, reasons) {
       counts: result.counts,
     };
   }
-  $("pBatchCounts").onclick = () => {
-    if (result?.total) download("thread-delta-batch-counts.json", counts());
+  $("pCopyCounts").onclick = async () => {
+    if (!result?.total) return;
+    const active = result;
+    const output = $("pBatchSummary");
+    const status = $("pCopyStatus");
+    try {
+      await navigator.clipboard.writeText(output.textContent);
+      if (active === result)
+        status.textContent = t(
+          "已复制统计，不含 ID 和路径。",
+          "Copied counts without IDs or paths.",
+        );
+    } catch {
+      if (active !== result) return;
+      $("pBatchInline").open = true;
+      output.focus();
+      window.getSelection()?.selectAllChildren(output);
+      status.textContent = t(
+        "已选中统计，请按 ⌘C 或 Ctrl+C 复制。",
+        "Counts selected. Press ⌘C or Ctrl+C to copy.",
+      );
+    }
   };
-  issues.onchange = search.oninput = () => show(0);
+  for (const [control, other] of [
+    [archived, issues],
+    [issues, archived],
+  ])
+    control.onchange = () => {
+      if (control.checked) other.checked = false;
+      show(0);
+    };
+  search.oninput = () => show(0);
   $("pBatchPrev").onclick = () => show(page - 1);
   $("pBatchNext").onclick = () => show(page + 1);
 
@@ -300,7 +416,7 @@ function batchView(pc, reasons) {
           projectId: "server-" + pid,
           cwd: rootPaths[0],
           child: false,
-          archived: false,
+          archived: after && i === 0 && j >= 59,
         });
       }
     });
