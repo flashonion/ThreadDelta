@@ -2,9 +2,13 @@
 
 [![Windows build](https://github.com/flashonion/ThreadDelta/actions/workflows/recovery-windows.yml/badge.svg?branch=main)](https://github.com/flashonion/ThreadDelta/actions/workflows/recovery-windows.yml)
 
-Did all your Codex or Claude Code sessions make it to the new computer? ThreadDelta checks local files for missing IDs, shorter copies, rewrites and archive moves. It runs offline in one HTML file. No install or sign-in.
+Find out which chats still belong to a Codex project or check whether your Codex and Claude Code session files survived a move. ThreadDelta runs locally without a sign-in.
 
-**[Windows recovery EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.8.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Offline checker](https://github.com/flashonion/ThreadDelta/releases/download/v0.8.0-beta.1/ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
+**[Windows assistant](https://github.com/flashonion/ThreadDelta/releases/download/v0.9.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Offline checker](https://github.com/flashonion/ThreadDelta/releases/download/v0.9.0-beta.1/ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
+
+**Looking for the last chat in a Codex project?** Fully quit Codex, open the Windows assistant and confirm the profile. Choose **Browse chats (read-only)** and select the project by its folder. You can filter archived chats, see pending changes and compare Desktop with the local server. No ID list or backup needed. [View instructions, including the Python option](RECOVERY.md#browse-project-chats).
+
+### Check session files after a backup
 
 1. Download the offline checker or unzip the ZIP. Open **ThreadDelta.html** in desktop Chrome or Edge.
 2. Click **Try a demo**, then **Review**. Each side has seven files. Four IDs need a closer look.
@@ -18,7 +22,7 @@ The demo runs in the HTML file. Use the desktop assistant or the included Python
 
 ### Check or restore a Codex project on Windows
 
-[Download ThreadDelta for Windows x64](https://github.com/flashonion/ThreadDelta/releases/download/v0.8.0-beta.1/ThreadDelta-Windows-x64.exe) · [SHA-256](https://github.com/flashonion/ThreadDelta/releases/download/v0.8.0-beta.1/SHA256SUMS.txt) · [Recovery guide](RECOVERY.md)
+[Download ThreadDelta for Windows x64](https://github.com/flashonion/ThreadDelta/releases/download/v0.9.0-beta.1/ThreadDelta-Windows-x64.exe) · [SHA-256](https://github.com/flashonion/ThreadDelta/releases/download/v0.9.0-beta.1/SHA256SUMS.txt) · [Recovery guide](RECOVERY.md)
 
 **Already put the chats back by hand?** Fully quit Codex, open the EXE and confirm the profile. Choose **Check IDs (read-only)**, select the current local project, check its folders and paste the expected chat IDs, one per line. No previous ThreadDelta batch or snapshot needed. [How to read the results](RECOVERY.md#check-a-manual-recovery).
 
@@ -103,7 +107,9 @@ Contributions welcome. Please use fake IDs in filename examples, include a regre
 
 ## 中文
 
-**[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.8.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[离线核对网页](https://github.com/flashonion/ThreadDelta/releases/download/v0.8.0-beta.1/ThreadDelta.html)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
+**[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.9.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[离线核对网页](https://github.com/flashonion/ThreadDelta/releases/download/v0.9.0-beta.1/ThreadDelta.html)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
+
+**项目里还有一条会话，却找不到？** 完全退出 Codex，打开 Windows 助手，确认目录，点「只读浏览项目会话…」。按文件夹找项目，可以筛选归档、待处理和两端归属不一致的记录。无需事先收集 ID。[查看说明和 Python 用法](RECOVERY.md#只读浏览项目会话)
 
 **项目从侧栏消失了？** 打开「项目归属」体验 39 条会话的案例。可以读取旧项目记录、筛选会话、保存清单，并在重启后逐条复核。可在桌面助手中导出数据库副本的只读快照。[中文操作步骤](PROJECT-CHECK.md#中文步骤)
 
