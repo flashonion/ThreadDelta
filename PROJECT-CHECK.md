@@ -4,6 +4,8 @@
 
 A chat can survive a move and still disappear from its project. ThreadDelta checks **which IDs you can account for**, helps you review the remainder and checks the new membership after a restart. It works on offline copies. You can move reviewed chats in Desktop or use the optional [offline recovery assistant](RECOVERY.md).
 
+**Have the original IDs and a replacement project?** The desktop assistant can [check a manual recovery](RECOVERY.md#check-a-manual-recovery) directly in read-only mode, without a snapshot or batch.
+
 ## Try it in under a minute
 
 Open **ThreadDelta.html** in desktop Chrome or Edge. Choose **Project membership → Try the 39-chat example**. Change the scenario to see the result after a restart, when only the server changed, or when the right number of chats includes one wrong ID.
@@ -82,6 +84,8 @@ The browser test needs Python Playwright and Chromium. The last test needs Linux
 This reproduces the loss of local membership and its reassignment. It does not recreate the original trigger or exercise Windows cloud reconciliation. [Upstream project schema](https://github.com/openai/codex/blob/f8cc658d4616a071489aa0d2d67a04b57cb20412/codex-rs/state/migrations/0049_projects.sql) · [Application protocol](https://github.com/openai/codex/blob/f8cc658d4616a071489aa0d2d67a04b57cb20412/codex-rs/app-server-protocol/src/protocol/v2/thread.rs#L1150-L1157)
 
 ## 中文步骤
+
+手上有原始 ID 清单，替代项目也已建好时，可直接在桌面助手里[只读核对项目归属](RECOVERY.md#只读核对项目归属)，无需导出快照或准备恢复记录。
 
 1. 解压后打开 **ThreadDelta.html**，点「项目归属」→「试试 39 条会话的案例」。可切换项目消失、重启成功、仅服务端更新、总数相同但错配一条四种情况。
 2. 核对实际数据时，先完全退出 Codex，保留原始备份。A 载入故障前的 `.codex-global-state.json` 或 JSON 备份。只有数据库备份时，用下面的脚本单独生成旧快照。

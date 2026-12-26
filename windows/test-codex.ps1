@@ -16,6 +16,8 @@ try {
     if ($LASTEXITCODE) { throw 'The pinned CLI did not start.' }
     python -B tests/windows_lab.py
     if ($LASTEXITCODE) { throw 'Windows app-server integration failed.' }
+    python -B tests/multiproject_lab.py
+    if ($LASTEXITCODE) { throw 'Multi-project restart and undo failed.' }
 } finally {
     Remove-Item -LiteralPath $Exe -Force -ErrorAction SilentlyContinue
 }

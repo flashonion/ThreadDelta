@@ -2,15 +2,38 @@
 
 [中文步骤](#中文步骤) · [Read-only checker](PROJECT-CHECK.md) · [Download the complete ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)
 
-**Experimental, unofficial, local only.** The assistant edits two SQLite databases while Codex is fully closed. It can create a fresh local project for surviving folders and reattach existing chats. Missing transcripts and cloud links remain outside its scope. Keep a separate, complete backup of your profile.
+**Unofficial, local only.** [Check a manual recovery](#check-a-manual-recovery) in read-only mode. An experimental restore edits two SQLite databases while Codex is fully closed. It can create a fresh local project for surviving folders and reattach existing chats. Missing transcripts and cloud links remain outside its scope. Keep a separate, complete backup of your profile.
 
 ## Try it without your data
 
-**Windows x64** · [Download the standalone EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/ThreadDelta-Windows-x64.exe). Open it and choose **Try a 39-chat rehearsal**. No installer or separate Python is needed. The beta executable is unsigned. For an integrity check, compare `Get-FileHash .\ThreadDelta-Windows-x64.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/SHA256SUMS.txt).
+**Windows x64** · [Download the standalone EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.8.0-beta.1/ThreadDelta-Windows-x64.exe). Open it and choose **Try a 39-chat rehearsal**. No installer or separate Python is needed. The beta executable is unsigned. For an integrity check, compare `Get-FileHash .\ThreadDelta-Windows-x64.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/flashonion/ThreadDelta/releases/download/v0.8.0-beta.1/SHA256SUMS.txt).
 
 **From source** · Extract the source ZIP. With Python 3.11+ and Tk, run `python3 -B recovery_gui.py` or use `Recover-Windows.cmd`. To build the Windows EXE, see the [build and test guide](windows/README.md).
 
 The rehearsal creates two temporary databases, makes and checks backups, builds a new local project, restores 39 associations, checks both stores and two untouched controls, then undoes the changes. It takes no profile paths and never starts Codex. The temporary files are removed when the rehearsal finishes. This tests the assistant on your computer. It cannot test your Codex version or its sync behavior.
+
+## Check a manual recovery
+
+If you have an independent list of the original chat IDs, you can check the replacement project directly. This works without a ThreadDelta batch or an exported snapshot.
+
+1. After restarting Codex, check the sidebar and open important chats. Fully quit Desktop, CLI and IDE clients. Confirm the Codex home in the assistant.
+2. Choose **Check IDs (read-only)** and select the current project. Confirm the folders, especially if two projects share a name. The project needs a valid entry in both local databases and no cloud link. If the project itself is missing, use the [snapshot comparison](PROJECT-CHECK.md) to investigate.
+3. Paste up to 10,000 distinct chat IDs, one per line, then click **Check IDs**. Use the original list from before the loss. A list copied from the current project could omit the same chats.
+4. Review the exceptions. Search by ID or clear **Exceptions only** to see every entry. **Copy counts only** copies aggregate results without chat IDs, project names or paths.
+
+| Result | What to check |
+| --- | --- |
+| Membership verified | Both local records agree on the selected project. Confirm you can open the chat in Codex. |
+| Unassigned | Both records show no assignment and Desktop marks the chat as unassigned. |
+| Chat record missing | No matching row in the local server database. Check the profile and original files. |
+| Assigned elsewhere | Both records point to another eligible project. Check which one should own this chat. |
+| Conflicting records | The records disagree or the other destination could not be confirmed. |
+| Cannot verify transcript file | A recorded file failed the metadata checks or multiple rows claim its path. |
+| Unsupported chat or pending update | Review pending changes, remote or child chats separately. |
+
+**Why 39 chats can still mean a mismatch.** In one test the replacement project held 39 chats. Only 38 of the 39 expected IDs matched. The last expected chat was unassigned and one other ID was linked to the project. The outside count includes any additional ID linked in either store, counted once. Those may be legitimate newer chats.
+
+The check reads membership records and, where available, file metadata. It does not open messages, change assignments or create a batch. It describes the local state at that moment. A later sync can change it.
 
 ## Recover a missing project
 
@@ -73,11 +96,12 @@ python3 recovery.py undo HOME BATCH --closed
 To finish an interrupted operation after checking its phase, run `python3 recovery.py resume HOME BATCH --expected-phase prepared --closed`. For an interrupted undo, use `--expected-phase undoing`.
 
 ```sh
-python3 -B -m unittest discover -s tests -p 'test_recovery*.py' -v
+python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 python3 -B recovery_gui.py --self-test
 python3 -B tests/recovery_lab.py
 python3 -B tests/recovery_gui_lab.py
 python3 -B tests/rebuild_lab.py
+python3 -B tests/multiproject_lab.py
 ```
 
 The self-test requires a graphical session. It creates and cleans up a temporary profile. The Linux labs need libseccomp, Node 22+ and a compatible Codex CLI. The second lab exercises the GUI callbacks and workers with simulated widgets. With CLI 0.172.0-alpha.2, the offline local server indexed 41 synthetic transcripts. A historical snapshot supplied 21 assignments and the test reviewed 18 folder hints. All 39 approved memberships survived server restart. Reapplying made no changes. Undo survived a second restart. Two controls, unrelated settings and all 41 transcripts stayed unchanged. Unit tests also cover abrupt process exit, simulated split commits, edited backups and overlapping batches.
@@ -86,13 +110,30 @@ The rebuild lab starts with no destination in either database. Another synthetic
 
 The Windows workflow also runs the official Codex 0.180.0 app-server with a temporary profile. The test restores to an existing project, removes that test destination, then uses the Chinese GUI to review and rebuild. It reopens the assistant to find the batch, recheck it and undo it. After each server restart, the test reads all 41 synthetic chat bodies and verifies their IDs and project assignments.
 
+A separate [unit test](tests/test_recovery_audit.py) models the distribution reported in [Codex #67678](https://github.com/openai/codex/issues/67678). With three empty replacement projects, the check identifies 120, 33 and 23 unassigned IDs. The other 20 projects retain 118 verified memberships. All IDs are synthetic.
+
+The [multi-project lab](tests/multiproject_lab.py) creates 23 projects with the real local server and removes three in a disposable profile. It rebuilds them with new IDs in separate batches using an earlier inventory. After restarting the server, the test checks all 294 message bodies and memberships. It then undoes only the middle batch, restarts again and checks that 33 are unassigned, the other 143 restored chats remain attached and the 118 unaffected memberships are unchanged. This assumes the threads and files survived and the earlier list is complete.
+
 These labs simulate the Windows Desktop records. The [original report](https://github.com/openai/codex/issues/53954#issuecomment-7993526472) shared no private IDs. The test cannot establish the exact overlap in that case or predict how the Windows client will reconcile after sign-in.
 
 ## 中文步骤
 
-**实验性功能，会直接修改本地两份数据库。** 可为原目录新建本地项目，重新关联现有会话。请先独立备份整个 Codex 数据目录。无法找回缺失的聊天文件或云端链接。
+### 只读核对项目归属
 
-1. Windows x64 可直接[下载独立 EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/ThreadDelta-Windows-x64.exe)，无需安装 Python。测试版尚未签名，可用 [SHA-256 校验值](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/SHA256SUMS.txt) 核对文件。点右上角「试恢复 39 条（模拟）」会在临时数据库中演练备份、恢复、复核和撤销。使用源码时需 Python 3.11+ 和 Tk，运行 `python3 -B recovery_gui.py` 或在 Windows 双击 `Recover-Windows.cmd`。
+手动找回会话后，可以直接用原始 ID 清单核对。无需 ThreadDelta 操作记录或快照。
+
+1. 重启 Codex，从侧栏打开重要会话。完全退出桌面端、命令行和编辑器插件。在助手里确认 Codex 数据目录，点「只读核对 ID…」。
+2. 选择当前的本地项目，核对文件夹。同名项目尤其要确认目录。两份本地数据库必须都能识别该项目，并且项目没有云端关联。项目尚未重建时，可先[对比快照](PROJECT-CHECK.md#中文步骤)。
+3. 粘贴原始清单，每行一个会话 ID，最多一万条，不能重复。请使用故障前或独立保存的清单，从当前项目现抄的名单可能漏掉同一条会话。
+4. 点「只读核对」。有异常时默认仅显示未通过项，可搜索 ID。点「仅复制统计数字」可获得不含 ID、项目名和路径的汇总。
+
+例如，项目里仍有 39 条，核对结果却显示 38 条一致、1 条未归属、清单外另有 1 条。清单外数量按两份数据库中关联到该项目的 ID 去重计算，可能包含后来新建的正常会话。缺失记录、归属冲突、属于其他项目、聊天文件无法核实和暂不支持核对会分别显示。核对只读取本地归属和可用的文件元数据，不打开聊天正文，不写入数据库。后续同步仍可能影响结果。
+
+### 恢复项目归属
+
+**实验性恢复会直接修改本地两份数据库。** 可为原目录新建本地项目，重新关联现有会话。请先独立备份整个 Codex 数据目录。无法找回缺失的聊天文件或云端链接。
+
+1. Windows x64 可直接[下载独立 EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.8.0-beta.1/ThreadDelta-Windows-x64.exe)，无需安装 Python。测试版尚未签名，可用 [SHA-256 校验值](https://github.com/flashonion/ThreadDelta/releases/download/v0.8.0-beta.1/SHA256SUMS.txt) 核对文件。点右上角「试恢复 39 条（模拟）」会在临时数据库中演练备份、恢复、复核和撤销。使用源码时需 Python 3.11+ 和 Tk，运行 `python3 -B recovery_gui.py` 或在 Windows 双击 `Recover-Windows.cmd`。
 2. 完全退出 Codex、命令行、编辑器插件和后台进程。确认助手识别的目录。识别失败时可手动选择，两份数据库需在同一目录。点「检查本机兼容性」，只读查看数据库、可核对会话和目标项目数量。初筛数量包含无关会话，请以核对后的预览为准。若提示未合并的日志，请保留数据库和日志，完全退出 Codex 后重试。
 3. 项目消失且原目录还在时，点「重建消失的项目」。已有对应的本地项目时，点「从旧记录找回」。载入故障前的 `.codex-global-state.json`、JSON 备份或 ThreadDelta 项目快照。需要查看标题时请在载入前勾选「在核对时读取标题」。
 4. 搜索时「勾选可见旧归属」只添加匹配项。之前已勾选的项目仍会保留，请查看隐藏条数，目录线索需逐条确认。重建至少要选中一条有旧归属且工作目录匹配的会话。点「核对并预览」，检查项目和目录。勾选确认后点「新建本地项目并恢复 N 条」。新项目使用全新的 ID，不继承旧云端关联。粘贴 ID 或导入清单仅用于已有项目。
@@ -104,3 +145,5 @@ These labs simulate the Windows Desktop records. The [original report](https://g
 数据库中有聊天文件路径时，助手会检查文件存在、非空并核对所在目录和文件名，不读取聊天正文。没有路径时请自行确认原件。
 
 实测使用 Windows 0.180.0 和 Linux 0.172.0-alpha.2 的 Codex 本地服务、模拟的桌面端记录和 41 条模拟会话。重启后 39 条归属一致，另 2 条保持原状，撤销后再次重启也通过。实际 Windows 客户端的同步结果仍需在应用内确认。
+
+多项目实验按 [Codex #67678](https://github.com/openai/codex/issues/67678) 的数量构造了 23 个项目，假设 294 条会话和原始清单完整。移除 3 个项目后，分批重建并恢复 120、33、23 条归属。单独撤销中间 33 条后，另外 143 条恢复结果和 118 条原有归属均保留。每次重启本地服务后都逐条读取模拟正文。
