@@ -155,3 +155,58 @@ test("malformed v2 manifests never imply matching files", async () => {
     );
   }
 });
+
+test("live read errors identify the affected copy without poisoning later reads", async () => {
+  for (const badSide of ["a", "b"]) {
+    const pair = { a: record(1), b: record(1) };
+    const bad = pair[badSide],
+      original = bad.slice;
+    bad.slice = () => {
+      throw Error("private details");
+    };
+    const a = TD.select([pair.a]),
+      b = TD.select([pair.b]);
+    const rows = await TD.compare(a, b);
+    const report = TD.details(a, b, rows);
+    assert.equal(report.files[0].status, "unreadable");
+    for (const [index, side] of ["a", "b"].entries()) {
+      assert.equal(report.files[0][side][0].readFailed, side === badSide);
+      assert.equal(
+        report.summary.inventory[index].failed,
+        Number(side === badSide),
+      );
+    }
+    assert(!JSON.stringify(report).includes("private details"));
+    bad.slice = original;
+    assert.equal((await TD.compare(a, b))[0].status, "match");
+  }
+});
+
+test("the closest Codex scope identifies nested active and archive files", () => {
+  const nested = TD.select([
+    record(1, "a", "archived_sessions/old/.codex/sessions/2026/01/01"),
+    record(2, "b", "sessions/old/.codex/archived_sessions"),
+  ]);
+  assert.deepEqual(
+    nested.entries.map((x) => x.area),
+    ["active", "archive"],
+  );
+});
+
+test("large manifest comparisons allow cancellation between batches", async () => {
+  const input = TD.select([record(0)]);
+  const manifest = await saved(input);
+  manifest.entries = Array.from({ length: 1500 }, (_, i) => ({
+    ...manifest.entries[0],
+    id: "codex:" + uuid(i),
+  }));
+  let visited = 0;
+  const stop = async () => {
+    throw new DOMException("stop", "AbortError");
+  };
+  await assert.rejects(
+    TD.compare(manifest, manifest, () => visited++, stop),
+    { name: "AbortError" },
+  );
+  assert(visited > 0 && visited < 1500);
+});

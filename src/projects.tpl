@@ -45,7 +45,7 @@
           <button id="pSaveIDs" data-zh="保存为恢复清单" data-en="Save reviewed IDs"></button>
           <button id="pUseIDs" data-zh="使用这份清单复核" data-en="Recheck these IDs"></button>
         </div>
-        <p role="alert" id="pBadIDs" hidden data-zh="请检查绝对路径及每行的 ID，去掉重复项、说明文字和标点。" data-en="Check the absolute paths and IDs. Remove duplicates, descriptions and punctuation."></p>
+        <p role="alert" id="pBadIDs" hidden data-zh="请检查绝对路径及每行的 ID，去掉重复项、说明文字和标点。恢复清单每批最多 10,000 条。" data-en="Check the absolute paths and IDs. Remove duplicates, descriptions and punctuation. Save up to 10,000 IDs per recovery batch."></p>
       </details>
     </section>
     <section class="card"><div class="flex"><b class="step">B</b><h2 data-zh="当前快照" data-en="Current snapshot"></h2></div>
@@ -76,9 +76,10 @@
     <div class="nums" id="pNumbers"></div>
     <p id="pNote" class="note"></p>
     <div id="pReview" class="bar">
-      <label class="flex"><input type="checkbox" id="pPriors"><span data-zh="勾选全部有旧归属记录的会话" data-en="Select all with previous membership"></span></label>
+      <label class="flex"><input type="checkbox" id="pPriors"><span data-zh="勾选全部旧归属（含筛选隐藏项）" data-en="Select all previous members, including hidden rows"></span></label>
       <button id="pSave" class="primary"></button>
     </div>
+    <p id="pBlockedSave" role="alert" class="note" hidden data-zh="清单需要有效且不重复的原项目目录，每批最多 10,000 条。会话 ID 可用英文字母、数字、下划线和短横线，须以字母或数字开头且不超过 128 个字符。" data-en="Check for distinct, valid project folders and select up to 10,000 chats per batch. IDs must start with a letter or digit and use at most 128 letters, digits, underscores or hyphens."></p>
     <div class="flex pfilters">
       <select id="pFilter" aria-label="Membership status"></select>
       <input id="pSearch" type="search" aria-label="ID or title">

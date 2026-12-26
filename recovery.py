@@ -87,7 +87,11 @@ def _load(db, home, plan):
     ids = [entry["id"] for entry in plan["entries"]]
     settings = store.settings(db, ids)
     rows = store.thread_rows(db, ids)
-    return settings, rows
+    # Keep file identities separate from the persistent membership fingerprint.
+    # Receipt v1 predates this check. Normal appends to chats remain valid.
+    rollouts = {key: store.rollout_identity(home, key, row.pop("rollout_path"))
+                for key, row in rows.items() if "rollout_path" in row}
+    return settings, rows, store.digest(rollouts)
 
 
 def _match(db, home, plan, data, key):
@@ -139,7 +143,7 @@ def _hints(db, plan, dest, data, rows):
                     "A folder hint changed or overlaps another project. Review the checklist again.")
 
 
-def _choice(db, home, plan, data, rows, key, spec=None):
+def _choice(db, home, plan, data, rows, rollouts, key, spec=None):
     if spec is None:
         dest = _match(db, home, plan, data, key)
     else:
@@ -159,7 +163,7 @@ def _choice(db, home, plan, data, rows, key, spec=None):
     if spec is not None:
         require(not result["kept"])
         result["rebuild"] = True
-    result["token"] = store.digest([identity, states, spec])
+    result["token"] = store.digest([identity, states, spec, rollouts])
     return result, dest, identity
 
 
@@ -169,10 +173,10 @@ def preview(home, checklist):
     home = store.profile(home)
     plan = _checklist(checklist)
     with store.connect(home) as db:
-        data, rows = _load(db, home, plan)
+        data, rows, rollouts = _load(db, home, plan)
         _history(home, [e["id"] for e in plan["entries"]])
         if isinstance(checklist, create.Selection):
-            return [_choice(db, home, plan, data, rows, checklist.spec["target"], checklist.spec)[0]]
+            return [_choice(db, home, plan, data, rows, rollouts, checklist.spec["target"], checklist.spec)[0]]
         candidates = []
         for key, item in data[ps.PROJECTS].items():
             if item.get("rootPaths") and store.roots(item["rootPaths"]) == store.roots(plan["original"]["rootPaths"]):
@@ -181,7 +185,7 @@ def preview(home, checklist):
         choices, failures = [], []
         for key in candidates:
             try:
-                choices.append(_choice(db, home, plan, data, rows, key)[0])
+                choices.append(_choice(db, home, plan, data, rows, rollouts, key)[0])
             except (RecoveryError, ps.SnapshotError) as exc:
                 failures.append(exc)
         if not choices:
@@ -255,7 +259,9 @@ def _result(folder, data, states):
 
 def _recheck(db, home, receipt):
     plan, target = receipt["plan"], receipt["dest"]
-    data, rows = _load(db, home, plan)
+    data, rows, rollouts = _load(db, home, plan)
+    if receipt["phase"] == "prepared" and "rollouts" in receipt:
+        require(rollouts == receipt["rollouts"], "Transcript files changed. Review the original files again.")
     registered = None
     if "newProject" in receipt and receipt["phase"] == "prepared":
         dest, registered, _, _ = create.inspect(db, home, data, plan["original"], receipt["newProject"], ids=rows)
@@ -368,10 +374,10 @@ def _run(home, checklist=None, target=None, token=None, folder=None, action="app
         with store.connect(home, write=True) as db:
             if action == "apply":
                 plan = _checklist(checklist)
-                data, rows = _load(db, home, plan)
+                data, rows, rollouts = _load(db, home, plan)
                 sequence = _history(home, [e["id"] for e in plan["entries"]])
                 spec = checklist.spec if isinstance(checklist, create.Selection) else None
-                choice, dest, identity = _choice(db, home, plan, data, rows, target, spec)
+                choice, dest, identity = _choice(db, home, plan, data, rows, rollouts, target, spec)
                 require(token == choice["token"], "Preview expired. Review this batch again.")
                 if not choice["pending"]:
                     return dict(status="unchanged", folder="", verified=choice["kept"],
@@ -381,7 +387,7 @@ def _run(home, checklist=None, target=None, token=None, folder=None, action="app
                 hashes = store.copy_databases(home, folder)
                 receipt = dict(format="ThreadDelta/batch-1", home=str(home), batch=folder.name, sequence=sequence,
                                plan=plan, dest=dest, identity=identity, changed=changed,
-                               hashes=hashes, free=data[FREE], hadAssignments=ASSIGN in data,
+                               hashes=hashes, rollouts=rollouts, free=data[FREE], hadAssignments=ASSIGN in data,
                                wasNull=[k for k in changed if k in data.get(ASSIGN, {})])
                 if spec is not None:
                     receipt["newProject"] = spec
@@ -412,9 +418,11 @@ def _run(home, checklist=None, target=None, token=None, folder=None, action="app
                 create.register(db, home, data, receipt)
             _write(db, data, states, receipt, undoing)
             _assert_result(db, home, folder, receipt, expected)
-        # Reopen both files. Only after checking the committed records do we
-        # change the durable phase. A crash before then is safe to replay.
-        with store.connect(home) as reopened:
+        # Reserve both writers again while verifying the committed state and
+        # publishing the final receipt. A second resume may have finished first.
+        with store.connect(home, write=True) as reopened:
+            require(_receipt(home, folder)[1] == receipt,
+                    "Batch state changed. Recheck it before continuing.")
             result = _assert_result(reopened, home, folder, receipt, expected)
             _phase(folder, receipt, expected)
             return dict(result, phase=expected)
@@ -476,6 +484,12 @@ def latest_batch(home):
             batches.append((data["phase"] in ("prepared", "undoing"), data["sequence"], folder))
     require(batches, "No recovery batch found in this profile.")
     return max(batches)[2]
+
+
+@public
+def check_profile(home):
+    from recovery_check import check
+    return check(home)
 
 
 @public

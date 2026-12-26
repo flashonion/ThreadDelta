@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>ThreadDelta · 0.6</title>
+<title>ThreadDelta · 0.7</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#182f32;background:#f5f6f3;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif}
 main{max-width:1080px;margin:auto;padding:0 28px 40px}header,.bar,.meta,.actions,.brand,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar,.meta{justify-content:space-between}header{padding:22px 0;border-bottom:1px solid #d9dfda}.brand{font-size:21px;letter-spacing:-.8px;font-weight:750}.brand svg{width:36px}small,.sub,.meta,footer{font-size:13px;color:#516461}.tag,b.step,.num,code,.ver{font-family:ui-monospace,Consolas,monospace}.tag,.ver{font-size:12px;font-weight:600;letter-spacing:.5px}.tag{color:#126953}.ver{color:#647a73}
@@ -253,7 +253,7 @@ select,input[type=search]{max-width:100%;min-width:0}
 }
 
 </style><body><main>
-<header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.6 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
+<header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.7 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
 <nav class="modes"><button id="fileTab" aria-pressed="true" data-zh="会话文件" data-en="Session files"></button><button id="projectTab" aria-pressed="false" data-zh="项目归属" data-en="Project membership"></button></nav>
 <section id="filesView">
 <section class="intro"><div><div class="tag">CODEX &nbsp; / &nbsp; CLAUDE CODE</div><h1 data-t="title"></h1><p data-t="intro"></p><div class="flex" id="onboard"><button id="demo" class="link" data-t="demo"></button><span class="tag" data-t="offline"></span></div></div>
@@ -336,7 +336,7 @@ select,input[type=search]{max-width:100%;min-width:0}
           <button id="pSaveIDs" data-zh="保存为恢复清单" data-en="Save reviewed IDs"></button>
           <button id="pUseIDs" data-zh="使用这份清单复核" data-en="Recheck these IDs"></button>
         </div>
-        <p role="alert" id="pBadIDs" hidden data-zh="请检查绝对路径及每行的 ID，去掉重复项、说明文字和标点。" data-en="Check the absolute paths and IDs. Remove duplicates, descriptions and punctuation."></p>
+        <p role="alert" id="pBadIDs" hidden data-zh="请检查绝对路径及每行的 ID，去掉重复项、说明文字和标点。恢复清单每批最多 10,000 条。" data-en="Check the absolute paths and IDs. Remove duplicates, descriptions and punctuation. Save up to 10,000 IDs per recovery batch."></p>
       </details>
     </section>
     <section class="card"><div class="flex"><b class="step">B</b><h2 data-zh="当前快照" data-en="Current snapshot"></h2></div>
@@ -367,9 +367,10 @@ select,input[type=search]{max-width:100%;min-width:0}
     <div class="nums" id="pNumbers"></div>
     <p id="pNote" class="note"></p>
     <div id="pReview" class="bar">
-      <label class="flex"><input type="checkbox" id="pPriors"><span data-zh="勾选全部有旧归属记录的会话" data-en="Select all with previous membership"></span></label>
+      <label class="flex"><input type="checkbox" id="pPriors"><span data-zh="勾选全部旧归属（含筛选隐藏项）" data-en="Select all previous members, including hidden rows"></span></label>
       <button id="pSave" class="primary"></button>
     </div>
+    <p id="pBlockedSave" role="alert" class="note" hidden data-zh="清单需要有效且不重复的原项目目录，每批最多 10,000 条。会话 ID 可用英文字母、数字、下划线和短横线，须以字母或数字开头且不超过 128 个字符。" data-en="Check for distinct, valid project folders and select up to 10,000 chats per batch. IDs must start with a letter or digit and use at most 128 letters, digits, underscores or hyphens."></p>
     <div class="flex pfilters">
       <select id="pFilter" aria-label="Membership status"></select>
       <input id="pSearch" type="search" aria-label="ID or title">
@@ -451,11 +452,17 @@ const TD = (() => {
           .toLowerCase()
           .split("/")
           .slice(0, -1);
-        const area = !id.startsWith("codex:")
-          ? "unknown"
-          : parts.includes("archived_sessions")
+        const scope =
+          id.startsWith("codex:") &&
+          parts
+            .reverse()
+            .find(
+              (name) => name === "archived_sessions" || name === "sessions",
+            );
+        const area =
+          scope === "archived_sessions"
             ? "archive"
-            : parts.includes("sessions")
+            : scope === "sessions"
               ? "active"
               : "unknown";
         entries.push({
@@ -614,16 +621,21 @@ const TD = (() => {
     if (x.size > y.size) return "smaller";
     // A manifest holds one full fingerprint. It cannot prove prefix equality for a longer B.
     if (x.size < y.size && !y.file) return "longer";
+    let reading = aa;
     try {
       const sum = x.sum || (await fingerprint(x.file, x.size, tick));
+      reading = bb;
       const same = sum === (y.sum || (await fingerprint(y.file, x.size, tick)));
       return same ? (x.size === y.size ? "match" : "extended") : "changed";
     } catch (error) {
       if (error.name === "AbortError") throw error;
+      // Mark only the failing side of this report. Retrying a transient
+      // error must still read the file in the original selection.
+      reading[0] = { ...reading[0], failed: true };
       return "unreadable";
     }
   }
-  async function compare(a, b, tick = () => {}) {
+  async function compare(a, b, tick = () => {}, pause) {
     if (!a.entries.length) throw Error("no source");
     const A = group(a),
       B = group(b),
@@ -647,6 +659,7 @@ const TD = (() => {
           : content;
       rows.push({ id, status, content, moved, a: aa, b: bb });
       tick(0);
+      if (pause && rows.length % 512 === 0) await pause();
     }
     return rows;
   }
@@ -658,11 +671,20 @@ const TD = (() => {
   // Keep shareable data allowlisted. Never spread original records into an export.
   function summary(a, b, rows, demo = false) {
     return {
-      version: "0.6",
+      version: "0.7",
       demo,
       fromManifest: !!a.manifest,
       toManifest: !!b.manifest,
-      inventory: [a, b].map(inventory),
+      inventory: [a, b].map((s, i) => {
+        const result = inventory(s);
+        if (!s.manifest) {
+          const key = i ? "b" : "a";
+          result.failed = rows.filter((row) =>
+            row[key].some((x) => x.failed),
+          ).length;
+        }
+        return result;
+      }),
       excluded: [a, b].map((s) => ({
         possible: s.excluded.possible,
         other: s.excluded.other,
@@ -793,6 +815,10 @@ const copy = {
   unsupported: [
     "这个目录没有识别到会话。请检查目录范围或追加记录目录。",
     "No supported files in this folder. Check the scope or add a session folder.",
+  ],
+  noChoice: [
+    "未选入文件。空目录无法读取，原来的选择保持不变。",
+    "No files selected. Empty folders cannot be read. Previous selections are unchanged.",
   ],
   saved: [
     "清单已生成。它不能恢复聊天，请保留原件。",
@@ -1064,10 +1090,19 @@ $("cancel").onclick = () => {
   aborted = true;
 };
 function pick(id, cb) {
+  // Chromium can signal cancellation when the chosen directory is empty.
+  // Warn before the user mistakes an earlier report for the new selection.
+  const noChoice = () => {
+    if (busy) return;
+    notice = "noChoice";
+    $("notice").textContent = label(notice);
+  };
+  $(id).oncancel = noChoice;
   $(id).onchange = async (e) => {
     const f = Array.from(e.target.files);
     e.target.value = "";
-    if (!f.length || busy) return;
+    if (busy) return;
+    if (!f.length) return noChoice();
     if (demo) reset();
     clearReport();
     await cb(f);
@@ -1140,11 +1175,15 @@ async function run(saveSide = null) {
   progress.removeAttribute("value");
   const total = saveSide ? TD.inventory(side(saveSide)).bytes : 0;
   let done = 0,
-    compared = 0;
+    compared = 0,
+    lastPaint = -Infinity;
   const tick = (n) => {
     checkStop();
     done += n;
     if (!n) compared++;
+    const now = performance.now();
+    if (now - lastPaint < 40) return;
+    lastPaint = now;
     if (total > 0) {
       progress.max = total;
       progress.value = done;
@@ -1173,7 +1212,11 @@ async function run(saveSide = null) {
         snapshot,
       );
     } else {
-      const result = await TD.compare(A, B, tick);
+      const result = await TD.compare(A, B, tick, async () => {
+        // Manifest-only comparisons have no File reads to yield to the UI.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        checkStop();
+      });
       checkStop();
       rows = result;
     }
@@ -1515,12 +1558,19 @@ const ProjectCheck = (() => {
     if (/^[a-z]:$/i.test(p) || /(?:^|\/)\.{1,2}(?:\/|$)/.test(p)) return "";
     return p;
   }
-  const sameRoots = (a, b) => {
-    const left = a.map(pathKey).sort(),
-      right = b.map(pathKey).sort();
+  // The same set may compete for a folder hint. Verification additionally
+  // requires the exact original order, including the primary workspace.
+  const sameRoots = (a, b, ordered = false) => {
+    const left = a.map(pathKey),
+      right = b.map(pathKey);
+    if (!ordered) {
+      left.sort();
+      right.sort();
+    }
     return (
       !!left.length &&
       left.length === right.length &&
+      new Set(left).size === left.length &&
       left.every((x, i) => x && x === right[i])
     );
   };
@@ -1531,6 +1581,19 @@ const ProjectCheck = (() => {
       return !!root && (root === key || key.startsWith(root + "/"));
     });
   };
+  // Index competing project folders once. Repeating every project's
+  // normalization for every thread can stall large offline profiles.
+  function underAny(folder, roots) {
+    let key = pathKey(folder);
+    while (key) {
+      if (roots.has(key)) return true;
+      const i = key.lastIndexOf("/");
+      if (i < 1) break;
+      key = key.slice(0, i);
+    }
+    return false;
+  }
+  const remote = (x) => Object.hasOwn(x, "hostId") && x.hostId !== "local";
   function project(x) {
     object(x);
     const rootPaths = array(x.rootPaths).map(str);
@@ -1540,7 +1603,7 @@ const ProjectCheck = (() => {
         "chatGptBacking",
         "retiredChatGptBacking",
         "chatGptBackingCreation",
-      ].some((k) => x[k] != null) ||
+      ].some((k) => x[k] != null || x["codex." + k] != null) ||
       rootPaths.some((p) =>
         /(?:^|[\\/])\.chatgpt-projects(?:[\\/]|$)/i.test(p),
       );
@@ -1576,6 +1639,8 @@ const ProjectCheck = (() => {
       )) {
         const x = project(v);
         need(x.id === k);
+        x.remote = remote(v);
+        x.inactive = !!(v.deleted || v.deletedAt || v.retired || v.inactive);
         local.set(k, x);
       }
       for (const [k, v] of Object.entries(
@@ -1586,9 +1651,13 @@ const ProjectCheck = (() => {
         if (id(object(v).projectKind) === "local")
           assigned.set(k, id(v.projectId));
         else foreign.add(k);
+        if (remote(v)) foreign.add(k);
       }
       if (d[keys.free] !== undefined)
-        for (const k of array(d[keys.free])) free.add(id(k));
+        for (const k of array(d[keys.free])) {
+          need(!free.has(id(k)));
+          free.add(k);
+        }
       if (d[keys.host] !== undefined)
         for (const [k, v] of Object.entries(object(d[keys.host])))
           if (id(v) !== "local") foreign.add(id(k));
@@ -1607,6 +1676,13 @@ const ProjectCheck = (() => {
       object(s);
       for (const row of array(s.projects)) {
         const x = project(row);
+        x.remote = remote(row);
+        x.inactive = !!(
+          row.deleted ||
+          row.deletedAt ||
+          row.retired ||
+          row.inactive
+        );
         unique(server, x.id, x);
       }
       for (const row of array(s.threads)) {
@@ -1624,25 +1700,29 @@ const ProjectCheck = (() => {
         });
       }
     }
-    const catalog = [];
+    const catalog = [],
+      mappedIds = new Set();
     for (const x of local.values()) {
       const sid = mapping.get(x.id) || null,
         sp = server.get(sid);
       const ambiguous =
         (mapping.has(x.id) && (!sid || reverse.get(sid) !== x.id)) ||
-        !!(sp && !sameRoots(x.rootPaths, sp.rootPaths));
+        !!(sp && !sameRoots(x.rootPaths, sp.rootPaths, true));
+      if (sid) mappedIds.add(sid);
       catalog.push({
         ...x,
         did: x.id,
         sid,
         ambiguous,
         linked: x.linked || !!sp?.linked,
+        inactive: x.inactive || !!sp?.inactive,
+        remote: x.remote || !!sp?.remote,
       });
     }
     // A server-only baseline can establish historical assignments, never
     // a two-store verification on its own.
     for (const x of server.values())
-      if (!catalog.some((p) => p.sid === x.id))
+      if (!mappedIds.has(x.id))
         catalog.push({
           ...x,
           did: null,
@@ -1661,6 +1741,7 @@ const ProjectCheck = (() => {
       hasServer: !!s,
       hasDesktop: !!d,
       hasCatalog: !!d && Object.hasOwn(d, keys.local),
+      hasMarkers: !!d && Object.hasOwn(d, keys.free),
       mixed: owners.size > 1,
     };
   }
@@ -1682,13 +1763,26 @@ const ProjectCheck = (() => {
       ...b.assigned.keys(),
     ]);
     const rows = [];
-    const competitors = a.catalog.filter((x) => x !== p);
+    const byDesktop = new Map(b.catalog.map((x) => [x.did, x]));
     const replacements = b.catalog.filter((x) =>
       sameRoots(x.rootPaths, p.rootPaths),
     );
     const riskyTarget =
       replacements.length > 1 ||
-      replacements.some((x) => x.ambiguous || x.linked);
+      replacements.some(
+        (x) =>
+          x.ambiguous ||
+          x.linked ||
+          x.remote ||
+          x.inactive ||
+          !sameRoots(x.rootPaths, p.rootPaths, true),
+      );
+    const competitors = new Set(
+      [
+        ...a.catalog.filter((x) => x !== p),
+        ...b.catalog.filter((x) => !replacements.includes(x)),
+      ].flatMap((x) => x.rootPaths.map(pathKey)),
+    );
     for (const k of ids) {
       const { explicit, old, other } = evidence(a, p, k);
       const now = b.threads.get(k),
@@ -1706,6 +1800,7 @@ const ProjectCheck = (() => {
         reason = b.hasServer ? "noRow" : "noServer";
       } else if (
         p.ambiguous ||
+        p.remote ||
         a.mixed ||
         b.mixed ||
         now.child ||
@@ -1725,7 +1820,7 @@ const ProjectCheck = (() => {
         status = "blocked";
         reason = "oldConflict";
       } else if (desk || db) {
-        const live = b.catalog.find((x) => x.did === desk);
+        const live = byDesktop.get(desk);
         const intact =
           explicit &&
           p.did &&
@@ -1734,25 +1829,21 @@ const ProjectCheck = (() => {
           p.sid === db &&
           live?.sid === db &&
           !live.ambiguous &&
+          !live.remote &&
+          !live.inactive &&
+          b.hasMarkers &&
           b.server.has(db) &&
-          sameRoots(p.rootPaths, live.rootPaths) &&
+          sameRoots(p.rootPaths, live.rootPaths, true) &&
           !marker;
         status = intact ? "intact" : "blocked";
-        reason = intact ? "both" : "assigned";
+        reason = intact ? "both" : b.hasMarkers ? "assigned" : "markers";
       } else if (!marker) {
         status = "unknown";
         reason = "noMarker";
       } else if (explicit) {
         status = "prior";
         reason = "previous";
-      } else if (
-        riskyTarget ||
-        competitors.some((x) => under(now.cwd, x.rootPaths)) ||
-        b.catalog.some(
-          (x) =>
-            under(now.cwd, x.rootPaths) && !sameRoots(x.rootPaths, p.rootPaths),
-        )
-      ) {
+      } else if (riskyTarget || underAny(now.cwd, competitors)) {
         status = "blocked";
         reason = "overlap";
       } else {
@@ -1803,6 +1894,15 @@ const ProjectCheck = (() => {
   }
   // Users with an independent recovery inventory can recheck known IDs without
   // reconstructing a project from directory hints or reusing its old cloud link.
+  const threadID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/;
+  function canRestore(paths, ids) {
+    return (
+      ids.length > 0 &&
+      ids.length <= 10000 &&
+      ids.every((k) => threadID.test(k)) &&
+      sameRoots(paths, paths, true)
+    );
+  }
   function inventory(ids, roots) {
     const lines = (raw) =>
       str(raw)
@@ -1816,7 +1916,7 @@ const ProjectCheck = (() => {
         rootPaths.every(pathKey) &&
         new Set(rootPaths.map(pathKey)).size === rootPaths.length,
     );
-    need(listed.every((x) => /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(x)));
+    need(listed.every((x) => threadID.test(x)));
     return readPlan({
       format: PLAN,
       demo: false,
@@ -1828,6 +1928,7 @@ const ProjectCheck = (() => {
     const checked = readPlan(input);
     need(b.catalog.includes(target));
     const t = target;
+    const rootsMatch = sameRoots(checked.original.rootPaths, t.rootPaths, true);
     return checked.entries.map((item) => {
       const k = item.id,
         now = b.threads.get(k),
@@ -1841,9 +1942,15 @@ const ProjectCheck = (() => {
         reason = b.hasServer ? "noRow" : "noServer";
       } else if (!t.did || !t.sid || t.ambiguous || !b.server.has(t.sid)) {
         reason = "mapping";
+      } else if (t.remote) {
+        reason = "remote";
+      } else if (t.inactive) {
+        reason = "inactive";
+      } else if (!b.hasMarkers) {
+        reason = "markers";
       } else if (t.linked) {
         reason = "linked";
-      } else if (!sameRoots(checked.original.rootPaths, t.rootPaths)) {
+      } else if (!rootsMatch) {
         reason = "roots";
       } else if (b.mixed || now.child || b.foreign.has(k)) {
         reason = b.mixed ? "owners" : now.child ? "child" : "remote";
@@ -1883,6 +1990,7 @@ const ProjectCheck = (() => {
     PLAN,
     read,
     inventory,
+    canRestore,
     review,
     plan,
     readPlan,
@@ -1964,13 +2072,21 @@ if (typeof module !== "undefined") module.exports = ProjectCheck;
       "仅工作目录相符。请先在应用中确认会话内容，再决定是否勾选。",
       "Only the working folder matches. Check the chat in the app before selecting.",
     ],
+    inactive: [
+      "目标项目已停用或有删除标记，请核对当前项目。",
+      "The target is inactive or marked for deletion. Check the current project.",
+    ],
+    markers: [
+      "当前快照缺少无项目清单。请用完整的桌面端记录重新生成快照。",
+      "The unassigned list is missing. Capture a complete Desktop snapshot.",
+    ],
     linked: [
       "目标有云端关联标记，请检查是否沿用了已失效的关联。",
       "The target carries a cloud link. Check whether it reuses a retired association.",
     ],
     roots: [
-      "目标目录与清单不一致，或缺少可核验的绝对路径。",
-      "Target roots differ from the checklist or cannot be compared.",
+      "目标目录或顺序有变化，或缺少可核验的绝对路径。",
+      "Check the original folders, their order and the absolute paths.",
     ],
     stillFree: [
       "服务端未分配，桌面端仍标为无项目。",
@@ -2058,7 +2174,9 @@ if (typeof module !== "undefined") module.exports = ProjectCheck;
       s.hasServer
         ? s.threads.size + t(" 条会话", " thread rows")
         : t("无会话库", "No thread database"),
-      s.free.size + t(" 条无项目标记", " unassigned markers"),
+      s.hasMarkers
+        ? s.free.size + t(" 条无项目标记", " unassigned markers")
+        : t("无项目清单缺失", "Unassigned list absent"),
     ].join(" · ");
   const describe = (p) => (p.name || p.id) + " · " + p.id;
   function chooseProject(el, data, index, show) {
@@ -2122,6 +2240,16 @@ if (typeof module !== "undefined") module.exports = ProjectCheck;
     let imported;
     try {
       imported = pc.inventory($("pIDs").value, $("pRoots").value);
+      if (
+        save &&
+        !pc.canRestore(
+          imported.original.rootPaths,
+          imported.entries.map((x) => x.id),
+        )
+      ) {
+        $("pBadIDs").hidden = false;
+        return;
+      }
     } catch {
       $("pBadIDs").hidden = false;
       return;
@@ -2379,7 +2507,11 @@ if (typeof module !== "undefined") module.exports = ProjectCheck;
     $("pPriors").indeterminate = n > 0 && n < prior.length;
     $("pSave").textContent =
       t("保存私有清单", "Save private checklist") + " (" + selected.size + ")";
-    $("pSave").disabled = !selected.size;
+    const allowed =
+      !!selected.size &&
+      pc.canRestore(a.catalog[original].rootPaths, [...selected]);
+    $("pSave").disabled = !allowed;
+    $("pBlockedSave").hidden = !selected.size || allowed;
   }
   function showRows() {
     const q = $("pSearch").value.toLowerCase().trim();

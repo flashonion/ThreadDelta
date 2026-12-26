@@ -27,6 +27,13 @@ def _ordinary(path, directory=False):
     return stat.S_ISREG(info.st_mode) and info.st_nlink == 1
 
 
+def eligible_folder(path):
+    """Check ancestors in order, before inspecting anything below a link."""
+    if not path.is_absolute() or path == path.parent or ".." in path.parts or not _local_drive(path):
+        return False
+    return all(_ordinary(p, directory=True) for p in reversed(path.parents)) and _ordinary(path, directory=True)
+
+
 def detect_home() -> Path | None:
     """Return an eligible folder for the picker. A failed override never falls back."""
     try:
@@ -35,13 +42,7 @@ def detect_home() -> Path | None:
         other = os.environ.get("CODEX_SQLITE_HOME")
         if other is not None and Path(other) != path:
             return None
-        if not path.is_absolute() or path == path.parent or ".." in path.parts or not _local_drive(path):
-            return None
-        # Check parents in order so a linked ancestor never leads us to its children.
-        for parent in reversed(path.parents):
-            if not _ordinary(parent, directory=True):
-                return None
-        if not _ordinary(path, directory=True):
+        if not eligible_folder(path):
             return None
         for name in (DESKTOP, SERVER):
             if not _ordinary(path / name):

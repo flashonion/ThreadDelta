@@ -72,11 +72,13 @@ def _baseline(path):
         require(not links or (len(links) == 1 and reverse[sid] == [key]),
                 "Ambiguous historical project mapping. Try an earlier backup.")
         if sid in native:
+            if native[sid].get("hostId", "local") != "local":
+                continue
             require(store.roots(native[sid]["rootPaths"]) == store.roots(item["rootPaths"]),
                     "Earlier Desktop and server folders disagree.")
         catalog.append((key, sid, item))
     for sid, item in native.items():
-        if sid not in reverse:
+        if sid not in reverse and item.get("hostId", "local") == "local":
             catalog.append((None, sid, item))
     require(catalog, "No original projects in this snapshot. Choose a backup from before the loss.")
     # Keep a single index even for large profiles with many projects.
@@ -106,7 +108,7 @@ def _current(db, home, data, ids, titles):
     store.thread_rows(db, [])
     columns = store.table(db, "main", "threads", ())
     fields = ["id", "cwd", "source", "archived", "project_id"]
-    fields += [k for k in ("thread_source", "attached_thread_parent_id") if k in columns]
+    fields += [k for k in ("thread_source", "attached_thread_parent_id", "rollout_path") if k in columns]
     if titles and "title" in columns:
         fields.append("title")
     current = {}
@@ -129,6 +131,11 @@ def _current(db, home, data, ids, titles):
                 or row.get("attached_thread_parent_id") or row["archived"] not in (0, 1)
                 or any(ps.child_or_internal(row.get(k)) for k in ("source", "thread_source"))):
             blocked.add(tid)
+        if tid not in blocked and "rollout_path" in row:
+            try:
+                store.rollout_identity(home, tid, row["rollout_path"])
+            except RecoveryError:
+                blocked.add(tid)
     return current, blocked
 
 

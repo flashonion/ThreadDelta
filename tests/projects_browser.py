@@ -142,6 +142,16 @@ def exercise(work, playwright):
     counts = export("pCounts", "summary.json")
     assert counts == {"format": "ThreadDelta/project-counts-1", "demo": False,
                       "total": 39, "counts": {"verified": 39}}
+    # Without an explicit projectless list, agreeing IDs alone cannot prove recovery.
+    incomplete = json.loads(after.read_text(encoding="utf-8"))
+    del incomplete["desktop"][FREE]
+    partial = work / "partial.json"
+    partial.write_text(json.dumps(incomplete), encoding="utf-8")
+    page.set_input_files("#pInputB", partial)
+    el("pInfoB").filter(has_text="无项目清单缺失").wait_for()
+    el("pTarget").select_option("0")
+    el("pHeading").filter(has_text="0 / 39").wait_for()
+    assert "缺少无项目清单" in el("pRows").inner_text()
     el("pReset").click()
     page.locator("#pManual summary").click()
     el("pRoots").fill(PATH)

@@ -47,6 +47,9 @@ def _exercise(assistant, missing):
 
         try:
             before = ps.snapshot(home)
+            readiness = recovery.check_profile(home)
+            require(readiness["candidates"] == 41 and readiness["targets"] == int(not missing)
+                    and readiness["rebuild"], "Wrong compatibility result.")
             if not missing:
                 manual = Picker(root, app.tr, recovery.scan(home), True)
                 manual.paste.insert("1.0", chosen[0])

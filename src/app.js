@@ -81,6 +81,10 @@ const copy = {
     "这个目录没有识别到会话。请检查目录范围或追加记录目录。",
     "No supported files in this folder. Check the scope or add a session folder.",
   ],
+  noChoice: [
+    "未选入文件。空目录无法读取，原来的选择保持不变。",
+    "No files selected. Empty folders cannot be read. Previous selections are unchanged.",
+  ],
   saved: [
     "清单已生成。它不能恢复聊天，请保留原件。",
     "Manifest generated. It cannot restore chats. Keep your originals.",
@@ -351,10 +355,19 @@ $("cancel").onclick = () => {
   aborted = true;
 };
 function pick(id, cb) {
+  // Chromium can signal cancellation when the chosen directory is empty.
+  // Warn before the user mistakes an earlier report for the new selection.
+  const noChoice = () => {
+    if (busy) return;
+    notice = "noChoice";
+    $("notice").textContent = label(notice);
+  };
+  $(id).oncancel = noChoice;
   $(id).onchange = async (e) => {
     const f = Array.from(e.target.files);
     e.target.value = "";
-    if (!f.length || busy) return;
+    if (busy) return;
+    if (!f.length) return noChoice();
     if (demo) reset();
     clearReport();
     await cb(f);
@@ -427,11 +440,15 @@ async function run(saveSide = null) {
   progress.removeAttribute("value");
   const total = saveSide ? TD.inventory(side(saveSide)).bytes : 0;
   let done = 0,
-    compared = 0;
+    compared = 0,
+    lastPaint = -Infinity;
   const tick = (n) => {
     checkStop();
     done += n;
     if (!n) compared++;
+    const now = performance.now();
+    if (now - lastPaint < 40) return;
+    lastPaint = now;
     if (total > 0) {
       progress.max = total;
       progress.value = done;
@@ -460,7 +477,11 @@ async function run(saveSide = null) {
         snapshot,
       );
     } else {
-      const result = await TD.compare(A, B, tick);
+      const result = await TD.compare(A, B, tick, async () => {
+        // Manifest-only comparisons have no File reads to yield to the UI.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        checkStop();
+      });
       checkStop();
       rows = result;
     }

@@ -189,11 +189,11 @@ def register(db, home, data, receipt):
     db.set_authorizer(_allow_registration)
     try:
         if not server_done:
-            db.execute("INSERT INTO main.projects (id,name,metadata,position,created_at_ms,updated_at_ms) "
+            db.execute("INSERT OR ABORT INTO main.projects (id,name,metadata,position,created_at_ms,updated_at_ms) "
                        "VALUES (?,?,'{}',?,?,?)", (sid, dest["name"], spec["position"], stamp, stamp))
-            db.executemany("INSERT INTO main.project_roots(project_id,position,path) VALUES(?,?,?)",
+            db.executemany("INSERT OR ABORT INTO main.project_roots(project_id,position,path) VALUES(?,?,?)",
                            [(sid, i, p) for i, p in enumerate(dest["roots"])])
-            db.execute("INSERT INTO main.project_idempotency_keys(key,project_id,created_at_ms) VALUES(?,?,?)",
+            db.execute("INSERT OR ABORT INTO main.project_idempotency_keys(key,project_id,created_at_ms) VALUES(?,?,?)",
                        (key, sid, stamp))
         if not desktop_done:
             mappings = dict(data[ps.MAPPING])

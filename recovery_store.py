@@ -168,6 +168,29 @@ def roots(paths):
     return result
 
 
+def rollout_identity(home, tid, raw):
+    """Check local file metadata only. Never open or resolve a transcript path."""
+    import recovery_home
+    message = ("A transcript is missing, empty, linked or outside the selected profile, "
+               "or its name does not match the thread ID. Check the original files.")
+    try:
+        path = Path(norm(raw))
+        require(any(path.is_relative_to(home / name) for name in ("sessions", "archived_sessions"))
+                and recovery_home._local_drive(path), message)
+        filename = os.path.normcase(tid + ".jsonl")
+        require(path.name == filename or path.name.endswith("-" + filename), message)
+        # Check each component in order, before accessing any children of a link.
+        for parent in reversed(path.parents):
+            if parent.is_relative_to(home):
+                require(recovery_home._ordinary(parent, directory=True), message)
+        require(recovery_home._ordinary(path), message)
+        info = path.lstat()
+        require(info.st_size > 0, message)
+        return str(path), info.st_dev, info.st_ino
+    except (OSError, ValueError, RecoveryError) as exc:
+        raise RecoveryError(message) from exc
+
+
 def local_mapping(raw, home):
     found = []
     for k, pairs in ps.record(raw).items():
@@ -209,8 +232,8 @@ def target_info(db, data, home, plan, key):
         "SELECT path FROM project_roots WHERE project_id=? ORDER BY position", (sid,))]
     metadata = ps.record(ps.decode(rows[0]["metadata"]))
     server = ps.project(sid, rows[0]["name"], paths, metadata)
-    require(not local["linked"] and not server["linked"] and
-            not any(item.get(k) or metadata.get(k) for k in ("deleted", "deletedAt", "retired")),
+    require(all(not item["linked"] and not item.get("inactive") and item.get("hostId", "local") == "local"
+                for item in (local, server)),
             "Only active local projects without a cloud link are eligible.")
     require(roots(local["rootPaths"]) == roots(paths) == roots(plan["original"]["rootPaths"]),
             "The target must have the same folders in the same order as the reviewed project.")
@@ -221,7 +244,8 @@ def target_info(db, data, home, plan, key):
 def thread_rows(db, ids):
     fields = ["id", "project_id", "cwd", "source", "archived"]
     cols = table(db, "main", "threads", fields)
-    optional = ("attached_thread_parent_id", "creator_account_id", "creator_user_id", "thread_source")
+    optional = ("attached_thread_parent_id", "creator_account_id", "creator_user_id", "thread_source",
+                "rollout_path")
     fields += [k for k in optional if k in cols]
     owners = [k for k in ("creator_account_id", "creator_user_id") if k in cols]
     if owners:
@@ -236,6 +260,7 @@ def thread_rows(db, ids):
                               f" FROM main.threads WHERE id IN ({marks})", batch):
             r = dict(row)
             require(r["id"] not in rows)
+            require(r["archived"] in (0, 1), "A selected chat has an unsupported archive state.")
             require(not r.get("attached_thread_parent_id") and
                     not any(ps.child_or_internal(r.get(k)) for k in ("source", "thread_source")),
                     "A selected ID belongs to a child or internal thread.")
@@ -258,23 +283,27 @@ def _authorize(action, table, column, schema, trigger):
 
 
 def update_server(db, tid, expected, target):
-    cur = db.execute("UPDATE main.threads SET project_id=? WHERE id=? AND project_id IS ?",
+    # Explicit ABORT overrides schema-level ON CONFLICT REPLACE, whose implicit
+    # deletions SQLite does not include in rowcount or the authorizer callback.
+    before = db.total_changes
+    cur = db.execute("UPDATE OR ABORT main.threads SET project_id=? WHERE id=? AND project_id IS ?",
                      (target, tid, expected))
-    require(cur.rowcount == 1, "The selected chat changed during recovery.")
+    require(cur.rowcount == db.total_changes - before == 1, "The selected chat changed during recovery.")
 
 
 def update_desktop(db, key, value, exists):
     require(key in (ASSIGN, FREE, ps.HOSTS) or
             (key in (ps.PROJECTS, ps.MAPPING, "project-order") and value is not None))
+    before = db.total_changes
     if value is None:
         cur = db.execute("DELETE FROM desk.settings WHERE scope='global' AND key=?", (key,))
     elif exists:
-        cur = db.execute("UPDATE desk.settings SET value=? WHERE scope='global' AND key=?",
+        cur = db.execute("UPDATE OR ABORT desk.settings SET value=? WHERE scope='global' AND key=?",
                          (encode(value), key))
     else:
-        cur = db.execute("INSERT INTO desk.settings(scope,key,value) VALUES('global',?,?)",
+        cur = db.execute("INSERT OR ABORT INTO desk.settings(scope,key,value) VALUES('global',?,?)",
                          (key, encode(value)))
-    require(cur.rowcount == 1, "Unexpected settings row count.")
+    require(cur.rowcount == db.total_changes - before == 1, "Unexpected settings row count.")
 
 
 def fsync_dir(path):

@@ -30,8 +30,10 @@ jobs:
       - name: Check Python and bundled license notices
         run: ./windows/build.ps1 -CheckInputsOnly
       - name: Test Windows recovery and native GUI
+        env:
+          PYTHONUTF8: '1'
         run: |
-          python -B -m unittest discover -s tests -p "test_recovery*.py" -v
+          python -B -m unittest discover -s tests -p "test_*.py" -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B recovery_gui.py --self-test
       - name: Restart Windows Codex 0.180.0 with an isolated test profile

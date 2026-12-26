@@ -67,13 +67,21 @@
       "仅工作目录相符。请先在应用中确认会话内容，再决定是否勾选。",
       "Only the working folder matches. Check the chat in the app before selecting.",
     ],
+    inactive: [
+      "目标项目已停用或有删除标记，请核对当前项目。",
+      "The target is inactive or marked for deletion. Check the current project.",
+    ],
+    markers: [
+      "当前快照缺少无项目清单。请用完整的桌面端记录重新生成快照。",
+      "The unassigned list is missing. Capture a complete Desktop snapshot.",
+    ],
     linked: [
       "目标有云端关联标记，请检查是否沿用了已失效的关联。",
       "The target carries a cloud link. Check whether it reuses a retired association.",
     ],
     roots: [
-      "目标目录与清单不一致，或缺少可核验的绝对路径。",
-      "Target roots differ from the checklist or cannot be compared.",
+      "目标目录或顺序有变化，或缺少可核验的绝对路径。",
+      "Check the original folders, their order and the absolute paths.",
     ],
     stillFree: [
       "服务端未分配，桌面端仍标为无项目。",
@@ -161,7 +169,9 @@
       s.hasServer
         ? s.threads.size + t(" 条会话", " thread rows")
         : t("无会话库", "No thread database"),
-      s.free.size + t(" 条无项目标记", " unassigned markers"),
+      s.hasMarkers
+        ? s.free.size + t(" 条无项目标记", " unassigned markers")
+        : t("无项目清单缺失", "Unassigned list absent"),
     ].join(" · ");
   const describe = (p) => (p.name || p.id) + " · " + p.id;
   function chooseProject(el, data, index, show) {
@@ -225,6 +235,16 @@
     let imported;
     try {
       imported = pc.inventory($("pIDs").value, $("pRoots").value);
+      if (
+        save &&
+        !pc.canRestore(
+          imported.original.rootPaths,
+          imported.entries.map((x) => x.id),
+        )
+      ) {
+        $("pBadIDs").hidden = false;
+        return;
+      }
     } catch {
       $("pBadIDs").hidden = false;
       return;
@@ -482,7 +502,11 @@
     $("pPriors").indeterminate = n > 0 && n < prior.length;
     $("pSave").textContent =
       t("保存私有清单", "Save private checklist") + " (" + selected.size + ")";
-    $("pSave").disabled = !selected.size;
+    const allowed =
+      !!selected.size &&
+      pc.canRestore(a.catalog[original].rootPaths, [...selected]);
+    $("pSave").disabled = !allowed;
+    $("pBlockedSave").hidden = !selected.size || allowed;
   }
   function showRows() {
     const q = $("pSearch").value.toLowerCase().trim();

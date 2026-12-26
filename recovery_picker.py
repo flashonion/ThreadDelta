@@ -10,6 +10,125 @@ def single(text):
     return " ".join(str(text).split())
 
 
+def fit_screen(window, width, height):
+    """Allow for the taskbar and title bar on short laptop screens."""
+    scale = max(1, window.winfo_fpixels("1i") / 96)
+    x = max(320, window.winfo_screenwidth() - 40)
+    y = max(280, window.winfo_screenheight() - 100)
+    window.minsize(min(x, 620), min(y, 440))
+    window.geometry(f"{min(x, round(width * scale))}x{min(y, round(height * scale))}")
+
+
+def scroll_form(parent, padding, tk=tk, ttk=ttk):
+    """Leave all controls reachable even if the OS scales text beyond the screen."""
+    shell = ttk.Frame(parent)
+    shell.pack(fill="both", expand=True)
+    shell.columnconfigure(0, weight=1)
+    shell.rowconfigure(0, weight=1)
+    canvas = tk.Canvas(shell, width=1, height=1, borderwidth=0, highlightthickness=0, takefocus=False)
+    canvas.grid(row=0, column=0, sticky="nsew")
+    horiz = ttk.Scrollbar(shell, orient="horizontal", command=canvas.xview)
+    vert = ttk.Scrollbar(shell, orient="vertical", command=canvas.yview)
+    canvas.configure(xscrollcommand=horiz.set, yscrollcommand=vert.set)
+    body = ttk.Frame(canvas, padding=padding)
+    item = canvas.create_window(0, 0, anchor="nw", window=body)
+
+    def fit(event=None):
+        width, height = shell.winfo_width(), shell.winfo_height()
+        if min(width, height) <= 1:
+            return
+        x, y = body.winfo_reqwidth(), body.winfo_reqheight()
+        # A scrollbar can force the other one to become necessary.
+        v, h = vert.winfo_reqwidth(), horiz.winfo_reqheight()
+        show_x = x > width - (v if y > height else 0)
+        show_y = y > height - (h if show_x else 0)
+        if show_x:
+            horiz.grid(row=1, column=0, sticky="ew")
+        else:
+            horiz.grid_remove()
+        if show_y:
+            vert.grid(row=0, column=1, sticky="ns")
+        else:
+            vert.grid_remove()
+        x, y = max(x, width - v * show_y), max(y, height - h * show_x)
+        canvas.itemconfigure(item, width=x, height=y)
+        canvas.configure(scrollregion=(0, 0, x, y))
+
+    def reveal(event):
+        widget = event.widget
+        # Tcl can send events for a combobox pop-down without a Python widget.
+        if not isinstance(widget, tk.Misc) or not str(widget).startswith(str(body) + "."):
+            return
+        for start, size, limit, offset, extent, move in (
+            (widget.winfo_rootx() - body.winfo_rootx(), widget.winfo_width(),
+             canvas.winfo_width(), canvas.canvasx(0), body.winfo_width(), canvas.xview_moveto),
+            (widget.winfo_rooty() - body.winfo_rooty(), widget.winfo_height(),
+             canvas.winfo_height(), canvas.canvasy(0), body.winfo_height(), canvas.yview_moveto),
+        ):
+            if start < offset or size >= limit:
+                move(max(0, start) / extent)
+            elif start + size > offset + limit:
+                move((start + size - limit) / extent)
+
+    shell.bind("<Configure>", fit)
+    body.bind("<Configure>", fit)
+    # The toplevel outlives the form when switching pages or languages.
+    binding = parent.bind("<FocusIn>", reveal, add="+")
+    shell.bind("<Destroy>", lambda e: parent.unbind("<FocusIn>", binding))
+    return shell, body
+
+
+def error_text(tr, exc):
+    message = str(exc)
+    if message.startswith("Found a non-empty WAL or rollback journal."):
+        return tr("检测到尚未合并的数据库日志。请完全关闭 Codex 后重试，保留数据库及其日志文件。", message)
+    translations = {
+        "Expected Desktop settings database version 1. Use read-only checks on other versions.":
+            "仅支持桌面端设置数据库第 1 版。请使用只读检查。",
+        "Missing .codex-global-state.sqlite. Select your Desktop profile.":
+            "没有找到 .codex-global-state.sqlite，请选择桌面版 Codex 使用的数据目录。",
+        "Missing state_5.sqlite. Both databases must be together.":
+            "没有找到 state_5.sqlite。两份数据库需要位于同一目录。",
+        "Select a local Codex home without linked directories.": "请选择不含目录链接的本机 Codex 数据目录。",
+        "Database check failed. Use an independent backup.": "数据库检查失败。请先核对独立备份。",
+        "The selected database schema is unsupported.": "当前数据库结构不受支持，请使用只读检查。",
+        "Mixed account identities detected. Use a single-account profile.":
+            "检测到多个账号，请选择仅含一个账号的数据目录。",
+        "Desktop catalog, ID mapping or unassigned markers unavailable. Create a local target first.":
+            "缺少桌面端项目列表、ID 映射或未归属标记。请先核对数据目录并在 Codex 内创建本地项目。",
+        "Transcript files changed. Review the original files again.":
+            "聊天文件已变化，请重新核对原件。",
+        "A transcript is missing, empty, linked or outside the selected profile, or its name does not match the thread ID. Check the original files.":
+            "部分聊天文件缺失、为空、通过链接访问、位于其他目录或文件名与会话 ID 不符。请核对原件。",
+        "No recovery folder found in this profile.": "当前目录中还没有恢复记录。请核对 Codex 数据目录。",
+        "No recovery batch found in this profile.": "当前目录中没有可复核的批次。",
+        "File already exists. Choose a new filename.": "文件已存在，请换一个新文件名。",
+        "Unexpected or duplicate thread ID.": "会话 ID 格式有误或重复，请每行只粘贴一个 ID。",
+        "Select at least one historical member whose working directory matches the original project.":
+            "请至少勾选一条工作目录位于原项目内的旧归属。仅凭目录线索无法重建项目。",
+        "Database is in use or unavailable. Quit all Codex clients and try again.":
+            "数据库正在使用或无法访问。请完全退出 Codex、命令行和编辑器插件后重试。",
+        "Create an unlinked local project in Desktop for the original folders, then quit Codex.":
+            "找不到符合条件的本地项目。若原项目已消失，请尝试「重建消失的项目」。",
+        "Create a local project for the same folders in the same order, then quit Codex.":
+            "找不到目录及顺序匹配的项目。请核对旧记录，若项目已消失请选择「重建消失的项目」。",
+        "No original projects in this snapshot. Choose a backup from before the loss.":
+            "记录中没有原项目，请选择故障前的备份。",
+        "No missing project with documented local members in this backup.":
+            "这份备份中没有可重建的项目。请使用包含原会话归属的早期记录。",
+        "The earlier project is still registered in Desktop.": "原项目仍在桌面端登记，请试用「从旧记录找回」。",
+        "The original directory is already registered. Use Find from backup for the existing project.":
+            "原目录已有项目，请选择「从旧记录找回」。",
+        "An original project directory is missing or inaccessible.": "原项目目录不存在或无法访问，请核对文件夹。",
+        "Preview expired. Review this batch again.": "预览已失效，请刷新预览并重新核对。",
+        "Expected ordinary, separate SQLite or checklist files. Check the selected directory.":
+            "请核对数据目录是否包含两份独立的数据库文件，并确认选中的清单可读取。",
+        "Unsupported or inconsistent Codex records. No automatic repair is available.":
+            "记录不受支持或存在冲突，无法自动恢复。请先用只读工具核对。",
+    }
+    return tr(translations.get(message, message), message)
+
+
 class Picker:
     """A second project selection always starts from an empty set."""
     def __init__(self, parent, tr, choices, inventory=False):
@@ -18,11 +137,9 @@ class Picker:
         w = self.window = tk.Toplevel(parent)
         w.title("ThreadDelta · " + tr("核对会话", "Review chats"))
         w.transient(parent)
-        w.minsize(660, 460)
-        w.geometry("870x610")
+        fit_screen(w, 870, 610)
         w.bind("<Escape>", lambda e: w.destroy())
-        f = ttk.Frame(w, padding=(18, 15))
-        f.pack(fill="both", expand=True)
+        _, f = scroll_form(w, (18, 15))
         f.columnconfigure(0, weight=1)
         f.rowconfigure(5, weight=1)
         caption = tr("选择目标项目", "Choose a destination") if inventory else tr(
@@ -39,19 +156,36 @@ class Picker:
         self.projects = ttk.Combobox(f, state="readonly", values=[name(i, c) for i, c in enumerate(choices)])
         self.projects.grid(row=1, sticky="ew")
         self.projects.bind("<<ComboboxSelected>>", self.change)
-        self.roots = ttk.Label(f, wraplength=625)
-        self.roots.grid(row=2, sticky="ew", pady=5)
+        paths = ttk.Frame(f)
+        paths.grid(row=2, sticky="ew", pady=5)
+        self.roots = tk.Text(paths, height=2, width=20, wrap="char", font="TkDefaultFont",
+                             relief="flat", padx=5, pady=2, takefocus=False)
+        scroll = ttk.Scrollbar(paths, command=self.roots.yview)
+        self.roots.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        self.roots.pack(side="left", fill="x", expand=True)
         self.info = ttk.Label(f, foreground="#944415", wraplength=625)
         self.info.grid(row=3, sticky="ew", pady=(0, 7))
         if inventory:
-            self.paste = tk.Text(f, width=45, height=9, wrap="none", font="TkFixedFont", padx=8, pady=8)
-            self.paste.grid(row=5, sticky="nsew")
+            box = ttk.Frame(f)
+            box.grid(row=5, sticky="nsew")
+            self.paste = tk.Text(box, width=45, height=6, wrap="char", font="TkFixedFont", padx=8, pady=8)
+            scroll = ttk.Scrollbar(box, command=self.paste.yview)
+            scroll.pack(side="right", fill="y")
+            self.paste.configure(yscrollcommand=scroll.set)
+            self.paste.pack(side="left", fill="both", expand=True)
+            self.paste.bind("<Tab>", self.leave_paste)
             self.paste.bind("<<Modified>>", self.modified)
         else:
             self.build_list(f)
-        self.detail = tk.Text(f, height=3, width=20, wrap="word", font="TkDefaultFont", background="#edf4f1",
+        details = ttk.Frame(f)
+        details.grid(row=6, sticky="ew", pady=6)
+        self.detail = tk.Text(details, height=3, width=20, wrap="word", font="TkDefaultFont", background="#edf4f1",
                               foreground="#183632", relief="flat", state="disabled", padx=8, pady=5)
-        self.detail.grid(row=6, sticky="ew", pady=6)
+        scroll = ttk.Scrollbar(details, command=self.detail.yview)
+        scroll.pack(side="right", fill="y")
+        self.detail.configure(yscrollcommand=scroll.set, takefocus=False)
+        self.detail.pack(side="left", fill="x", expand=True)
         bar = ttk.Frame(f)
         bar.grid(row=7, sticky="ew")
         self.count = ttk.Label(bar, foreground="#086655")
@@ -66,6 +200,10 @@ class Picker:
             self.projects.set(tr("请选择对应项目", "Choose a project"))
         self.change()
 
+    def leave_paste(self, event):
+        self.paste.tk_focusNext().focus_set()
+        return "break"
+
     def build_list(self, f):
         tr = self.tr
         tools = ttk.Frame(f)
@@ -73,7 +211,10 @@ class Picker:
         ttk.Label(tools, text=tr("搜索", "Find")).pack(side="left")
         self.query = tk.StringVar(self.window)
         self.query.trace_add("write", self.filter)
-        ttk.Entry(tools, textvariable=self.query, width=14).pack(side="left", fill="x", expand=True, padx=6)
+        self.search = ttk.Entry(tools, textvariable=self.query, width=14)
+        self.search.pack(side="left", fill="x", expand=True, padx=6)
+        self.search.bind("<Down>", self.first_result)
+        self.window.bind("<Control-f>", self.focus_search)
         self.priors = ttk.Button(tools, text=tr("勾选全部旧归属", "Select all previous"), command=self.previous)
         self.priors.pack(side="left", padx=4)
         ttk.Button(tools, text=tr("清空勾选", "Clear"), command=self.clear).pack(side="left")
@@ -104,7 +245,11 @@ class Picker:
     def change(self, event=None):
         tr, c = self.tr, self.choice
         self.selected.clear()
-        self.roots.configure(text="   ·   ".join(single(p) for p in c["roots"]) if c else "")
+        self.roots.configure(state="normal")
+        self.roots.delete("1.0", "end")
+        if c:
+            self.roots.insert("1.0", "\n".join(single(p) for p in c["roots"]))
+        self.roots.configure(state="disabled")
         if self.inventory:
             self.paste.configure(state="normal")
             self.paste.delete("1.0", "end")
@@ -117,7 +262,6 @@ class Picker:
         self.entries = {e["id"]: e for e in c["entries"]} if c else {}
         n = sum(e["evidence"] == "prior" for e in self.entries.values())
         h = len(self.entries) - n
-        self.priors.configure(state="normal" if n else "disabled")
         if c:
             k, m, b = c["kept"], c["missing"], c["blocked"]
             stats = tr(f"旧归属 {n}   ·   目录线索 {h}   ·   已在目标中 {k}   ·   缺失 {m}   ·   排除 {b}",
@@ -129,7 +273,6 @@ class Picker:
             stats = ""
         self.info.configure(text=stats)
         self.query.set("")
-        self.describe()
 
     def describe(self, event=None):
         tr = self.tr
@@ -140,13 +283,35 @@ class Picker:
             item = self.entries.get(self.tree.focus())
             note = tr("点第一列或按空格勾选。目录相同只是一条线索，请逐条核实。可按 ID、标题或路径搜索。",
                       "Click the first column or press Space. Check each folder hint individually. Search by ID, title or path.")
-            if item:
+            if not self.choice:
+                note = tr("请先从上方列表选择项目。", "Choose a project above to see its chats.")
+            elif not self.entries:
+                note = tr("没有可恢复的会话。请核对上方的已归属、缺失和排除数量，或选择其他项目。",
+                          "No chats to restore. Check the assigned, missing and blocked counts above or choose another project.")
+            elif not self.visible:
+                note = tr("未找到匹配的会话。请清空搜索或换个关键词。", "No matches. Clear the search or try another term.")
+            elif item:
                 archive = tr("已归档", "Archived") if item["archived"] else ""
                 note = f"{item['id']}   {archive}\n{single(item['cwd'])}\n{single(item['title'])}"
         self.detail.configure(state="normal")
         self.detail.delete("1.0", "end")
         self.detail.insert("1.0", note)
+        self.detail.yview_moveto(0)
         self.detail.configure(state="disabled")
+
+    def focus_search(self, event):
+        self.search.focus_set()
+        self.search.selection_range(0, "end")
+        return "break"
+
+    def first_result(self, event):
+        if self.visible:
+            key = self.visible[0]
+            self.tree.focus_set()
+            self.tree.focus(key)
+            self.tree.selection_set(key)
+            self.tree.see(key)
+        return "break"
 
     def filter(self, *args):
         q = self.query.get().casefold().strip()
@@ -155,6 +320,11 @@ class Picker:
                         if not q or any(q in e[k].casefold() for k in ("id", "title", "cwd"))]
         for key in self.visible:
             self.tree.insert("", "end", iid=key, **self.row(key))
+        self.priors.configure(text=self.tr("勾选可见旧归属", "Select visible previous") if q else
+                               self.tr("勾选全部旧归属", "Select all previous"),
+                               state="normal" if any(self.entries[k]["evidence"] == "prior"
+                                                     for k in self.visible) else "disabled")
+        self.describe()
         self.stats()
 
     def row(self, key):
@@ -180,7 +350,7 @@ class Picker:
         return "break"
 
     def previous(self):
-        self.selected.update(k for k, e in self.entries.items() if e["evidence"] == "prior")
+        self.selected.update(k for k in self.visible if self.entries[k]["evidence"] == "prior")
         self.filter()
 
     def clear(self):
@@ -198,7 +368,9 @@ class Picker:
             shown = ""
         else:
             n = len(self.selected)
-            shown = self.tr(f"   ·   当前显示 {len(self.visible)}", f"    ·    {len(self.visible)} shown")
+            hidden = len(self.selected.difference(self.visible))
+            shown = (self.tr(f" · 其中隐藏 {hidden} 条", f" · {hidden} hidden") if hidden else
+                     self.tr(f" · 当前显示 {len(self.visible)}", f" · {len(self.visible)} shown"))
         self.count.configure(text=self.tr(f"已选 {n} 条", f"{n} selected") + shown)
         self.preview.configure(state="normal" if self.choice and n else "disabled")
 
@@ -211,7 +383,7 @@ class Picker:
                     review.make_plan(c, self.selected))
         except RecoveryError as exc:
             messagebox.showerror("ThreadDelta", self.tr("请核对选择和 ID。", "Check the IDs and selection.") +
-                                 "\n" + str(exc), parent=self.window)
+                                 "\n" + error_text(self.tr, exc), parent=self.window)
             return
         self.result = (plan, c["target"], c["server"])
         self.window.destroy()
@@ -219,5 +391,7 @@ class Picker:
     def show(self):
         self.window.wait_visibility()
         self.window.grab_set()
+        focus = self.projects if not self.choice else self.paste if self.inventory else self.search
+        focus.focus_set()
         self.window.wait_window()
         return self.result

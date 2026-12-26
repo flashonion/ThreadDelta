@@ -369,3 +369,110 @@ test("malformed snapshot sections cannot silently disable a check", () => {
   assert.throws(() => P.read({ ...replacement(), desktop: false }));
   assert.throws(() => P.read({ ...replacement(), server: 0 }));
 });
+
+test("recheck requires explicit marker coverage and rejects repeated markers", () => {
+  const current = replacement();
+  delete current.desktop[K.free];
+  assert(verify(current).every((r) => r.reason === "markers"));
+  assert(
+    review(replacement(), current).rows.every((r) => r.status === "blocked"),
+  );
+  current.desktop[K.free] = ["thread-1", "thread-1"];
+  assert.throws(() => P.read(current));
+});
+
+test("project and assignment host IDs cannot be masked by matching local IDs", () => {
+  const current = replacement();
+  current.desktop[K.assigned]["thread-1"].hostId = "other";
+  assert.deepEqual(P.totals(verify(current)).counts, {
+    blocked: 1,
+    verified: 38,
+  });
+  current.server.projects[0].hostId = "other";
+  assert(verify(current).every((r) => r.reason === "remote"));
+  delete current.server.projects[0].hostId;
+  current.desktop[K.local].new.hostId = "other";
+  assert(verify(current).every((r) => r.reason === "remote"));
+  assert(!review(current).rows.some(P.selectable));
+  const old = before();
+  old[K.assigned]["thread-2"].hostId = "other";
+  assert.equal(
+    review(old).rows.find((r) => r.id === "thread-2").reason,
+    "remote",
+  );
+});
+
+test("retired destinations and prefixed cloud markers cannot pass verification", () => {
+  for (const [key, value] of [
+    ["deleted", true],
+    ["deletedAt", 42],
+    ["retired", true],
+    ["inactive", true],
+    ["codex.chatGptBacking", {}],
+    ["codex.retiredChatGptBacking", {}],
+    ["codex.chatGptBackingCreation", {}],
+  ]) {
+    const current = replacement();
+    current.desktop[K.local].new[key] = value;
+    assert(
+      verify(current).every((r) => r.status === "blocked"),
+      key,
+    );
+  }
+});
+
+test("the same folder set in a different order never confirms the original project", () => {
+  const current = replacement();
+  const roots = [root, "D:/Shared"];
+  const checklist = P.inventory(conversationIds.join("\n"), roots.join("\n"));
+  current.desktop[K.local].new.rootPaths = [...roots];
+  current.server.projects[0].rootPaths = [...roots];
+  assert(verify(current, checklist).every((r) => r.status === "verified"));
+  current.server.projects[0].rootPaths.reverse();
+  assert(verify(current, checklist).every((r) => r.reason === "mapping"));
+  current.desktop[K.local].new.rootPaths.reverse();
+  assert(verify(current, checklist).every((r) => r.reason === "roots"));
+  assert(
+    !review(beforeMulti(roots), current).rows.some(
+      (r) => r.status === "intact",
+    ),
+  );
+  function beforeMulti(paths) {
+    const old = replacement();
+    old.desktop[K.local].new.rootPaths = old.server.projects[0].rootPaths =
+      paths;
+    return old;
+  }
+});
+
+test("large nested profiles keep only unambiguous folder hints", () => {
+  const old = before(0);
+  const data = detached();
+  data.desktop[K.free] = [];
+  data.server.threads = [];
+  for (let i = 0; i < 200; ++i) {
+    const id = "p-" + i;
+    data.desktop[K.local][id] = project(id, [root + "/dept/" + i]);
+  }
+  for (let i = 0; i < 10000; ++i) {
+    const id = "candidate-" + i;
+    data.server.threads.push({
+      ...member(id),
+      cwd: root + "/dept/" + (i % 400) + "/logs/tmp",
+    });
+    data.desktop[K.free].push(id);
+  }
+  assert.deepEqual(P.totals(review(old, data).rows).counts, {
+    blocked: 5000,
+    hint: 5000,
+  });
+});
+
+test("HTML recovery checklist constraints match the desktop importer", () => {
+  const ids = Array.from({ length: 10000 }, (_, i) => "thread-" + i);
+  assert(P.canRestore([root], ids));
+  assert(!P.canRestore([root], [...ids, "overflow"]));
+  assert(!P.canRestore([root], ["invalid:id"]));
+  assert(!P.canRestore([root, root], ["thread-1"]));
+  assert(!P.canRestore([], ["thread-1"]));
+});

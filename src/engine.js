@@ -67,11 +67,17 @@ const TD = (() => {
           .toLowerCase()
           .split("/")
           .slice(0, -1);
-        const area = !id.startsWith("codex:")
-          ? "unknown"
-          : parts.includes("archived_sessions")
+        const scope =
+          id.startsWith("codex:") &&
+          parts
+            .reverse()
+            .find(
+              (name) => name === "archived_sessions" || name === "sessions",
+            );
+        const area =
+          scope === "archived_sessions"
             ? "archive"
-            : parts.includes("sessions")
+            : scope === "sessions"
               ? "active"
               : "unknown";
         entries.push({
@@ -230,16 +236,21 @@ const TD = (() => {
     if (x.size > y.size) return "smaller";
     // A manifest holds one full fingerprint. It cannot prove prefix equality for a longer B.
     if (x.size < y.size && !y.file) return "longer";
+    let reading = aa;
     try {
       const sum = x.sum || (await fingerprint(x.file, x.size, tick));
+      reading = bb;
       const same = sum === (y.sum || (await fingerprint(y.file, x.size, tick)));
       return same ? (x.size === y.size ? "match" : "extended") : "changed";
     } catch (error) {
       if (error.name === "AbortError") throw error;
+      // Mark only the failing side of this report. Retrying a transient
+      // error must still read the file in the original selection.
+      reading[0] = { ...reading[0], failed: true };
       return "unreadable";
     }
   }
-  async function compare(a, b, tick = () => {}) {
+  async function compare(a, b, tick = () => {}, pause) {
     if (!a.entries.length) throw Error("no source");
     const A = group(a),
       B = group(b),
@@ -263,6 +274,7 @@ const TD = (() => {
           : content;
       rows.push({ id, status, content, moved, a: aa, b: bb });
       tick(0);
+      if (pause && rows.length % 512 === 0) await pause();
     }
     return rows;
   }
@@ -274,11 +286,20 @@ const TD = (() => {
   // Keep shareable data allowlisted. Never spread original records into an export.
   function summary(a, b, rows, demo = false) {
     return {
-      version: "0.6",
+      version: "0.7",
       demo,
       fromManifest: !!a.manifest,
       toManifest: !!b.manifest,
-      inventory: [a, b].map(inventory),
+      inventory: [a, b].map((s, i) => {
+        const result = inventory(s);
+        if (!s.manifest) {
+          const key = i ? "b" : "a";
+          result.failed = rows.filter((row) =>
+            row[key].some((x) => x.failed),
+          ).length;
+        }
+        return result;
+      }),
       excluded: [a, b].map((s) => ({
         possible: s.excluded.possible,
         other: s.excluded.other,

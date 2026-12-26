@@ -60,14 +60,20 @@ def decode(raw):
 
 def project(key, name, roots, metadata):
     paths = strings(roots)
-    linked = any(
+    linked = metadata.get("linked") is True or any(
         metadata.get(prefix + key) is not None
         for key in BACKINGS for prefix in ("", "codex.")
     ) or any(
         ".chatgpt-projects" in p.replace("\\", "/").lower().split("/") for p in paths
     )
-    return dict(id=string(key), name=string(name, allow_empty=True),
-                rootPaths=paths, linked=linked)
+    result = dict(id=string(key), name=string(name, allow_empty=True),
+                  rootPaths=paths, linked=linked)
+    # Preserve disqualifying evidence without exporting host names or cloud IDs.
+    if metadata.get("hostId", "local") != "local":
+        result["hostId"] = "other"
+    if any(metadata.get(k) for k in ("inactive", "deleted", "deletedAt", "retired")):
+        result["inactive"] = True
+    return result
 
 
 def desktop_data(state):
@@ -92,6 +98,8 @@ def desktop_data(state):
                 assignments[key] = dict(projectKind="local", projectId=string(item.get("projectId")))
             else:
                 assignments[key] = dict(projectKind="other", projectId=None)
+            if item.get("hostId", "local") != "local":
+                assignments[key]["hostId"] = "other"
     if PROJECTLESS in state:
         out[PROJECTLESS] = strings(state[PROJECTLESS])
     if HOSTS in state:

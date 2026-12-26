@@ -111,6 +111,28 @@ class SnapshotTests(unittest.TestCase):
             "local:1": {"prior": "server-1"}, "local:2": {"prior": "server-2"}
         })
 
+    def test_snapshot_round_trip_preserves_remote_and_retired_evidence(self):
+        state = legacy()
+        state[ps.PROJECTS]["prior"].update(hostId="private-host", deletedAt=41)
+        state[ps.ASSIGNMENTS]["a"]["hostId"] = "private-remote"
+        desktop_db(self.desktop, state)
+        clean = ps.snapshot(self.folder)["desktop"]
+        self.assertNotIn("private-", json.dumps(clean))
+        self.assertEqual(clean[ps.PROJECTS]["prior"]["hostId"], "other")
+        self.assertTrue(clean[ps.PROJECTS]["prior"]["inactive"])
+        self.assertEqual(clean[ps.ASSIGNMENTS]["a"]["hostId"], "other")
+        self.assertEqual(ps.desktop_data(clean), clean)
+
+    def test_server_metadata_only_preserves_redacted_flags(self):
+        server_db(self.server)
+        with closing(sqlite3.connect(self.server)) as db, db:
+            meta = dict(retired=True, linked=True, hostId="private-host")
+            db.execute("UPDATE projects SET metadata=? WHERE id='server-1'", (json.dumps(meta),))
+        item = ps.snapshot(self.folder)["server"]["projects"][0]
+        self.assertTrue(item["linked"] and item["inactive"])
+        self.assertEqual(item["hostId"], "other")
+        self.assertNotIn("private-", json.dumps(item))
+
     def test_sqlite_only_no_side_effects_and_no_leak(self):
         desktop_db(self.desktop, legacy())
         server_db(self.server)

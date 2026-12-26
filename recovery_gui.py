@@ -7,7 +7,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from recovery_picker import Picker
+from recovery_picker import Picker, error_text, fit_screen, scroll_form
 
 
 GREEN, INK, PAPER = "#086655", "#183632", "#f4f6f3"
@@ -34,8 +34,7 @@ class Assistant:
         self.choices, self.index = [], -1
         self.ack = tk.BooleanVar(root, value=False)
         self.result = self.error = None
-        root.minsize(700, 540)
-        root.geometry("900x686")
+        root.after_idle(fit_screen, root, 900, 686)
         root.protocol("WM_DELETE_WINDOW", self.close)
         style = ttk.Style(root)
         if "clam" in style.theme_names():
@@ -61,15 +60,14 @@ class Assistant:
             self.frame.destroy()
         tr = self.tr
         self.root.title("ThreadDelta · " + tr("项目归属恢复", "Project recovery"))
-        f = self.frame = ttk.Frame(self.root, padding=(22, 14))
-        f.pack(fill="both", expand=True)
+        self.frame, f = scroll_form(self.root, (20, 12), tk=tk, ttk=ttk)
         f.columnconfigure(1, weight=1)
         f.rowconfigure(6, weight=1)
         head = ttk.Frame(f)
         head.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 10))
         ttk.Label(head, text="ThreadDelta", font=("TkDefaultFont", 17, "bold"),
                   foreground=GREEN).pack(side="left")
-        ttk.Label(head, text="0.6 beta", foreground=MUTED).pack(side="left", padx=8)
+        ttk.Label(head, text="0.7 beta", foreground=MUTED).pack(side="left", padx=8)
         self.lang = ttk.Button(head, text=tr("English", "中文"), command=self.switch_language)
         self.lang.pack(side="right")
         self.demo = ttk.Button(head, text=tr("试恢复 39 条（模拟）", "Try a 39-chat rehearsal"),
@@ -147,11 +145,14 @@ class Assistant:
             self.with_titles = ttk.Checkbutton(actions, variable=self.titles,
                                                text=tr("在核对时读取标题", "Read titles for review"))
             self.with_titles.pack(side="left")
+            self.inspect = ttk.Button(actions, text=tr("检查本机兼容性", "Check compatibility"),
+                                      command=lambda: self.submit("check_profile", self.paths["home"]))
+            self.inspect.pack(side="right")
         self.progress = ttk.Progressbar(actions, mode="indeterminate", length=85)
         self.progress.pack(side="right", fill="x", expand=True, padx=(12, 0))
         panel = ttk.Frame(f)
         panel.grid(row=6, column=0, columnspan=3, sticky="nsew")
-        self.detail = tk.Text(panel, height=8, width=20, wrap="char", font="TkDefaultFont",
+        self.detail = tk.Text(panel, height=6, width=20, wrap="char", font="TkDefaultFont", takefocus=False,
                               background="white", foreground=INK, padx=14, pady=10,
                               borderwidth=0, highlightthickness=1, highlightbackground="#cadbd3")
         scroll = ttk.Scrollbar(panel, command=self.detail.yview)
@@ -169,6 +170,10 @@ class Assistant:
         if self.history and self.result and self.result.get("rebuild") and self.phase == "prepared":
             text = tr("我已退出 Codex，确认继续重建本地项目和恢复所选会话。",
                       "I quit Codex and approve completing this local rebuild and restore.")
+        elif self.history and self.checked and self.phase in ("prepared", "undoing"):
+            text = (tr("我已退出 Codex，同意继续撤销这批归属。", "I quit Codex and approve completing this undo.")
+                    if self.phase == "undoing" else tr("我已退出 Codex，同意继续恢复这批归属。",
+                                                       "I quit Codex and approve completing this restore."))
         elif self.history:
             text = tr("我已完全退出 Codex，并选中了要检查的批次。",
                       "I fully quit Codex and selected the correct batch.")
@@ -273,13 +278,15 @@ class Assistant:
         if self.history:
             if self.result:
                 self.describe_batch(line)
-            if self.phase not in ("prepared", "undoing"):
-                if self.phase == "restored" and not self.checked:
+            if not self.paths["folder"]:
+                line(tr("请确认 Codex 数据目录，再点「查找最近批次」或手动选择批次文件夹。",
+                        "Check the Codex home, then choose Find latest batch or browse to a batch folder."), "title")
+            elif not self.checked:
+                if self.phase == "restored":
                     line(tr("请重启 Codex 并打开重要会话。再次完全退出后，复核本批。",
                             "Restart Codex, open important chats, then fully quit it and recheck this batch."))
-                if not self.checked:
-                    line(tr("请先复核所选批次，再决定是否继续中断的操作或撤销。",
-                            "Recheck the selected batch before resuming or undoing it."))
+                line(tr("请先复核所选批次，再决定是否继续中断的操作或撤销。",
+                        "Recheck the selected batch before resuming or undoing it."))
             line(tr("批次目录含私人数据库备份，请妥善保管。", "Keep the batch folder private. It contains database backups."))
             if self.paths["folder"]:
                 line(str(self.paths["folder"]), "id")
@@ -295,18 +302,24 @@ class Assistant:
                 line(display(path))
             line(tr("实验性操作会修改两份数据库。完整备份包含敏感信息，保存在 .threaddelta-recovery 下。请勿分享，执行期间保持 Codex 关闭。",
                     "This experimental operation edits both databases. Full backups in .threaddelta-recovery contain sensitive data. Keep them private and leave Codex closed."), "warn")
+            if not p["pending"]:
+                line(tr("这些会话都已在目标项目中，无需再次恢复。",
+                        "All reviewed chats already belong to this project. No restore is needed."), "title")
             line(tr("会话 ID 及入选依据", "Chat IDs and evidence"), "title")
             for item in p["entries"]:
                 evidence = {"prior": tr("旧归属", "Previous assignment"), "hint": tr("目录线索", "Folder hint"),
                             "inventory": tr("自备名单", "Independent list")}.get(item["evidence"], "—")
                 state = tr("保留", "Keep") if item["state"] == "kept" else tr("恢复", "Restore")
                 line(f"{state:8} {display(item['id'])}    {evidence}", "id")
+        elif self.choices:
+            line(tr("找到多个匹配项目，请从「目标项目」列表选一个，再核对项目 ID 和路径。",
+                    "Several projects match. Select a destination above and check its ID and folders."), "title")
         else:
             line(tr("恢复前的准备", "Prepare a reviewed batch"), "title")
             line(tr("第一次使用？右上角可用临时数据演练项目重建、会话恢复和撤销。",
                     "First time? Try the rehearsal above. It uses a temporary profile and never reads your Codex files."))
-            line(tr("1. 完全退出 Codex，核对上方目录。若未识别，请选含两份数据库的 .codex 文件夹。",
-                    "1. Quit Codex completely. Check the detected folder or choose the .codex folder with both databases."))
+            line(tr("1. 完全退出 Codex，核对上方目录，点「检查本机兼容性」。若未识别，请选择 .codex 文件夹。",
+                    "1. Quit Codex, select your .codex folder if needed and click Check compatibility."))
             line(tr("2. 如果项目已消失且原文件夹还在，点「重建消失的项目」（实验性）。如果目标项目已存在，点「从旧记录找回」。",
                     "2. If the project is gone and the original folders still exist, choose Rebuild missing project (experimental). For an existing destination, choose Find from backup."))
             line(tr("3. 载入故障前的 .codex-global-state.json、JSON 备份或项目快照。已有项目也可直接粘贴 ID 或导入清单。",
@@ -332,6 +345,7 @@ class Assistant:
                 enable(getattr(self, op), can_review and self.ack.get() and self.can_change(op))
         else:
             enable(self.export)
+            enable(self.inspect, home)
             enable(self.find, home)
             enable(self.rebuild, home)
             enable(self.manual, home)
@@ -350,8 +364,7 @@ class Assistant:
         self.summary.configure(text=text)
 
     def switch_language(self):
-        if self.creating or (self.result and self.result.get("rebuild")):
-            self.ack.set(False)
+        self.ack.set(False)
         self.chinese = not self.chinese
         self.build()
 
@@ -359,6 +372,7 @@ class Assistant:
         if self.busy or self.history == history:
             return
         self.history, self.error = history, None
+        self.checked = False
         self.ack.set(False)
         self.build()
 
@@ -370,6 +384,8 @@ class Assistant:
     def pick(self, key):
         if self.busy:
             return
+        self.ack.set(False)
+        self.controls()
         params = dict(parent=self.root, title=self.labels[key])
         if key == "checklist":
             path = filedialog.askopenfilename(**params, filetypes=[("JSON", "*.json")])
@@ -378,7 +394,7 @@ class Assistant:
         if not path:
             return
         if key == "home" and self.paths["home"] and self.paths["home"] != Path(path):
-            self.paths["folder"] = None
+            self.paths["folder"] = self.paths["checklist"] = None
         if key in ("home", "checklist"):
             self.selection = None
             self.rebuild_review = False
@@ -396,9 +412,11 @@ class Assistant:
         home = self.paths["home"]
         if self.busy or self.history or not home or (inventory and rebuild):
             return
+        self.ack.set(False)
+        self.controls()
         baseline = None
         if not inventory:
-            path = filedialog.askopenfilename(parent=self.root, title=self.tr(
+            path = filedialog.askopenfilename(parent=self.root, initialdir=str(home), title=self.tr(
                 "故障前的项目记录或快照", "Earlier project records or snapshot"),
                 filetypes=[("JSON / BAK", ("*.json", "*.bak")), ("All files", "*")])
             if not path:
@@ -426,7 +444,7 @@ class Assistant:
             dialog = Picker(self.root, self.tr, choices, self.inventory)
             self.selection = dialog.show()
         except self.core.RecoveryError as exc:
-            self.error = str(exc)
+            self.error = error_text(self.tr, exc)
         except Exception as exc:
             self.error = self.tr("无法打开核对窗口。", "Could not open review.") + f" ({type(exc).__name__})"
         self.build()
@@ -512,6 +530,19 @@ class Assistant:
         if op == "scan":
             self.finish_scan(future)
             return
+        if op == "check_profile":
+            self.controls()
+            from recovery_check import describe
+            try:
+                report = describe(future.result(), self.tr)
+            except Exception as exc:
+                report = error_text(self.tr, exc) if isinstance(exc, self.core.RecoveryError) else type(exc).__name__
+                messagebox.showerror("ThreadDelta", self.tr(
+                    "无法完成兼容性检查。请确认已完全退出 Codex。", "Could not finish the check. Fully quit Codex first.")
+                    + "\n\n" + report, parent=self.root)
+            else:
+                messagebox.showinfo("ThreadDelta", report, parent=self.root)
+            return
         if op == "rehearsal":
             self.controls()
             try:
@@ -532,6 +563,8 @@ class Assistant:
             return
         self.result = self.error = None
         self.checked = False
+        if op == "latest_batch":
+            self.paths["folder"] = None
         self.choices, self.index = [], -1
         try:
             data = future.result()
@@ -559,7 +592,7 @@ class Assistant:
                     self.selection = None
                     self.rebuild_review = False
         except self.core.RecoveryError as exc:
-            self.error = str(exc)
+            self.error = error_text(self.tr, exc)
             if getattr(exc, "folder", None):
                 self.paths["folder"], self.history = Path(exc.folder), True
         except Exception as exc:
@@ -576,7 +609,7 @@ class Assistant:
                 note += tr("\n仅含一份来源，无法完整复核。", "\nOnly one store was available. Full verification requires both.")
             messagebox.showinfo("ThreadDelta", note + "\n\n" + str(data["file"]), parent=self.root)
         except self.core.RecoveryError as exc:
-            messagebox.showerror("ThreadDelta", str(exc), parent=self.root)
+            messagebox.showerror("ThreadDelta", error_text(self.tr, exc), parent=self.root)
         except Exception:
             messagebox.showerror("ThreadDelta", tr("导出失败，请检查副本和输出路径。",
                                                     "Check the offline copies and destination path."), parent=self.root)

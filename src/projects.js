@@ -58,12 +58,19 @@ const ProjectCheck = (() => {
     if (/^[a-z]:$/i.test(p) || /(?:^|\/)\.{1,2}(?:\/|$)/.test(p)) return "";
     return p;
   }
-  const sameRoots = (a, b) => {
-    const left = a.map(pathKey).sort(),
-      right = b.map(pathKey).sort();
+  // The same set may compete for a folder hint. Verification additionally
+  // requires the exact original order, including the primary workspace.
+  const sameRoots = (a, b, ordered = false) => {
+    const left = a.map(pathKey),
+      right = b.map(pathKey);
+    if (!ordered) {
+      left.sort();
+      right.sort();
+    }
     return (
       !!left.length &&
       left.length === right.length &&
+      new Set(left).size === left.length &&
       left.every((x, i) => x && x === right[i])
     );
   };
@@ -74,6 +81,19 @@ const ProjectCheck = (() => {
       return !!root && (root === key || key.startsWith(root + "/"));
     });
   };
+  // Index competing project folders once. Repeating every project's
+  // normalization for every thread can stall large offline profiles.
+  function underAny(folder, roots) {
+    let key = pathKey(folder);
+    while (key) {
+      if (roots.has(key)) return true;
+      const i = key.lastIndexOf("/");
+      if (i < 1) break;
+      key = key.slice(0, i);
+    }
+    return false;
+  }
+  const remote = (x) => Object.hasOwn(x, "hostId") && x.hostId !== "local";
   function project(x) {
     object(x);
     const rootPaths = array(x.rootPaths).map(str);
@@ -83,7 +103,7 @@ const ProjectCheck = (() => {
         "chatGptBacking",
         "retiredChatGptBacking",
         "chatGptBackingCreation",
-      ].some((k) => x[k] != null) ||
+      ].some((k) => x[k] != null || x["codex." + k] != null) ||
       rootPaths.some((p) =>
         /(?:^|[\\/])\.chatgpt-projects(?:[\\/]|$)/i.test(p),
       );
@@ -119,6 +139,8 @@ const ProjectCheck = (() => {
       )) {
         const x = project(v);
         need(x.id === k);
+        x.remote = remote(v);
+        x.inactive = !!(v.deleted || v.deletedAt || v.retired || v.inactive);
         local.set(k, x);
       }
       for (const [k, v] of Object.entries(
@@ -129,9 +151,13 @@ const ProjectCheck = (() => {
         if (id(object(v).projectKind) === "local")
           assigned.set(k, id(v.projectId));
         else foreign.add(k);
+        if (remote(v)) foreign.add(k);
       }
       if (d[keys.free] !== undefined)
-        for (const k of array(d[keys.free])) free.add(id(k));
+        for (const k of array(d[keys.free])) {
+          need(!free.has(id(k)));
+          free.add(k);
+        }
       if (d[keys.host] !== undefined)
         for (const [k, v] of Object.entries(object(d[keys.host])))
           if (id(v) !== "local") foreign.add(id(k));
@@ -150,6 +176,13 @@ const ProjectCheck = (() => {
       object(s);
       for (const row of array(s.projects)) {
         const x = project(row);
+        x.remote = remote(row);
+        x.inactive = !!(
+          row.deleted ||
+          row.deletedAt ||
+          row.retired ||
+          row.inactive
+        );
         unique(server, x.id, x);
       }
       for (const row of array(s.threads)) {
@@ -167,25 +200,29 @@ const ProjectCheck = (() => {
         });
       }
     }
-    const catalog = [];
+    const catalog = [],
+      mappedIds = new Set();
     for (const x of local.values()) {
       const sid = mapping.get(x.id) || null,
         sp = server.get(sid);
       const ambiguous =
         (mapping.has(x.id) && (!sid || reverse.get(sid) !== x.id)) ||
-        !!(sp && !sameRoots(x.rootPaths, sp.rootPaths));
+        !!(sp && !sameRoots(x.rootPaths, sp.rootPaths, true));
+      if (sid) mappedIds.add(sid);
       catalog.push({
         ...x,
         did: x.id,
         sid,
         ambiguous,
         linked: x.linked || !!sp?.linked,
+        inactive: x.inactive || !!sp?.inactive,
+        remote: x.remote || !!sp?.remote,
       });
     }
     // A server-only baseline can establish historical assignments, never
     // a two-store verification on its own.
     for (const x of server.values())
-      if (!catalog.some((p) => p.sid === x.id))
+      if (!mappedIds.has(x.id))
         catalog.push({
           ...x,
           did: null,
@@ -204,6 +241,7 @@ const ProjectCheck = (() => {
       hasServer: !!s,
       hasDesktop: !!d,
       hasCatalog: !!d && Object.hasOwn(d, keys.local),
+      hasMarkers: !!d && Object.hasOwn(d, keys.free),
       mixed: owners.size > 1,
     };
   }
@@ -225,13 +263,26 @@ const ProjectCheck = (() => {
       ...b.assigned.keys(),
     ]);
     const rows = [];
-    const competitors = a.catalog.filter((x) => x !== p);
+    const byDesktop = new Map(b.catalog.map((x) => [x.did, x]));
     const replacements = b.catalog.filter((x) =>
       sameRoots(x.rootPaths, p.rootPaths),
     );
     const riskyTarget =
       replacements.length > 1 ||
-      replacements.some((x) => x.ambiguous || x.linked);
+      replacements.some(
+        (x) =>
+          x.ambiguous ||
+          x.linked ||
+          x.remote ||
+          x.inactive ||
+          !sameRoots(x.rootPaths, p.rootPaths, true),
+      );
+    const competitors = new Set(
+      [
+        ...a.catalog.filter((x) => x !== p),
+        ...b.catalog.filter((x) => !replacements.includes(x)),
+      ].flatMap((x) => x.rootPaths.map(pathKey)),
+    );
     for (const k of ids) {
       const { explicit, old, other } = evidence(a, p, k);
       const now = b.threads.get(k),
@@ -249,6 +300,7 @@ const ProjectCheck = (() => {
         reason = b.hasServer ? "noRow" : "noServer";
       } else if (
         p.ambiguous ||
+        p.remote ||
         a.mixed ||
         b.mixed ||
         now.child ||
@@ -268,7 +320,7 @@ const ProjectCheck = (() => {
         status = "blocked";
         reason = "oldConflict";
       } else if (desk || db) {
-        const live = b.catalog.find((x) => x.did === desk);
+        const live = byDesktop.get(desk);
         const intact =
           explicit &&
           p.did &&
@@ -277,25 +329,21 @@ const ProjectCheck = (() => {
           p.sid === db &&
           live?.sid === db &&
           !live.ambiguous &&
+          !live.remote &&
+          !live.inactive &&
+          b.hasMarkers &&
           b.server.has(db) &&
-          sameRoots(p.rootPaths, live.rootPaths) &&
+          sameRoots(p.rootPaths, live.rootPaths, true) &&
           !marker;
         status = intact ? "intact" : "blocked";
-        reason = intact ? "both" : "assigned";
+        reason = intact ? "both" : b.hasMarkers ? "assigned" : "markers";
       } else if (!marker) {
         status = "unknown";
         reason = "noMarker";
       } else if (explicit) {
         status = "prior";
         reason = "previous";
-      } else if (
-        riskyTarget ||
-        competitors.some((x) => under(now.cwd, x.rootPaths)) ||
-        b.catalog.some(
-          (x) =>
-            under(now.cwd, x.rootPaths) && !sameRoots(x.rootPaths, p.rootPaths),
-        )
-      ) {
+      } else if (riskyTarget || underAny(now.cwd, competitors)) {
         status = "blocked";
         reason = "overlap";
       } else {
@@ -346,6 +394,15 @@ const ProjectCheck = (() => {
   }
   // Users with an independent recovery inventory can recheck known IDs without
   // reconstructing a project from directory hints or reusing its old cloud link.
+  const threadID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/;
+  function canRestore(paths, ids) {
+    return (
+      ids.length > 0 &&
+      ids.length <= 10000 &&
+      ids.every((k) => threadID.test(k)) &&
+      sameRoots(paths, paths, true)
+    );
+  }
   function inventory(ids, roots) {
     const lines = (raw) =>
       str(raw)
@@ -359,7 +416,7 @@ const ProjectCheck = (() => {
         rootPaths.every(pathKey) &&
         new Set(rootPaths.map(pathKey)).size === rootPaths.length,
     );
-    need(listed.every((x) => /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(x)));
+    need(listed.every((x) => threadID.test(x)));
     return readPlan({
       format: PLAN,
       demo: false,
@@ -371,6 +428,7 @@ const ProjectCheck = (() => {
     const checked = readPlan(input);
     need(b.catalog.includes(target));
     const t = target;
+    const rootsMatch = sameRoots(checked.original.rootPaths, t.rootPaths, true);
     return checked.entries.map((item) => {
       const k = item.id,
         now = b.threads.get(k),
@@ -384,9 +442,15 @@ const ProjectCheck = (() => {
         reason = b.hasServer ? "noRow" : "noServer";
       } else if (!t.did || !t.sid || t.ambiguous || !b.server.has(t.sid)) {
         reason = "mapping";
+      } else if (t.remote) {
+        reason = "remote";
+      } else if (t.inactive) {
+        reason = "inactive";
+      } else if (!b.hasMarkers) {
+        reason = "markers";
       } else if (t.linked) {
         reason = "linked";
-      } else if (!sameRoots(checked.original.rootPaths, t.rootPaths)) {
+      } else if (!rootsMatch) {
         reason = "roots";
       } else if (b.mixed || now.child || b.foreign.has(k)) {
         reason = b.mixed ? "owners" : now.child ? "child" : "remote";
@@ -426,6 +490,7 @@ const ProjectCheck = (() => {
     PLAN,
     read,
     inventory,
+    canRestore,
     review,
     plan,
     readPlan,

@@ -147,6 +147,17 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
     assert len(partial['entries'])==2 and sum(bool(x.get('failed')) for x in partial['entries'])==1
     assert '部分文件' in data('notice') and missing.name in page.locator('#statsA details[open]').inner_text()
     assert 'transient-input' not in json.dumps(partial)
+    # The live comparison should point at A just as an imported partial manifest does.
+    page.set_input_files('#fb',copy)
+    click('go')
+    page.wait_for_selector('.row')
+    live=export('private','transient-live.json')
+    failed=[row for row in live['files'] if row['status']=='unreadable']
+    assert len(failed)==1 and failed[0]['a'][0]['readFailed'] and not failed[0]['b'][0]['readFailed']
+    assert [item['failed'] for item in live['summary']['inventory']]==[1,0]
+    page.dispatch_event('#fb','cancel')
+    assert '原来的选择保持不变' in data('notice') and page.locator('#results').is_visible()
+
     click('reset')
     page.set_input_files('#fm',work/'partial.json')
     page.set_input_files('#fb',copy)
