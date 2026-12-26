@@ -274,7 +274,7 @@ const TD = (() => {
   // Keep shareable data allowlisted. Never spread original records into an export.
   function summary(a, b, rows, demo = false) {
     return {
-      version: "0.5",
+      version: "0.6",
       demo,
       fromManifest: !!a.manifest,
       toManifest: !!b.manifest,

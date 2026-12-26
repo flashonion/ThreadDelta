@@ -46,6 +46,8 @@ Use `--global-state PATH` or `--state PATH` for renamed copies. The helper opens
 
 ## Verify after a restart
 
+For a vanished registration with a surviving folder and documented members, **Rebuild missing project** in the [recovery assistant](RECOVERY.md) accepts your earlier snapshot directly. The following manual workflow also works with an existing project.
+
 Create a fresh local project in the desktop app for the original folder(s), if needed. Move only the chats you have checked. Avoid reusing a retired cloud association. Restart the desktop app, check important chats, then quit and take a new pair of snapshots. Generate a new output filename.
 
 Load the **saved checklist in A** and the **new snapshot in B**. Explicitly select the replacement in B. If you already have a reviewed list from another source, open **Already have a list of chat IDs?** in A. Enter the original absolute root paths and the reviewed chat IDs, one per line. This option works without an earlier project registration.
@@ -85,7 +87,7 @@ This reproduces the loss of local membership and its reassignment. It does not r
 2. 核对实际数据时，先完全退出 Codex，保留原始备份。A 载入故障前的 `.codex-global-state.json` 或 JSON 备份。只有数据库备份时，用下面的脚本单独生成旧快照。
 3. 从同一账号、同一台电脑、同一时间点的完整备份中，将 `state_5.sqlite` 和 `.codex-global-state.sqlite` 的副本放在解压目录下的 `after` 文件夹。旧版可用 `.codex-global-state.json`。请保留对应的数据库日志文件。若脚本提示日志未合并，请改用一致的独立备份，不能直接删日志。
 4. Windows 下从解压目录运行 `py project_snapshot.py after -o thread-delta-after.json`，其他系统把 `py` 换成 `python3`。需要按标题找会话时可以加 `--titles`。B 载入生成的 JSON。快照含路径、项目名和会话 ID，请保存在本地。
-5. 检查旧归属，逐条核实仅有目录线索的会话，保存私有清单。若项目消失，在桌面应用中为原目录新建项目，手动移入核实过的会话，或完全退出 Codex 后使用[恢复助手](RECOVERY.md#中文步骤)批量关联。重启应用检查侧栏，再退出并生成一份新快照。
+5. 检查旧归属，逐条核实仅有目录线索的会话，保存私有清单。项目已消失时，可完全退出 Codex，用[恢复助手](RECOVERY.md#中文步骤)直接载入故障前的记录重建项目。已有目标项目时也可在桌面端手动移入会话。重启应用检查侧栏，再退出并生成一份新快照。
 6. A 载入刚才保存的清单，B 载入新快照并选择重建后的项目。如果本来就有核实过的 ID 名单，可直接在 A 展开「已有独立的会话 ID 清单？」，输入原目录与会话 ID。两边记录对上后，还应在应用里确认重要对话能打开。
 
 本次测试使用真实 Codex 本地服务和模拟会话。Windows 桌面端的项目记录由测试构造。实际事故的 39 个 ID 未公开，工具无法凭目录证明全部原归属，网页本身只做核对。

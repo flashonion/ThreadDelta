@@ -1,8 +1,10 @@
 # ThreadDelta
 
+[![Windows build](https://github.com/flashonion/ThreadDelta/actions/workflows/recovery-windows.yml/badge.svg?branch=main)](https://github.com/flashonion/ThreadDelta/actions/workflows/recovery-windows.yml)
+
 Did all your Codex or Claude Code sessions make it to the new computer? ThreadDelta checks local files for missing IDs, shorter copies, rewrites and archive moves. It runs offline in one HTML file. No install or sign-in.
 
-**[Windows recovery EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.5.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Single HTML file](./ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
+**[Windows recovery EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Single HTML file](./ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
 
 1. Unzip and open **ThreadDelta.html** in desktop Chrome or Edge. For the single file, use GitHub’s **Download raw file** button.
 2. Click **Try a demo**, then **Review**. Each side has seven files. Four IDs need a closer look.
@@ -16,11 +18,19 @@ The demo runs in the HTML file. Use the desktop assistant or the included Python
 
 ### Restore a Codex project on Windows
 
-[Download ThreadDelta for Windows x64](https://github.com/flashonion/ThreadDelta/releases/download/v0.5.0-beta.1/ThreadDelta-Windows-x64.exe) · [SHA-256](https://github.com/flashonion/ThreadDelta/releases/download/v0.5.0-beta.1/SHA256SUMS.txt) · [Recovery guide](RECOVERY.md)
+[Download ThreadDelta for Windows x64](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/ThreadDelta-Windows-x64.exe) · [SHA-256](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/SHA256SUMS.txt) · [Recovery guide](RECOVERY.md)
 
 Open the standalone EXE and choose **Try a 39-chat rehearsal**. It backs up, restores and undoes a batch in temporary databases. No Python installation needed. This beta is unsigned.
 
-For your own chats, keep a separate backup, make sure an unlinked local destination exists for the same folders and fully quit Codex. Confirm the detected folder and choose **Find from backup**. Review the old assignments, check individual folder hints and click **Restore**. You can also paste verified IDs or import a checklist. The experimental assistant edits two local databases. The HTML page stays read-only.
+Keep an independent backup, quit Codex completely and check the detected profile. Use an earlier project snapshot or JSON backup.
+
+| What survived? | Choose |
+| --- | --- |
+| Folders and chats, but the project is gone | **Rebuild missing project** creates a new local project and restores the memberships you approve. |
+| A registered local project for the same folders | **Find from backup** reattaches reviewed chats to that project. |
+| An existing project and a verified ID list | **Paste verified IDs** or **Import list**. |
+
+This experimental assistant edits two local databases. It never recreates a cloud link. Recheck after restarting Codex. Undo restores the previous memberships and keeps the new project. The HTML page stays read-only.
 
 ![Sample recheck with one of 39 chats assigned only on the server](examples/restart-check.png)
 
@@ -91,11 +101,11 @@ Contributions welcome. Please use fake IDs in filename examples, include a regre
 
 ## 中文
 
-**[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.5.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
+**[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
 
 **项目从侧栏消失了？** 打开「项目归属」体验 39 条会话的案例。可以读取旧项目记录、筛选会话、保存清单，并在重启后逐条复核。可在桌面助手中导出数据库副本的只读快照。[中文操作步骤](PROJECT-CHECK.md#中文步骤)
 
-**[一键恢复项目归属](RECOVERY.md#中文步骤)** · Windows x64 用户双击独立 EXE，点「试恢复 39 条（模拟）」即可体验。这个测试版未签名，无需安装 Python。实际恢复前请先备份，在原目录建好无云端关联的本地项目，完全退出 Codex。确认助手识别的目录，点「从旧记录找回」，逐条核对目录线索，再一键恢复。实验性助手会备份并修改两份本地数据库。
+**[一键恢复项目归属](RECOVERY.md#中文步骤)** · Windows x64 用户直接打开 EXE，点「试恢复 39 条（模拟）」即可演练。这个测试版未签名，无需安装 Python。实际恢复前先备份，完全退出 Codex 并确认目录。原文件夹还在、项目已经消失时，点「重建消失的项目」。已有同目录的本地项目时，点「从旧记录找回」。载入故障前的记录，核对后再确认。实验性助手会修改两份本地数据库。撤销时保留新建项目。
 
 换电脑或整理备份时，可以用 ThreadDelta 找出漏拷、变短、被改写或移到归档的会话文件。解压后用桌面版 Chrome 或 Edge 打开 **ThreadDelta.html**，点「试用示例」和「待核实」，不用选自己的文件。
 
