@@ -2,15 +2,45 @@
 
 [中文步骤](#中文步骤) · [Read-only checker](PROJECT-CHECK.md) · [Download the complete ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)
 
-**Unofficial, local only.** [Browse current chats](#browse-project-chats) or [check a manual recovery](#check-a-manual-recovery) in read-only mode. An experimental restore edits two SQLite databases while Codex is fully closed. It can create a fresh local project for surviving folders and reattach existing chats. Missing transcripts and cloud links remain outside its scope. Keep a separate, complete backup of your profile.
+**Unofficial, local only.** [Compare project health](#project-health), [browse current chats](#browse-project-chats) or [check a manual recovery](#check-a-manual-recovery) in read-only mode. An experimental restore edits two SQLite databases while Codex is fully closed. It can create a fresh local project for surviving folders and reattach existing chats. Missing transcripts and cloud links remain outside its scope. Keep a separate, complete backup of your profile.
 
 ## Try it without your data
 
-**Windows x64** · [Download the standalone EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.9.0-beta.1/ThreadDelta-Windows-x64.exe). Open it and choose **Try a 39-chat rehearsal**. No installer or separate Python is needed. The beta executable is unsigned. For an integrity check, compare `Get-FileHash .\ThreadDelta-Windows-x64.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/flashonion/ThreadDelta/releases/download/v0.9.0-beta.1/SHA256SUMS.txt).
+**Windows x64** · [Download the standalone EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.10.0-beta.1/ThreadDelta-Windows-x64.exe). Open it and choose **Try a 39-chat rehearsal**. No installer or separate Python is needed. The beta executable is unsigned. For an integrity check, compare `Get-FileHash .\ThreadDelta-Windows-x64.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/flashonion/ThreadDelta/releases/download/v0.10.0-beta.1/SHA256SUMS.txt).
 
 **From source** · Extract the source ZIP. With Python 3.11+ and Tk, run `python3 -B recovery_gui.py` or use `Recover-Windows.cmd`. To build the Windows EXE, see the [build and test guide](windows/README.md).
 
 The rehearsal creates two temporary databases, makes and checks backups, builds a new local project, restores 39 associations, checks both stores and two untouched controls, then undoes the changes. It takes no profile paths and never starts Codex. The temporary files are removed when the rehearsal finishes. This tests the assistant on your computer. It cannot test your Codex version or its sync behavior.
+
+## Project health
+
+Use the Windows assistant or the Python helper below. The HTML checker has its own [snapshot comparison](PROJECT-CHECK.md). Health checks leave both local databases unchanged.
+
+1. **Before an update or move**, fully quit Codex, including CLI and editor sessions. Confirm your profile in the assistant. Open **Project health (read-only)** and choose **Save baseline**. Pick a new JSON filename in a local folder outside the profile.
+2. **After the change**, open Codex, let it finish starting up and quit it fully. Select the corresponding profile. Open **Project health (read-only)** → **Compare earlier snapshot** and select the saved file. You can also use an earlier ThreadDelta project snapshot or legacy `.codex-global-state.json` backup from the same profile.
+3. **Select a finding** to see what to check. Filter by category, project, chat ID or folder. **Copy all counts only** includes all categories even when filtered. It omits names, paths, titles and IDs.
+
+**No earlier snapshot?** Check for disagreement between Desktop and the local server, unpaired projects and pending changes. A chat that is archived or unassigned may be perfectly normal. You need earlier records to establish a previous membership. For a folder containing database copies, use **Export from copy** in the main window.
+
+| Finding | What to check |
+| --- | --- |
+| Same name, different folders | Check the full paths before opening or removing a project. This is one reminder per shared name in the active local Desktop catalog. It needs no baseline and adds no flagged chats. |
+| Now unassigned | An earlier assignment and a current unassigned marker exist. Confirm the intended project before considering a restore. A shared folder alone never establishes membership. |
+| Project changed | The chat points to a different project ID. Check for a deliberate move or a rebuild, even if the name is unchanged. |
+| Project no longer listed / Missing chat record | Check the selected profile and backups. The transcript may still be on disk. If no chat IDs overlap, check that the files belong together first. |
+| Inconclusive history / Change pending | Check for a more complete snapshot or wait for migration to finish before comparing again. |
+
+A project-level finding can cover many chats. A chat can have several findings. **Chats flagged** counts unique IDs. The baseline contains private project names, identifiers and paths. It excludes chat titles and messages. Keep the file private and back up transcripts separately.
+
+With Python 3.11+ from the extracted source directory, run the first command for a current check, the second before the change and the third afterwards. Adjust the profile path as needed. On Windows PowerShell, use `py` in place of `python3`.
+
+```sh
+python3 -B recovery_health.py "$HOME/.codex"
+python3 -B recovery_health.py "$HOME/.codex" --save "$HOME/threaddelta-before.json"
+python3 -B recovery_health.py "$HOME/.codex" --compare "$HOME/threaddelta-before.json"
+```
+
+Checks print aggregate JSON. Add `--details` to see private identifiers and paths locally. In a comparison, `expected` counts earlier member IDs, `overlap` counts IDs also represented now and `unchanged` counts confirmed matches.
 
 ## Browse project chats
 
@@ -33,7 +63,7 @@ These are local records. The browser cannot predict the removal dialog's count, 
 
 ### Terminal option
 
-From the extracted [source ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/tags/v0.9.0-beta.1.zip), use Python 3.11+ with the standard library. This command needs no Tk or GUI. Replace the path if your closed profile is elsewhere.
+From the extracted [source ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/tags/v0.10.0-beta.1.zip), use Python 3.11+ with the standard library. This command needs no Tk or GUI. Replace the path if your closed profile is elsewhere.
 
 ```sh
 python3 -B recovery_members.py "$HOME/.codex"
@@ -152,9 +182,27 @@ A separate [unit test](tests/test_recovery_audit.py) models the distribution rep
 
 The [multi-project lab](tests/multiproject_lab.py) creates 23 projects with the real local server and removes three in a disposable profile. It rebuilds them with new IDs in separate batches using an earlier inventory. After restarting the server, the test checks all 294 message bodies and memberships. It then undoes only the middle batch, restarts again and checks that 33 are unassigned, the other 143 restored chats remain attached and the 118 unaffected memberships are unchanged. This assumes the threads and files survived and the earlier list is complete.
 
+A second run models the local counts in [Codex #70776](https://github.com/openai/codex/issues/70776). We distributed 99 controls evenly across 33 projects and rebuilt three projects with 62, 16 and 43 chats. The test adds a same-name folder pair in the same disposable profile. It reads all pages of the server project list, checks 220 chats after restart and confirms both paths appear in a single reminder. After undoing only the group of 16, a fresh baseline comparison confirms 204 unchanged memberships. Cross-device sync and the original cloud operation are outside this test.
+
 These labs simulate the Windows Desktop records. The [original report](https://github.com/openai/codex/issues/53954#issuecomment-7993526472) shared no private IDs. The test cannot establish the exact overlap in that case or predict how the Windows client will reconcile after sign-in.
 
 ## 中文步骤
+
+### 项目健康检查
+
+1. **升级或迁移前**，完全退出 Codex、命令行和编辑器插件。在 Windows 助手确认数据目录，点「项目健康检查（只读）…」→「保存当前快照…」。选择 Codex 数据目录以外的本地文件夹，使用新的 JSON 文件名。
+2. **升级或迁移后**，打开 Codex，等它启动完成再完全退出。确认对应的数据目录，点「项目健康检查（只读）…」→「对比早期快照…」。选择之前保存的文件，也支持同一份资料的旧版 `.codex-global-state.json` 备份或 ThreadDelta 项目快照。
+3. 按提示类型筛选，或搜索项目、会话 ID 和路径。点选一行查看建议。「仅复制全部统计」包含筛选前的全部统计，省略项目名、ID、标题和路径。同一条会话可有多条提示，「涉及会话」按 ID 去重。
+
+没有快照也可以检查两端归属冲突、未配对项目和待处理的变更。单凭归档、当前未归属或工作目录相同，无法判断会话曾在哪个项目。手里只有数据库副本时，可用主窗口的「从副本导出快照…」。
+
+- 「同名项目目录不同」会列出完整路径。即使没有早期快照，也能核对当前桌面端同名的本地项目。每个同名组提醒一次，不计入涉及会话数。
+- 「已失去归属」表示早期有归属记录，当前有明确的未归属标记。先确认是否需要恢复。
+- 「归属已变更」可能来自主动移动或重建项目。项目同名时也要核实目录。
+- 「缺少会话记录」时，正文文件可能还在。如果没有任何重合的 ID，先检查是否选错数据目录或快照。
+- 「原归属待核实」或「待处理」时，可以换用更完整的早期记录，或等迁移结束再核对。
+
+检查不会修改两份数据库。新快照包含项目名、标识符和路径，不含标题或聊天正文。请在本机保管快照，另行备份聊天文件。Python 3.11+ 用户可运行[上面的三条命令](#project-health)，依次检查当前状态、保存快照、对比早期快照。默认输出统计，加 `--details` 可查看私人明细。
 
 ### 只读浏览项目会话
 
@@ -183,7 +231,7 @@ These labs simulate the Windows Desktop records. The [original report](https://g
 
 **实验性恢复会直接修改本地两份数据库。** 可为原目录新建本地项目，重新关联现有会话。请先独立备份整个 Codex 数据目录。无法找回缺失的聊天文件或云端链接。
 
-1. Windows x64 可直接[下载独立 EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.9.0-beta.1/ThreadDelta-Windows-x64.exe)，无需安装 Python。测试版尚未签名，可用 [SHA-256 校验值](https://github.com/flashonion/ThreadDelta/releases/download/v0.9.0-beta.1/SHA256SUMS.txt) 核对文件。点右上角「试恢复 39 条（模拟）」会在临时数据库中演练备份、恢复、复核和撤销。使用源码时需 Python 3.11+ 和 Tk，运行 `python3 -B recovery_gui.py` 或在 Windows 双击 `Recover-Windows.cmd`。
+1. Windows x64 可直接[下载独立 EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.10.0-beta.1/ThreadDelta-Windows-x64.exe)，无需安装 Python。测试版尚未签名，可用 [SHA-256 校验值](https://github.com/flashonion/ThreadDelta/releases/download/v0.10.0-beta.1/SHA256SUMS.txt) 核对文件。点右上角「试恢复 39 条（模拟）」会在临时数据库中演练备份、恢复、复核和撤销。使用源码时需 Python 3.11+ 和 Tk，运行 `python3 -B recovery_gui.py` 或在 Windows 双击 `Recover-Windows.cmd`。
 2. 完全退出 Codex、命令行、编辑器插件和后台进程。确认助手识别的目录。识别失败时可手动选择，两份数据库需在同一目录。点「检查本机兼容性」，只读查看数据库、可核对会话和目标项目数量。初筛数量包含无关会话，请以核对后的预览为准。若提示未合并的日志，请保留数据库和日志，完全退出 Codex 后重试。
 3. 项目消失且原目录还在时，点「重建消失的项目」。已有对应的本地项目时，点「从旧记录找回」。载入故障前的 `.codex-global-state.json`、JSON 备份或 ThreadDelta 项目快照。需要查看标题时请在载入前勾选「在核对时读取标题」。
 4. 搜索时「勾选可见旧归属」只添加匹配项。之前已勾选的项目仍会保留，请查看隐藏条数，目录线索需逐条确认。重建至少要选中一条有旧归属且工作目录匹配的会话。点「核对并预览」，检查项目和目录。勾选确认后点「新建本地项目并恢复 N 条」。新项目使用全新的 ID，不继承旧云端关联。粘贴 ID 或导入清单仅用于已有项目。
@@ -195,5 +243,7 @@ These labs simulate the Windows Desktop records. The [original report](https://g
 数据库中有聊天文件路径时，助手会检查文件存在、非空并核对所在目录和文件名，不读取聊天正文。没有路径时请自行确认原件。
 
 实测使用 Windows 0.180.0 和 Linux 0.172.0-alpha.2 的 Codex 本地服务、模拟的桌面端记录和 41 条模拟会话。重启后 39 条归属一致，另 2 条保持原状，撤销后再次重启也通过。实际 Windows 客户端的同步结果仍需在应用内确认。
+
+[Codex #70776](https://github.com/openai/codex/issues/70776) 描述了两台电脑上的同名目录和归属丢失。测试把两个同名文件夹放在同一份模拟资料中，重建三个项目，分别恢复 62、16、43 条会话。重启后核对 36 个项目和 220 条会话，其余 99 条保持原归属。没有复现跨设备同步。
 
 多项目实验按 [Codex #67678](https://github.com/openai/codex/issues/67678) 的数量构造了 23 个项目，假设 294 条会话和原始清单完整。移除 3 个项目后，分批重建并恢复 120、33、23 条归属。单独撤销中间 33 条后，另外 143 条恢复结果和 118 条原有归属均保留。每次重启本地服务后都逐条读取模拟正文。

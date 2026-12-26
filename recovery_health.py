@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 import json
+import unicodedata
 from pathlib import Path
 
 import project_snapshot as ps
@@ -15,7 +16,7 @@ import recovery_store as store
 from recovery_store import require
 
 
-_ORDER = ("project_missing", "lost", "missing", "conflict", "roots_changed", "moved",
+_ORDER = ("project_missing", "lost", "missing", "conflict", "roots_changed", "moved", "name_collision",
           "unpaired_desktop", "unpaired_server", "desktop_only", "server_only",
           "incomplete", "pending", "unknown", "unsupported")
 _RANK = {code: i for i, code in enumerate(_ORDER)}
@@ -23,6 +24,26 @@ _RANK = {code: i for i, code in enumerate(_ORDER)}
 
 def _label(group):
     return "  ·  ".join([group["name"], *group["roots"]]).strip(" ·")
+
+
+def _same_names(groups):
+    """One reminder per display name with distinct sets of local folders."""
+    names = {}
+    for group in groups:
+        if not group["activeLocal"]:
+            continue
+        name = unicodedata.normalize("NFC", group["name"].strip().casefold())
+        if not name:
+            continue
+        try:
+            key = frozenset(store.roots(group["roots"]))
+        except (store.RecoveryError, ps.SnapshotError):
+            continue
+        names.setdefault(name, {}).setdefault(key, group)
+    for folders in names.values():
+        if len(folders) > 1:
+            first, *others = folders.values()
+            yield first, "   |   ".join(_label(group) for group in others)
 
 
 def _history(path):
@@ -61,6 +82,11 @@ def scan(home, baseline=None):
                 rival[tid] = _label(group)
             else:
                 current[tid] = (row, group)
+
+    # Names can draw attention to a folder mix-up. They never establish a
+    # membership, identify a restore target or change the flagged chat count.
+    for first, others in _same_names(desktop.values()):
+        add("name_collision", group=first, other=others)
 
     expected, uncertain = {}, set()
     for old in history:

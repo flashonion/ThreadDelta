@@ -139,6 +139,8 @@ def browse(home, titles=False, *, _identities=False):
             # Do not expose them in the member browser's CLI or summary.
             for key, group in desktop_index.items():
                 group["desktopId"] = key
+                item = data[ps.PROJECTS][key]
+                group["activeLocal"] = item.get("hostId", "local") == "local" and not item.get("inactive")
             for key, group in server_index.items():
                 group["serverId"] = key
         assigned, marked = data.get(ps.ASSIGNMENTS, {}), set(data.get(ps.PROJECTLESS, []))

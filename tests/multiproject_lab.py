@@ -1,7 +1,8 @@
-"""Replay the distribution of Codex #67678 using only disposable projects.
+"""Rehearse local outcomes from Codex #67678 and #70776 with a real app-server.
 
-The CLI supplies the local server. Desktop records and all 294 chats are
-synthetic. The test models the outcome of the loss, not its cloud trigger.
+All chats and Desktop records are synthetic. The second case combines the
+reported Mac counts with a same-name folder pair in one disposable profile.
+Neither test performs cloud deletion, multi-device sync or sign-in.
 """
 from contextlib import closing
 import json
@@ -23,11 +24,14 @@ import recovery_review as review
 import recovery_store as store
 
 
-SIZES = (120, 33, 23) + (6,) * 18 + (5, 5)
+SCENARIOS = (
+    ((120, 33, 23) + (6,) * 18 + (5, 5), False),
+    ((62, 16, 43) + (3,) * 33, True),
+)
 
 
 def _fixture(home, folders, groups, original, native):
-    """Register the twenty unaffected projects and the detached IDs in Desktop."""
+    """Register the unaffected projects and the detached IDs in Desktop."""
     projects, links = {}, {}
     for i, key in enumerate(original):
         projects[key] = dict(id=key, name=folders[i].name, rootPaths=[str(folders[i])])
@@ -67,19 +71,25 @@ def _health(home, baseline, groups, *, lost=(), moved=()):
                 for i in indices for tid in groups[i]}
     actual = [(row["id"], row["code"]) for row in report["findings"] if row["id"]]
     _check(sorted(actual) == sorted(expected.items()), "Unexpected per-chat health findings")
-    _check(summary["expected"] == sum(SIZES) and summary["affected"] == len(expected)
-           and summary["unchanged"] == sum(SIZES) - len(expected), "Wrong health comparison totals")
+    total = sum(map(len, groups))
+    _check(summary["expected"] == total and summary["affected"] == len(expected)
+           and summary["unchanged"] == total - len(expected), "Wrong health comparison totals")
     for code, indices in (("lost", lost), ("moved", moved)):
-        _check(summary["counts"].get(code, 0) == sum(SIZES[i] for i in indices), "Wrong health category count")
+        _check(summary["counts"].get(code, 0) == sum(len(groups[i]) for i in indices), "Wrong health category count")
     return report
 
 
-def _run(base, binary):
+def _run(base, binary, sizes, same_name):
+    total, restored_count, controls = sum(sizes), sum(sizes[:3]), sum(sizes[3:])
+    undone_count = sizes[1]
     home = base / ".codex"
-    folders = [base / f"repo-{i:02}" for i in range(len(SIZES))]
+    folders = [base / f"repo-{i:02}" for i in range(len(sizes))]
+    if same_name:
+        folders[0] = base / "Atlas"
+        folders[3] = base / "Documents" / "ChatGPT" / "Atlas"
     for folder in [home, base / "tmp", *folders]:
-        folder.mkdir()
-    groups = [[str(uuid.uuid4()) for _ in range(n)] for n in SIZES]
+        folder.mkdir(parents=True)
+    groups = [[str(uuid.uuid4()) for _ in range(n)] for n in sizes]
     original = [str(uuid.uuid4()) for _ in groups]
     files = [_fake_rollout(base, tid, root) for root, group in zip(folders, groups) for tid in group]
     transcripts = {path: path.read_bytes() for path in files}
@@ -115,19 +125,26 @@ def _run(base, binary):
         desktop[i], server[i] = choice["target"], choice["server"]
         _check(desktop[i] not in original and server[i] not in native, "Retired ID reused")
         receipt = core.apply(home, plan, desktop[i], choice["token"])
-        _check(receipt["changed"] == receipt["verified"] == SIZES[i], "Wrong restored count")
+        _check(receipt["changed"] == receipt["verified"] == sizes[i], "Wrong restored count")
         batches.append(receipt["folder"])
 
     def restart(undone=None):
         with _server(binary, base, folders[0]) as rpc:
-            registered = {row["id"] for row in rpc("project/list")["data"]}
-            _check(registered == set(server) and len(registered) == 23, "Unexpected server project list")
+            # The default first page holds only 25 projects on some CLI versions.
+            listing = rpc("project/list")
+            registered = {row["id"] for row in listing["data"]}
+            while listing.get("nextCursor"):
+                listing = rpc("project/list", cursor=listing["nextCursor"])
+                page = {row["id"] for row in listing["data"]}
+                _check(page and not page.intersection(registered), "Unexpected repeated project page")
+                registered.update(page)
+            _check(registered == set(server) and len(registered) == len(sizes), "Unexpected server project list")
             for i, group in enumerate(groups):
                 for tid in group:
                     _read_chat(rpc, tid, None if i == undone else server[i])
         _standalone(home / store.SERVER)
         inventory = core.members(home)
-        _check(inventory["paired"] == 23 and not inventory["pending"], "Project catalog disagreement")
+        _check(inventory["paired"] == len(sizes) and not inventory["pending"], "Project catalog disagreement")
         by_root = {p["roots"][0]: p["rows"] for p in inventory["projects"] if p["kind"] == "paired"}
         free, = [p for p in inventory["projects"] if p["kind"] == "unassigned"]
         _check({r["id"] for r in free["rows"]} == (set() if undone is None else set(groups[undone])),
@@ -136,13 +153,13 @@ def _run(base, binary):
             expected = set() if i == undone else set(groups[i])
             _check({r["id"]: r["status"] for r in by_root[str(folder)]} == dict.fromkeys(expected, "both"),
                    "The ID-free inventory disagrees with the server")
-        print("Member browser matched 23 projects and 294 records after restart.")
+        print(f"Member browser matched {len(sizes)} projects and {total} records after restart.")
         choices = {item["target"]: item for item in audit.targets(home)}
         _check(set(choices) == set(desktop), "Unexpected Desktop project list")
         for i, key in enumerate(desktop):
             result = audit.check(home, key, server[i], [str(folders[i])], "\n".join(groups[i]))
             status = "detached" if i == undone else "verified"
-            _check(result["counts"][status] == SIZES[i] and not result["extras"], "Wrong local memberships")
+            _check(result["counts"][status] == sizes[i] and not result["extras"], "Wrong local memberships")
         for i, batch in enumerate(batches):
             expected = "reverted" if i == undone else "restored"
             _check(core.verify(home, batch)["status"] == expected, "Wrong batch state")
@@ -156,19 +173,35 @@ def _run(base, binary):
     _check(_files(home) == unchanged, "Baseline save changed a database")
     snapshot = restored.read_bytes()
     saved = ps.decode(snapshot)
-    _check(saved["format"] == "ThreadDelta/projects-1" and len(saved["server"]["threads"]) == 294
+    _check(saved["format"] == "ThreadDelta/projects-1" and len(saved["server"]["threads"]) == total
            and all("title" not in row for row in saved["server"]["threads"]),
            "Wrong saved baseline format or unexpected private titles")
-    _check(not _health(home, restored, groups)["findings"], "Fresh baseline disagrees with restored profile")
-    print("Multi-project restart: 176/176 reassigned, 118/118 controls intact, 294 bodies read.")
+    fresh = _health(home, restored, groups)
+    reminders = fresh["findings"]
+    if same_name:
+        _check(len(reminders) == 1 and reminders[0]["code"] == "name_collision"
+               and not reminders[0]["id"] and fresh["summary"]["affected"] == 0,
+               "Expected one name reminder without flagged chats")
+        warning = reminders[0]
+        _check({str(folders[0]), str(folders[3])} ==
+               {*warning["roots"], warning["other"].split("  ·  ")[-1]},
+               "Missing or incorrect folder in same-name warning")
+        _check(health.scan(home)["findings"] == reminders, "Warning requires an earlier snapshot")
+        print("Health check: two same-name folders, one reminder and zero flagged chats.")
+    else:
+        _check(not reminders, "Fresh baseline disagrees with restored profile")
+    print(f"Multi-project restart: {restored_count}/{restored_count} reassigned, "
+          f"{controls}/{controls} controls intact, {total} bodies read.")
     core.undo(home, batches[1])
     restart(undone=1)
     _health(home, earlier, groups, lost=(1,), moved=(0, 2))
     after = _health(home, restored, groups, lost=(1,))
-    _check(len(after["findings"]) == 33 and restored.read_bytes() == snapshot,
+    _check([r for r in after["findings"] if not r["id"]] == reminders and restored.read_bytes() == snapshot,
            "Unexpected changes since the restored baseline")
-    print("Health check: 176 lost, then 176 moved. Saved baseline isolated 33 lost and 261 unchanged after undo.")
-    print("Multi-project undo: 33 detached, 143 other restored and 118 control memberships intact, 294 bodies read.")
+    print(f"Health check: {restored_count} lost, then {restored_count} moved. Saved baseline isolated "
+          f"{undone_count} lost and {total - undone_count} unchanged after undo.")
+    print(f"Multi-project undo: {undone_count} detached, {restored_count - undone_count} other restored "
+          f"and {controls} control memberships intact, {total} bodies read.")
 
 
 def exercise():
@@ -178,8 +211,9 @@ def exercise():
         binary = shutil.which("codex") or "/opt/codex/bin/codex"
     else:
         raise RuntimeError("Use the Linux sandbox or hosted Windows workflow")
-    with tempfile.TemporaryDirectory(prefix="td-multi-") as folder:
-        _run(Path(folder).resolve(), binary)
+    for sizes, same_name in SCENARIOS:
+        with tempfile.TemporaryDirectory(prefix="td-multi-") as folder:
+            _run(Path(folder).resolve(), binary, sizes, same_name)
 
 
 if __name__ == "__main__":

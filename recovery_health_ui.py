@@ -13,6 +13,10 @@ NOTES = {
         ("项目记录消失", "Project no longer listed"),
         ("两份本地目录均未找到原项目。请核实数据目录，再检查原文件夹和会话是否仍在。",
          "Neither catalog lists the original project. Confirm the profile, then check its folders and chats.")),
+    "name_collision": (
+        ("同名项目目录不同", "Same name, different folders"),
+        ("这些项目显示同名，使用的文件夹却不同。请核对下面的完整路径，再决定打开哪个项目。仅凭同名无法判断是否重复。",
+         "Check the full paths below before choosing a project. These projects can share a name and still be separate workspaces.")),
     "roots_changed": (
         ("项目目录有变", "Project folders changed"),
         ("对照早期快照核实文件夹及其顺序，确认是否曾移动项目或更换电脑。",
@@ -104,11 +108,15 @@ def description(row, tr):
     historical = row["code"] in ("project_missing", "lost", "moved", "roots_changed", "unknown")
     project = ("原项目", "Earlier project") if historical else ("项目", "Project")
     other = ("当前项目", "Current project") if historical else ("另一条记录", "Other record")
-    for value, caption in ((row["id"], ("会话 ID", "Chat ID")), (row["project"], project), (row["other"], other)):
+    if row["code"] == "name_collision":
+        other = ("其他同名项目", "Other projects with this name")
+    for value, caption in ((row["id"], ("会话 ID", "Chat ID")), (row["project"], project)):
         if value:
             lines.append(f"{tr(*caption)}    {folder_label(value)}")
     for root in row["roots"]:
         lines.append(tr("文件夹", "Folder") + "    " + folder_label(root))
+    if row["other"]:
+        lines.append(f"{tr(*other)}    {folder_label(row['other'])}")
     return "\n".join(lines)
 
 

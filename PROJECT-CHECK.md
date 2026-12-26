@@ -4,6 +4,8 @@
 
 A chat can survive a move and still disappear from its project. ThreadDelta checks **which IDs you can account for**, helps you review the remainder and checks the new membership after a restart. It works on offline copies. You can move reviewed chats in Desktop or use the optional [offline recovery assistant](RECOVERY.md).
 
+**Checking several projects at once?** Use [Project health](RECOVERY.md#project-health) in the assistant to save a private baseline before an update, then compare all local projects in one pass.
+
 **No original list?** [Browse current chats](RECOVERY.md#browse-project-chats) by project, archive flag or one-sided membership in the desktop assistant.
 
 **Have the original IDs and a replacement project?** The desktop assistant can [check a manual recovery](RECOVERY.md#check-a-manual-recovery) directly in read-only mode, without a snapshot or batch.
@@ -86,6 +88,8 @@ The browser test needs Python Playwright and Chromium. The last test needs Linux
 This reproduces the loss of local membership and its reassignment. It does not recreate the original trigger or exercise Windows cloud reconciliation. [Upstream project schema](https://github.com/openai/codex/blob/f8cc658d4616a071489aa0d2d67a04b57cb20412/codex-rs/state/migrations/0049_projects.sql) · [Application protocol](https://github.com/openai/codex/blob/f8cc658d4616a071489aa0d2d67a04b57cb20412/codex-rs/app-server-protocol/src/protocol/v2/thread.rs#L1150-L1157)
 
 ## 中文步骤
+
+要一次核对多个项目，可在助手的[项目健康检查](RECOVERY.md#项目健康检查)里保存升级前的快照，升级后选择同一份快照逐条核对。
 
 没有原始清单时，可先[只读浏览项目会话](RECOVERY.md#只读浏览项目会话)，核对项目中尚存的记录。
 

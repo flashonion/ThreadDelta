@@ -104,9 +104,35 @@ class Health(unittest.TestCase):
                            [("second-server", "kept"), ("native", "two")])
         summary, findings = self.scan(f.home, self.baseline)
         self.assertEqual((summary["total"], summary["expected"], summary["unchanged"]), (4, 2, 0))
-        self.assertEqual(summary["counts"], {"moved": 2})
+        self.assertEqual(summary["counts"], {"moved": 2, "name_collision": 1})
+        findings = [r for r in findings if r["id"]]
         self.assertCountEqual([r["id"] for r in findings], ["two", "kept"])
         self.assertEqual(len({tuple(r["roots"]) for r in findings}), 2)
+
+    def test_same_name_reminder_needs_no_baseline_and_flags_no_chat(self):
+        self.second()
+        f = self.f
+        summary, findings = self.scan(f.home)
+        self.assertEqual(summary["counts"], {"name_collision": 1})
+        self.assertEqual(summary["affected"], 0)
+        hint, = findings
+        self.assertEqual(hint["id"], "")
+        self.assertIn(str(f.root), hint["roots"])
+        self.assertIn(str(f.base / "Second"), hint["other"])
+        self.assertNotIn("Project", str(summary))
+
+    def test_equal_folder_sets_and_inactive_projects_are_excluded(self):
+        self.second()
+        f = self.f
+        a, b = str(f.root), str(f.base / "Second")
+        left = dict(id="new", name="Atlas", rootPaths=[a, b])
+        right = dict(id="second", name=" ATLAS ", rootPaths=[b, a])
+        for item, count in ((right, 0), (dict(right, rootPaths=[b]), 1),
+                            (dict(right, rootPaths=[b], retired=True), 0),
+                            (dict(right, rootPaths=[b], hostId="remote"), 0)):
+            f.change(ps.PROJECTS, {"new": left, "second": item})
+            summary, _ = self.scan(f.home)
+            self.assertEqual(summary["counts"].get("name_collision", 0), count)
 
     def test_deleted_row_is_distinct_from_detached_membership(self):
         f = self.f
@@ -150,7 +176,7 @@ class Health(unittest.TestCase):
             db.execute("UPDATE threads SET project_id='second-server' WHERE id='kept'")
         summary, findings = self.scan(f.home)
         self.assertEqual((summary["total"], summary["affected"]), (4, 1))
-        self.assertEqual([(r["code"], r["id"]) for r in findings], [("conflict", "kept")])
+        self.assertEqual([(r["code"], r["id"]) for r in findings if r["id"]], [("conflict", "kept")])
 
     def test_ambiguous_map_keeps_the_two_catalogs_separate(self):
         f = self.f
