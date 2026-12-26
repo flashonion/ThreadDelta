@@ -84,6 +84,37 @@ def _rebuild(x, old):
         return choice, app.paths["folder"]
 
 
+def _browse_from_gui(x):
+    show = ui.MembersDialog.show
+    checked = []
+
+    def inspect(dialog):
+        def select():
+            try:
+                def choose(i):
+                    dialog.projects.current(i)
+                    dialog.projects.event_generate("<<ComboboxSelected>>")
+                    dialog.window.update_idletasks()
+
+                choose(0)
+                _check(set(dialog.tree.get_children()) == set(x.ids), "Wrong membership inventory")
+                _check(not dialog.report["titles"], "Read titles without consent")
+                dialog.query.set(x.ids[13])
+                _check(dialog.tree.get_children() == (x.ids[13],), "Filter mismatch")
+                choose(1)
+                _check(set(dialog.tree.get_children()) == set(x.controls), "Wrong unassigned group")
+                checked.append(True)
+            finally:
+                dialog.close()
+        dialog.window.after(300, select)
+        return show(dialog)
+
+    with _assistant(x.home) as (app, click), patch.object(ui.MembersDialog, "show", inspect):
+        click(app.members)
+        _check(checked and not app.selection and app.primary.instate(["disabled"]), "Invalid browse state")
+    print("Windows GUI: found 39 members and two controls without a supplied ID list.")
+
+
 def _audit_from_gui(x):
     """A fresh launch, no batch selected. Drive the native modal and worker."""
     show = ui.AuditDialog.show
@@ -173,6 +204,7 @@ def exercise():
         choice, batch = _rebuild(x, old)
         _check(ps.snapshot(batch) == before, "Original backup disagrees")
         _restart(x, choice, True)
+        _browse_from_gui(x)
         _audit_from_gui(x)
         _reopen_and_undo(x, batch)
         print("Windows GUI: compatibility, review, rebuild, reopen, recheck and undo passed.")

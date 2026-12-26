@@ -107,6 +107,27 @@ class GuiTests(unittest.TestCase):
         self.assertFalse(self.enabled(a.primary))
         self.assertTrue(self.enabled(a.audit))
 
+    def test_browse_chats_cannot_arm_a_restore(self):
+        a = self.app
+        self.load(preview())
+        self.consent()
+        a.titles.get.return_value = True
+        a.browse_members()
+        self.assertFalse(self.enabled(a.members))
+        self.assertEqual(a.pool.submit.call_args.args, (self.backend.members, Path("test-home"), True))
+        a.titles.set.assert_called_with(False)
+        report = dict(projects=[])
+        with patch.object(ui, "MembersDialog") as dialog:
+            self.finish(report)
+            dialog.assert_called_once_with(self.root, a.tr, Path("test-home"), report)
+            dialog.return_value.show.assert_called_once()
+        self.assertTrue(self.enabled(a.members))
+        self.assertFalse(self.enabled(a.primary))
+        self.assertIsNone(a.selection)
+        self.assertIsNone(a.paths["checklist"])
+        a.run("apply")
+        self.assertEqual(a.pool.submit.call_count, 2)
+
     def test_batch_review_and_restart(self):
         a = self.app
         self.load(preview())

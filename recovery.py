@@ -497,6 +497,11 @@ def audit_targets(home):
     return targets(home)
 
 
+def members(home, titles=False):
+    from recovery_members import browse
+    return browse(home, titles)
+
+
 @public
 def rehearsal():
     from recovery_demo import rehearsal as run_demo

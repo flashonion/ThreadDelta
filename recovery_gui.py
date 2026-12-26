@@ -9,6 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from recovery_picker import Picker, error_text, fit_screen, scroll_form
 from recovery_audit_ui import AuditDialog
+from recovery_members_ui import MembersDialog
 
 
 GREEN, INK, PAPER = "#086655", "#183632", "#f4f6f3"
@@ -68,7 +69,7 @@ class Assistant:
         head.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 10))
         ttk.Label(head, text="ThreadDelta", font=("TkDefaultFont", 17, "bold"),
                   foreground=GREEN).pack(side="left")
-        ttk.Label(head, text="0.8 beta", foreground=MUTED).pack(side="left", padx=8)
+        ttk.Label(head, text="0.9 beta", foreground=MUTED).pack(side="left", padx=8)
         self.lang = ttk.Button(head, text=tr("English", "中文"), command=self.switch_language)
         self.lang.pack(side="right")
         self.demo = ttk.Button(head, text=tr("试恢复 39 条（模拟）", "Try a 39-chat rehearsal"),
@@ -89,7 +90,7 @@ class Assistant:
             self.audit = ttk.Button(nav, text=tr("只读核对 ID…", "Check IDs (read-only)…"),
                                     command=self.audit_ids)
             self.audit.pack(side="left", padx=(0, 5))
-            self.export = ttk.Button(nav, text=tr("导出只读快照…", "Save read-only snapshot…"),
+            self.export = ttk.Button(nav, text=tr("导出只读快照…", "Save snapshot…"),
                                      command=self.snapshot)
             self.export.pack(side="right")
 
@@ -146,6 +147,9 @@ class Assistant:
             self.manual = ttk.Button(sources, text=tr("粘贴已核实的 ID…", "Paste verified IDs…"),
                                      command=lambda: self.find_chats(True))
             self.manual.pack(side="left")
+            self.members = ttk.Button(actions, text=tr("只读浏览项目会话…", "Browse chats (read-only)…"),
+                                      command=self.browse_members)
+            self.members.pack(side="left", padx=(0, 8))
             self.with_titles = ttk.Checkbutton(actions, variable=self.titles,
                                                text=tr("在核对时读取标题", "Read titles for review"))
             self.with_titles.pack(side="left")
@@ -319,6 +323,9 @@ class Assistant:
             line(tr("找到多个匹配项目，请从「目标项目」列表选一个，再核对项目 ID 和路径。",
                     "Several projects match. Select a destination above and check its ID and folders."), "title")
         else:
+            line(tr("想知道项目里还有哪些会话？", "Which chats still belong to a project?"), "title")
+            line(tr("完全退出 Codex，确认数据目录。点「只读浏览项目会话…」查看归档、未归属或两端归属不一致的会话，无需 ID 清单。",
+                    "Quit Codex and confirm the profile. Browse chats (read-only) lists archived chats, unassigned IDs and differences between stores. No ID list needed."))
             line(tr("已经手动恢复？", "Already restored your chats?"), "title")
             line(tr("完全退出 Codex，核对上方目录，点「只读核对 ID…」并粘贴原始 ID 清单。无需恢复记录。",
                     "Quit Codex, confirm the folder above and choose Check IDs (read-only) to compare your original list. No recovery batch needed."))
@@ -353,6 +360,7 @@ class Assistant:
         else:
             enable(self.export)
             enable(self.audit, home)
+            enable(self.members, home)
             enable(self.inspect, home)
             enable(self.find, home)
             enable(self.rebuild, home)
@@ -417,8 +425,14 @@ class Assistant:
             self.run("preview")
 
     def audit_ids(self):
+        self.read_only("audit_targets")
+
+    def browse_members(self):
+        self.read_only("members", self.titles.get() is True)
+
+    def read_only(self, op, *args):
         home = self.paths["home"]
-        if self.busy or self.history or not home:
+        if self.busy or self.history or not home or op not in ("audit_targets", "members"):
             return
         # The independent check never supplies a plan or consent for a write.
         self.ack.set(False)
@@ -427,7 +441,7 @@ class Assistant:
         self.choices, self.index, self.error, self.result = [], -1, None, None
         self.selection, self.paths["checklist"] = None, None
         self.build()
-        self.submit("audit_targets", home)
+        self.submit(op, home, *args)
 
     def find_chats(self, inventory=False, *, rebuild=False):
         home = self.paths["home"]
@@ -551,10 +565,11 @@ class Assistant:
         if op == "scan":
             self.finish_scan(future)
             return
-        if op == "audit_targets":
+        if op in ("audit_targets", "members"):
             try:
                 items = future.result()
-                AuditDialog(self.root, self.tr, self.paths["home"], items).show()
+                dialog = MembersDialog if op == "members" else AuditDialog
+                dialog(self.root, self.tr, self.paths["home"], items).show()
             except self.core.RecoveryError as exc:
                 self.error = error_text(self.tr, exc)
             except Exception as exc:

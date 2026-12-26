@@ -9,6 +9,7 @@ import recovery_audit as audit
 from recovery_demo import sample_profile
 from recovery_home import detect_home
 from recovery_picker import Picker
+from recovery_members_ui import MembersDialog
 from recovery_store import require
 
 
@@ -80,6 +81,13 @@ def _exercise(assistant, missing):
             app.primary.invoke()
             wait()
             require(app.history and app.result["verified"] == 39)
+            browser = MembersDialog(root, app.tr, home, recovery.members(home))
+            browser.projects.current(0)
+            browser.change()
+            require(set(browser.tree.get_children()) == set(chosen), "Project member list mismatch.")
+            browser.query.set(chosen[-1])
+            require(browser.tree.get_children() == (chosen[-1],), "Member search failed.")
+            browser.close()
             dest, = recovery.audit_targets(home)
             for ids, count in [(chosen, 39), (chosen[:-1] + controls[:1], 38)]:
                 report = audit.check(home, dest["target"], dest["server"], dest["roots"], "\n".join(ids))

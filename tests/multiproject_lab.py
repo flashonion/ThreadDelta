@@ -98,6 +98,17 @@ def _run(base, binary):
                 for tid in group:
                     _read_chat(rpc, tid, None if i == undone else server[i])
         _standalone(home / store.SERVER)
+        inventory = core.members(home)
+        _check(inventory["paired"] == 23 and not inventory["pending"], "Project catalog disagreement")
+        by_root = {p["roots"][0]: p["rows"] for p in inventory["projects"] if p["kind"] == "paired"}
+        free, = [p for p in inventory["projects"] if p["kind"] == "unassigned"]
+        _check({r["id"] for r in free["rows"]} == (set() if undone is None else set(groups[undone])),
+               "Wrong projectless chat list")
+        for i, folder in enumerate(folders):
+            expected = set() if i == undone else set(groups[i])
+            _check({r["id"]: r["status"] for r in by_root[str(folder)]} == dict.fromkeys(expected, "both"),
+                   "The ID-free inventory disagrees with the server")
+        print("Member browser matched 23 projects and 294 records after restart.")
         choices = {item["target"]: item for item in audit.targets(home)}
         _check(set(choices) == set(desktop), "Unexpected Desktop project list")
         for i, key in enumerate(desktop):
