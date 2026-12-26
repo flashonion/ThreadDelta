@@ -12,7 +12,9 @@ import errno
 import json
 import os
 from pathlib import Path
+import queue
 import select
+import threading
 import shutil
 import sqlite3
 import subprocess
@@ -43,6 +45,25 @@ def _block_network():
         raise RuntimeError("Could not activate network restrictions")
 
 
+def _windows_lines(stream):
+    # Windows select() cannot wait on anonymous pipes.
+    lines = queue.Queue()
+
+    def pump():
+        for line in stream:
+            lines.put(line)
+        lines.put(b"")
+
+    threading.Thread(target=pump, daemon=True).start()
+
+    def read(method):
+        try:
+            return lines.get(timeout=20)
+        except queue.Empty as exc:
+            raise TimeoutError(method) from exc
+    return read
+
+
 @contextmanager
 def _server(binary, home, repo):
     data = str(home / ".codex")
@@ -52,8 +73,18 @@ def _server(binary, home, repo):
     args = [binary, "app-server", "--stdio", "--disable", "plugins",
             "-c", "analytics.enabled=false", "-c", "feedback.enabled=false",
             "-c", "check_for_update_on_startup=false"]
-    with subprocess.Popen(args, cwd=repo, env=env, preexec_fn=_block_network,
+    guard = _block_network
+    if sys.platform == "win32":
+        # Disposable GitHub-hosted runner only, with no user profile or API keys.
+        if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+            raise RuntimeError("Use the Windows integration job")
+        guard = None
+        env.update(USERPROFILE=str(home), TEMP=str(home / "tmp"), TMP=str(home / "tmp"),
+                   LOCALAPPDATA=str(home / "AppData" / "Local"), APPDATA=str(home / "AppData" / "Roaming"),
+                   SystemRoot=os.environ["SystemRoot"], PATH=str(Path(os.environ["SystemRoot"]) / "System32"))
+    with subprocess.Popen(args, cwd=repo, env=env, preexec_fn=guard,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+        read = _windows_lines(proc.stdout) if sys.platform == "win32" else None
         pending = b""
         sequence = 0
 
@@ -69,9 +100,9 @@ def _server(binary, home, repo):
                 return
             while True:
                 while b"\n" not in pending:
-                    if not select.select([proc.stdout], [], [], 12)[0]:
+                    if read is None and not select.select([proc.stdout], [], [], 12)[0]:
                         raise TimeoutError(method)
-                    block = os.read(proc.stdout.fileno(), 65536)
+                    block = read(method) if read else os.read(proc.stdout.fileno(), 65536)
                     if not block:
                         raise RuntimeError("App-server exited during " + method)
                     pending += block
@@ -85,7 +116,7 @@ def _server(binary, home, repo):
         try:
             hello = rpc("initialize", clientInfo=dict(name="threaddelta", version="0.3"),
                         capabilities=dict(experimentalApi=True))
-            if hello["codexHome"] != data:
+            if not Path(hello["codexHome"]).samefile(data):
                 raise RuntimeError("Unexpected Codex home")
             rpc("initialized")
             yield rpc

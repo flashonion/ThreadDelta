@@ -52,7 +52,8 @@ def _restart(x, preview, restored):
         _check_server(rpc, members, free, sid)
         project = rpc("project/read", projectId=sid)["project"]
         _check(project["id"] == sid and project["name"] == preview["name"]
-               and project["roots"] == [dict(path=str(x.repo))] and not project["metadata"],
+               and len(project["roots"]) == 1 and Path(project["roots"][0]["path"]).samefile(x.repo)
+               and not project["metadata"],
                "Expected a fresh unlinked project for the original folder")
         for tid in x.ids + x.controls:
             thread = rpc("thread/read", threadId=tid, includeTurns=False)["thread"]

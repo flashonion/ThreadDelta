@@ -52,8 +52,8 @@ def _browser_check(js, data):
 class _RecoveryLab:
     target = "replacement-local"
 
-    def __init__(self, base):
-        self.binary = shutil.which("codex") or "/opt/codex/bin/codex"
+    def __init__(self, base, binary=None):
+        self.binary = binary or shutil.which("codex") or "/opt/codex/bin/codex"
         self.home = base / ".codex"
         self.repo = base / "repository"
         other = base / "unrelated"
