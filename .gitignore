@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+*.jsonl
+*.jsonl.zst
+thread-delta-*.json
+*.sqlite*
+.env
+.DS_Store
