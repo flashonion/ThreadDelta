@@ -4,7 +4,9 @@ You copied 105 Codex or Claude Code chat files. The new folder has 105 too. Did 
 
 ThreadDelta compares the session IDs and file contents on both sides of a move. Open one HTML file locally in desktop Chrome or Edge. No install, sign-in or uploads.
 
-**[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Single HTML file](./ThreadDelta.html) · [Report a field test](https://github.com/flashonion/ThreadDelta/issues/new?template=field-test.md) · [中文使用说明](#中文)
+**[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Single HTML file](./ThreadDelta.html) · [Leave a quick comment](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
+
+**Could you try the beta?** I’ve tested it with synthetic files. If you have a backup, I’d love to know whether the results agree with what you see in your folders. If you get stuck before that, [tell me where](https://github.com/flashonion/ThreadDelta/issues/1). I’ll use the replies to improve file detection and make the instructions clearer. One sentence is enough. Please keep your files private.
 
 1. Extract the ZIP and open **ThreadDelta.html**. For the single file, click GitHub’s **Download raw file** icon first.
 2. Click **Try a demo**. Both folders contain seven files. Open **Review** to see the four IDs that need attention.
@@ -56,14 +58,14 @@ Contributions are welcome. For an unsupported filename, provide a synthetic exam
 
 ## 中文
 
-**[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [提交试用反馈](https://github.com/flashonion/ThreadDelta/issues/new?template=field-test.md)
+**[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
 
-解压后双击 **ThreadDelta.html**。两个文件夹数量一致时，仍有可能少了旧会话，又多了新会话。可以先用内置示例体验这一情况。
+**想请你帮忙试试这个早期版本。** 目前只用模拟文件测过。如果你手里有备份，想知道工具的结果跟你手动核对的一不一样。哪怕还没跑完，告诉我卡在哪一步也很有用。我会按反馈改进文件识别和操作说明。
 
 - Codex 通常选 `~/.codex/sessions`，归档目录 `~/.codex/archived_sessions` 单独核对。
 - Claude Code 通常选 `~/.claude/projects`。Windows 的 `~` 指个人主目录，macOS 可在目录选择框按 Command + Shift + G 输入路径。
 - 浏览器的目录选择框可能使用“上传”字样。文件由本地页面读取，程序不会联网。推荐保留两份原件并在应用中另行确认重要对话。
 
-用桌面浏览器打开 ThreadDelta.html，点右上角切换语言，然后点“试用示例”。真实核对时先关闭写入会话的程序。A 选旧目录，B 选复制后的目录。跨电脑可先在 A 导出清单，再到新电脑导入清单并选择 B。清单含文件 ID 和指纹，请自行保管。仅检查受支持的本地文件，结果无法保证完整恢复。保留原件，并在应用里打开重要会话核实。
+解压后用桌面浏览器打开 **ThreadDelta.html**，点“试用示例”就能看到两边文件总数相同却漏拷了旧会话的情况。真实核对时先关闭写入会话的程序。A 选旧目录，B 选复制后的目录。跨电脑可先在 A 导出清单，再到新电脑导入清单并选择 B。清单含文件 ID 和指纹，请自行保管。仅检查受支持的本地文件，结果无法保证完整恢复。保留原件，并在应用里打开重要会话核实。
 
-反馈时只需说明系统、工具、使用场景和结果是否改变了你的操作。请勿上传聊天记录、清单、真实路径或任何账号数据。
+[直接在这里留言](https://github.com/flashonion/ThreadDelta/issues/1)，说一句你最希望先改哪里就行。请勿上传聊天记录、清单、真实路径或任何账号数据。
