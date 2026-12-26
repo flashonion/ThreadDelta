@@ -45,7 +45,7 @@ jobs:
         run: python -B tests/native_download.py
 
   mac-chrome:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 7
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
