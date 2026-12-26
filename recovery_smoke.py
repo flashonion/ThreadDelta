@@ -1,0 +1,81 @@
+"""Exercise the frozen program with Tk and two temporary databases only."""
+import os
+import time
+import tkinter as tk
+
+import project_snapshot as ps
+import recovery
+from recovery_demo import sample_profile
+from recovery_home import detect_home
+from recovery_picker import Picker
+from recovery_store import require
+
+
+def exercise(assistant):
+    with sample_profile() as (home, _, old, chosen, controls):
+        # Limit discovery to this process's disposable home.
+        saved = {k: os.environ.get(k) for k in ("CODEX_HOME", "CODEX_SQLITE_HOME")}
+        try:
+            for name in saved:
+                os.environ[name] = str(home)
+            found = detect_home()
+            require(found == home, "The disposable home was not detected.")
+        finally:
+            for name, previous in saved.items():
+                if previous is None:
+                    del os.environ[name]
+                else:
+                    os.environ[name] = previous
+
+        errors = []
+        root = tk.Tk()
+        root.withdraw()
+        root.report_callback_exception = lambda *args: errors.append(args)
+        app = assistant(root, recovery, home=found)
+
+        def wait():
+            deadline = time.monotonic() + 20
+            while app.busy and not errors and time.monotonic() < deadline:
+                root.update()
+                time.sleep(0.01)
+            require(not errors and not app.busy and not app.error, "Tk or worker failure.")
+
+        try:
+            before = ps.snapshot(home)
+            manual = Picker(root, app.tr, recovery.scan(home), True)
+            manual.paste.insert("1.0", chosen[0])
+            root.update()
+            manual.preview.invoke()
+            require(manual.result and len(manual.result[0]["entries"]) == 1, "ID input failed.")
+            app.switch_language()
+            picker = Picker(root, app.tr, recovery.scan(home, old))
+            root.update()
+            require(len(picker.entries) == 39 and not picker.selected, "Wrong initial selection.")
+            picker.priors.invoke()
+            require(picker.selected == set(chosen[:21]), "Unexpected inclusion of folder hints.")
+            picker.query.set(chosen[-1])
+            require(picker.visible == [chosen[-1]], "Search failed.")
+            picker.query.set("")
+            for key in chosen[21:]:
+                picker.toggle(key)
+            picker.preview.invoke()
+            app.selection = picker.result
+            require(app.selection and app.paths["home"] == home, "Review did not return a batch.")
+            app.run("preview")
+            wait()
+            require(app.choice["pending"] == 39 and app.primary.instate(["disabled"]))
+            app.confirm.invoke()
+            app.primary.invoke()
+            wait()
+            require(app.history and app.result["verified"] == 39)
+            require(ps.snapshot(home)["desktop"][ps.PROJECTLESS] == controls)
+            require(recovery.latest_batch(home) == app.paths["folder"])
+            app.confirm.invoke()
+            app.primary.invoke()
+            wait()
+            require(app.checked and app.result["verified"] == 39)
+            require(recovery.undo(home, recovery.latest_batch(home))["changed"] == 39)
+            require(ps.snapshot(home) == before, "Undo mismatch.")
+        finally:
+            app.pool.shutdown(wait=True)
+            root.destroy()

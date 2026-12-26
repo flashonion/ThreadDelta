@@ -2,9 +2,12 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import locale
+import sys
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+
+from recovery_picker import Picker
 
 
 GREEN, INK, PAPER = "#086655", "#183632", "#f4f6f3"
@@ -17,17 +20,21 @@ def display(value):
 
 
 class Assistant:
-    def __init__(self, root, backend):
+    def __init__(self, root, backend, home=None):
         self.root, self.core = root, backend
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.busy = self.history = self.checked = False
         self.chinese = (locale.getlocale()[0] or "").lower().startswith(("zh", "chinese"))
-        self.paths = dict(home=None, checklist=None, folder=None)
+        self.paths = dict(home=home, checklist=None, folder=None)
+        self.detected = home
+        self.selection = None
+        self.inventory = False
+        self.titles = tk.BooleanVar(root, value=False)
         self.choices, self.index = [], -1
         self.ack = tk.BooleanVar(root, value=False)
         self.result = self.error = None
-        root.minsize(640, 520)
-        root.geometry("880x690")
+        root.minsize(700, 540)
+        root.geometry("900x686")
         root.protocol("WM_DELETE_WINDOW", self.close)
         style = ttk.Style(root)
         if "clam" in style.theme_names():
@@ -37,6 +44,8 @@ class Assistant:
         style.configure("Go.TButton", background=GREEN, foreground="white", borderwidth=0)
         style.map("Go.TButton", background=[("disabled", "#cbdbd5"), ("active", "#054f43")],
                   foreground=[("disabled", "#496a60")])
+        style.configure("Treeview", rowheight=29, background="white", fieldbackground="white")
+        style.map("Treeview", background=[("selected", GREEN)], foreground=[("selected", "white")])
         style.configure("TEntry", padding=6)
         style.configure("TCombobox", padding=5)
         style.configure("TProgressbar", background=GREEN, troughcolor="#dae6e1")
@@ -59,6 +68,7 @@ class Assistant:
         head.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 10))
         ttk.Label(head, text="ThreadDelta", font=("TkDefaultFont", 17, "bold"),
                   foreground=GREEN).pack(side="left")
+        ttk.Label(head, text="0.5 beta", foreground=MUTED).pack(side="left", padx=8)
         self.lang = ttk.Button(head, text=tr("English", "中文"), command=self.switch_language)
         self.lang.pack(side="right")
         self.demo = ttk.Button(head, text=tr("试恢复 39 条（模拟）", "Try a 39-chat rehearsal"),
@@ -80,18 +90,28 @@ class Assistant:
                                      command=self.snapshot)
             self.export.pack(side="right")
 
-        self.labels = {"home": tr("Codex 数据目录", "Codex home"),
+        else:
+            self.latest = ttk.Button(nav, text=tr("查找最近批次", "Find latest batch"),
+                                     command=lambda: self.submit("latest_batch", self.paths["home"]))
+            self.latest.pack(side="right")
+        detected = self.detected and self.detected == self.paths["home"]
+        self.labels = {"home": tr("已识别目录", "Detected home") if detected else tr("Codex 数据目录", "Codex home"),
                        "checklist": tr("私有清单", "Checklist"),
                        "folder": tr("恢复记录目录", "Batch folder")}
         self.pickers = []
         for row, key in enumerate(("home", "folder" if self.history else "checklist"), 2):
             ttk.Label(f, text=self.labels[key]).grid(row=row, column=0, sticky="w", padx=(0, 10))
             path = ttk.Entry(f)
-            path.insert(0, str(self.paths[key] or ""))
+            value = self.paths[key]
+            if key == "checklist" and self.selection:
+                n = len(self.selection[0]["entries"])
+                value = tr(f"已在本窗口核对 {n} 条 · 仅存在内存中", f"{n} chats reviewed here · In memory only")
+            path.insert(0, str(value or ""))
             path.configure(state="readonly")
             path.grid(row=row, column=1, sticky="ew", padx=(0, 6), pady=3)
             path.xview_moveto(1.0)
-            button = ttk.Button(f, text=tr("选择…", "Browse…"), command=lambda k=key: self.pick(k))
+            label = tr("导入清单…", "Import list…") if key == "checklist" else tr("选择…", "Browse…")
+            button = ttk.Button(f, text=label, command=lambda k=key: self.pick(k))
             button.grid(row=row, column=2, sticky="ew")
             self.pickers.append(button)
 
@@ -109,8 +129,20 @@ class Assistant:
             self.preview = ttk.Button(f, text=tr("刷新预览", "Refresh"), command=lambda: self.run("preview"))
             self.preview.grid(row=4, column=2, sticky="ew")
 
-        self.progress = ttk.Progressbar(f, mode="indeterminate")
-        self.progress.grid(row=5, column=0, columnspan=3, sticky="ew", pady=8)
+        actions = ttk.Frame(f)
+        actions.grid(row=5, column=0, columnspan=3, sticky="ew", pady=8)
+        if not self.history:
+            self.find = ttk.Button(actions, text=tr("从旧记录找回…", "Find from backup…"),
+                                   style="TButton" if self.choice else "Go.TButton", command=self.find_chats)
+            self.find.pack(side="left")
+            self.manual = ttk.Button(actions, text=tr("粘贴已核实的 ID…", "Paste verified IDs…"),
+                                     command=lambda: self.find_chats(True))
+            self.manual.pack(side="left", padx=5)
+            self.with_titles = ttk.Checkbutton(actions, variable=self.titles,
+                                               text=tr("在核对时读取标题", "Read titles for review"))
+            self.with_titles.pack(side="left")
+        self.progress = ttk.Progressbar(actions, mode="indeterminate", length=85)
+        self.progress.pack(side="right", fill="x", expand=True, padx=(12, 0))
         panel = ttk.Frame(f)
         panel.grid(row=6, column=0, columnspan=3, sticky="nsew")
         self.detail = tk.Text(panel, height=8, width=20, wrap="char", font="TkDefaultFont",
@@ -173,6 +205,10 @@ class Assistant:
     def describe_batch(self, line):
         r, tr, phase = self.result, self.tr, self.phase
         status = r["status"]
+        if "dest" in r:
+            dest = r["dest"]
+            line(display(dest["name"]) + "    ·    " + display(dest["target"]), "title")
+            line("   ·   ".join(display(p) for p in dest["roots"]))
         line(tr("当前关联", "Currently assigned") + f"    {r['verified']} / {r['total']}", "title")
         if phase in ("prepared", "undoing"):
             line(tr("上次操作在写入完成标记前中断。", "The previous operation stopped before final confirmation."), "warn")
@@ -243,10 +279,12 @@ class Assistant:
                     "First time? Try the rehearsal above. It uses a temporary profile and never reads your Codex files."))
             line(tr("1. 在桌面应用中确认原目录已有目标项目，然后完全退出 Codex。",
                     "1. Make sure the destination project exists for the original folder. Quit Codex completely."))
-            line(tr("2. 选择同时包含 .codex-global-state.sqlite 和 state_5.sqlite 的 .codex 目录。",
-                    "2. Select the .codex folder containing .codex-global-state.sqlite and state_5.sqlite."))
-            line(tr("3. 选择 ThreadDelta.html 中保存的私有 JSON 清单。核对目标和每条会话后再恢复。",
-                    "3. Choose the private JSON checklist saved in ThreadDelta.html. Review the target and every ID before restoring."))
+            line(tr("2. 核对上方目录。若未识别，请选含两份数据库的 .codex 文件夹。",
+                    "2. Check the folder above. If empty, select the .codex folder that contains both databases."))
+            line(tr("3. 点「从旧记录找回」，载入故障前的 .codex-global-state.json、JSON 备份或项目快照。已有名单也可直接粘贴 ID 或导入清单。",
+                    "3. Select Find from backup and open an earlier .codex-global-state.json, JSON backup or project snapshot. You can also paste verified IDs or import a reviewed checklist."))
+            line(tr("先备份整个目录。选中会话只会生成预览，确认恢复后才会修改本地数据库。",
+                    "Keep a separate profile backup. Selection opens a preview. Only a confirmed restore changes memberships."), "warn")
         t.configure(state="disabled")
         self.controls()
 
@@ -260,12 +298,16 @@ class Assistant:
         for widget in [self.lang, self.demo, *self.tabs, *self.pickers]:
             enable(widget)
         if self.history:
+            enable(self.latest, home)
             can_review = home and self.paths["folder"]
             for op in ("resume", "undo"):
                 enable(getattr(self, op), can_review and self.ack.get() and self.can_change(op))
         else:
             enable(self.export)
-            enable(self.preview, home and self.paths["checklist"])
+            enable(self.find, home)
+            enable(self.manual, home)
+            enable(self.with_titles, home)
+            enable(self.preview, home and (self.selection or self.paths["checklist"]))
             self.combo.configure(state="readonly" if ready and self.choices else "disabled")
             can_review = self.choice and self.choice["pending"] > 0
         enable(self.confirm, can_review)
@@ -306,12 +348,49 @@ class Assistant:
             return
         if key == "home" and self.paths["home"] and self.paths["home"] != Path(path):
             self.paths["folder"] = None
+        if key in ("home", "checklist"):
+            self.selection = None
+            if key == "home":
+                self.titles.set(False)
         self.paths[key] = Path(path)
         self.choices, self.index, self.error, self.result = [], -1, None, None
         self.checked = False
         self.ack.set(False)
         self.build()
         if not self.history and self.paths["home"] and self.paths["checklist"]:
+            self.run("preview")
+
+    def find_chats(self, inventory=False):
+        home = self.paths["home"]
+        if self.busy or self.history or not home:
+            return
+        baseline = None
+        if not inventory:
+            path = filedialog.askopenfilename(parent=self.root, title=self.tr(
+                "故障前的项目记录或快照", "Earlier project records or snapshot"),
+                filetypes=[("JSON / BAK", ("*.json", "*.bak")), ("All files", "*")])
+            if not path:
+                return
+            baseline = Path(path)
+        self.inventory = inventory
+        self.selection, self.paths["checklist"] = None, None
+        self.choices, self.index, self.error = [], -1, None
+        self.ack.set(False)
+        self.build()
+        self.submit("scan", home, baseline, bool(self.titles.get()) and not inventory)
+
+    def finish_scan(self, future):
+        self.controls()
+        try:
+            choices = future.result()
+            dialog = Picker(self.root, self.tr, choices, self.inventory)
+            self.selection = dialog.show()
+        except self.core.RecoveryError as exc:
+            self.error = str(exc)
+        except Exception as exc:
+            self.error = self.tr("无法打开核对窗口。", "Could not open review.") + f" ({type(exc).__name__})"
+        self.build()
+        if self.selection:
             self.run("preview")
 
     def snapshot(self):
@@ -336,6 +415,8 @@ class Assistant:
 
     def run(self, op):
         home, plan, folder = (self.paths[k] for k in ("home", "checklist", "folder"))
+        if self.selection:
+            plan = self.selection[0]
         if self.busy or not home or (op != "preview" and not self.ack.get()):
             return
         if op in ("verify", "undo", "resume"):
@@ -382,6 +463,9 @@ class Assistant:
             return
         self.busy = False
         self.progress.stop()
+        if op == "scan":
+            self.finish_scan(future)
+            return
         if op == "rehearsal":
             self.controls()
             try:
@@ -405,7 +489,13 @@ class Assistant:
         self.choices, self.index = [], -1
         try:
             data = future.result()
-            if op == "preview":
+            if op == "latest_batch":
+                self.paths["folder"] = data
+            elif op == "preview":
+                if self.selection:
+                    # Never substitute another project, even one sharing the same roots.
+                    _, target, server = self.selection
+                    data = [c for c in data if c["target"] == target and c["server"] == server]
                 self.choices = data
                 if len(data) == 1:
                     self.index = 0
@@ -419,6 +509,7 @@ class Assistant:
                 self.checked = op == "verify"
                 if op == "apply" and data.get("folder"):
                     self.paths["folder"] = Path(data["folder"])
+                    self.selection = None
         except self.core.RecoveryError as exc:
             self.error = str(exc)
             if getattr(exc, "folder", None):
@@ -449,15 +540,28 @@ class Assistant:
 
 
 def main():
-    import sys
     import recovery
+    from recovery_home import detect_home
+    if sys.argv[1:] == ["--self-test"]:
+        from recovery_smoke import exercise
+        try:
+            exercise(Assistant)
+        except Exception:
+            if not getattr(sys, "frozen", False):
+                raise
+            sys.exit(1)
+        return
     root = tk.Tk()
     if sys.version_info < (3, 11):
         root.withdraw()
         messagebox.showerror("ThreadDelta", "Please use Python 3.11 or later. 请使用 Python 3.11 或更高版本。", parent=root)
         root.destroy()
         sys.exit(1)
-    Assistant(root, recovery)
+    if sys.platform == "win32":
+        icon = Path(__file__).resolve().parent / "assets" / "threaddelta.ico"
+        if icon.is_file():
+            root.iconbitmap(str(icon))
+    Assistant(root, recovery, detect_home())
     root.mainloop()
 
 

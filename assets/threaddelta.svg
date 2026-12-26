@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 40 40" fill="none">
+  <title>ThreadDelta</title>
+  <defs>
+    <linearGradient id="tile" x1="6" y1="0" x2="34" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0b7863"/>
+      <stop offset=".6" stop-color="#075e50"/>
+      <stop offset="1" stop-color="#044a42"/>
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="11" fill="url(#tile)"/>
+  <g stroke-linecap="round" stroke-width="3.4">
+    <path d="M9 11h6C23 11 22 29 30 29" stroke="#bcf6d4"/>
+    <path d="M9 29h6C23 29 22 11 30 11" stroke="#e5fff3"/>
+  </g>
+  <circle cx="30" cy="11" r="4" fill="#fcc66f"/>
+</svg>

@@ -10,3 +10,7 @@ thread-delta-*.json
 *.json.bak
 .threaddelta-recovery/
 receipt.json
+build/
+dist/
+*.spec
+.venv/

@@ -1,5 +1,5 @@
 """Run a complete recovery rehearsal on a new disposable SQLite profile."""
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -9,13 +9,12 @@ import recovery_store as store
 import project_snapshot as ps
 
 
-def rehearsal():
-    # This entry point intentionally takes no arguments or user file paths.
-    import recovery as core
-
+@contextmanager
+def sample_profile():
+    """Own every path. No user paths are accepted by the rehearsal."""
     with tempfile.TemporaryDirectory(prefix="threaddelta-demo-") as temp:
         base = Path(temp).resolve()
-        home, root = base / "profile", base / "Atlas"
+        home, root = base / "Test profile 数据", base / "Atlas"
         home.mkdir()
         root.mkdir()
         ids = [str(uuid.uuid4()) for _ in range(41)]
@@ -53,6 +52,18 @@ def rehearsal():
                     entries=[dict(id=key, evidence="prior" if i < 21 else "hint")
                              for i, key in enumerate(chosen)])
         file.write_text(store.encode(plan), encoding="utf-8")
+        old = base / "original.json.bak"
+        old.write_text(store.encode({
+            ps.PROJECTS: {"old": dict(plan["original"], chatGptBacking={"id": "retired"})},
+            ps.ASSIGNMENTS: {key: dict(projectKind="local", projectId="old") for key in chosen[:21]},
+        }), encoding="utf-8")
+        yield home, file, old, chosen, controls
+
+
+def rehearsal():
+    import recovery as core
+    with sample_profile() as (home, file, old, chosen, controls):
+        target = "demo-desktop"
         before = ps.snapshot(home)
         choice, = core.preview(home, file)
         result = core.apply(home, file, target, choice["token"])

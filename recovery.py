@@ -70,6 +70,11 @@ def _plan(raw):
                               rootPaths=original["rootPaths"]))
 
 
+def _checklist(value):
+    """An in-memory selection follows the same validation as an imported plan."""
+    return _plan(value if isinstance(value, dict) else _read(value))
+
+
 def _under(cwd, paths):
     if not cwd or not Path(cwd).is_absolute():
         return False
@@ -153,7 +158,7 @@ def _choice(db, home, plan, data, rows, key):
 def preview(home, checklist):
     """Read-only preview. Each offered target must match both stores and every ID."""
     home = store.profile(home)
-    plan = _plan(_read(checklist))
+    plan = _checklist(checklist)
     with store.connect(home) as db:
         data, rows = _load(db, home, plan)
         _history(home, [e["id"] for e in plan["entries"]])
@@ -232,7 +237,7 @@ def _result(folder, data, states):
     reverted = all(pair == (("free", "free") if k in changed else ("target", "target"))
                    for k, pair in states.items())
     status = "restored" if done == len(states) else "reverted" if reverted else "partial"
-    return dict(folder=str(folder), status=status, verified=done, total=len(states),
+    return dict(folder=str(folder), status=status, verified=done, total=len(states), dest=data["dest"],
                 changed=len(changed), phase=data["phase"])
 
 
@@ -335,7 +340,7 @@ def _run(home, checklist=None, target=None, token=None, folder=None, action="app
     try:
         with store.connect(home, write=True) as db:
             if action == "apply":
-                plan = _plan(_read(checklist))
+                plan = _checklist(checklist)
                 data, rows = _load(db, home, plan)
                 sequence = _history(home, [e["id"] for e in plan["entries"]])
                 choice, dest, identity = _choice(db, home, plan, data, rows, target)
@@ -414,6 +419,28 @@ def export_snapshot(source, output, titles=False):
         raise RecoveryError("File already exists. Choose a new filename.") from exc
     return dict(file=str(output), desktop=snapshot["desktop"] is not None,
                 server=snapshot["server"] is not None)
+
+
+@public
+def scan(home, baseline=None, titles=False):
+    from recovery_review import scan as find
+    return find(home, baseline, titles)
+
+
+@public
+def latest_batch(home):
+    """Offer an unfinished operation first, then the highest sequence number."""
+    home = store.profile(home)
+    vault = home / store.VAULT
+    require(vault.is_dir() and vault.resolve() == vault and not vault.is_symlink(),
+            "No recovery folder found in this profile.")
+    batches = []
+    for folder in vault.iterdir():
+        if re.fullmatch("[0-9a-f]{32}", folder.name) and (folder / RECEIPT).exists():
+            _, data = _receipt(home, folder)
+            batches.append((data["phase"] in ("prepared", "undoing"), data["sequence"], folder))
+    require(batches, "No recovery batch found in this profile.")
+    return max(batches)[2]
 
 
 @public
