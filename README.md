@@ -4,9 +4,9 @@
 
 Did all your Codex or Claude Code sessions make it to the new computer? ThreadDelta checks local files for missing IDs, shorter copies, rewrites and archive moves. It runs offline in one HTML file. No install or sign-in.
 
-**[Windows recovery EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Single HTML file](./ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
+**[Windows recovery EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Offline checker](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
 
-1. Unzip and open **ThreadDelta.html** in desktop Chrome or Edge. For the single file, use GitHub’s **Download raw file** button.
+1. Download the offline checker or unzip the ZIP. Open **ThreadDelta.html** in desktop Chrome or Edge.
 2. Click **Try a demo**, then **Review**. Each side has seven files. Four IDs need a closer look.
 3. Click **Reset** to check a backup. Keep both copies until you’ve checked the flagged files and opened important chats in the app.
 
@@ -18,11 +18,11 @@ The demo runs in the HTML file. Use the desktop assistant or the included Python
 
 ### Restore a Codex project on Windows
 
-[Download ThreadDelta for Windows x64](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/ThreadDelta-Windows-x64.exe) · [SHA-256](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/SHA256SUMS.txt) · [Recovery guide](RECOVERY.md)
+[Download ThreadDelta for Windows x64](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/ThreadDelta-Windows-x64.exe) · [SHA-256](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/SHA256SUMS.txt) · [Recovery guide](RECOVERY.md)
 
 Open the standalone EXE and choose **Try a 39-chat rehearsal**. It backs up, restores and undoes a batch in temporary databases. No Python installation needed. This beta is unsigned.
 
-Keep an independent backup, quit Codex completely and check the detected profile. Use an earlier project snapshot or JSON backup.
+Fully quit Codex and check the detected profile. Choose **Check compatibility** for a read-only summary of the local databases, unassigned chats and eligible projects. If you plan to restore memberships, keep an independent backup and locate a pre-loss project snapshot or JSON backup.
 
 | What survived? | Choose |
 | --- | --- |
@@ -101,13 +101,13 @@ Contributions welcome. Please use fake IDs in filename examples, include a regre
 
 ## 中文
 
-**[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
+**[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[离线核对网页](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/ThreadDelta.html)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
 
 **项目从侧栏消失了？** 打开「项目归属」体验 39 条会话的案例。可以读取旧项目记录、筛选会话、保存清单，并在重启后逐条复核。可在桌面助手中导出数据库副本的只读快照。[中文操作步骤](PROJECT-CHECK.md#中文步骤)
 
-**[一键恢复项目归属](RECOVERY.md#中文步骤)** · Windows x64 用户直接打开 EXE，点「试恢复 39 条（模拟）」即可演练。这个测试版未签名，无需安装 Python。实际恢复前先备份，完全退出 Codex 并确认目录。原文件夹还在、项目已经消失时，点「重建消失的项目」。已有同目录的本地项目时，点「从旧记录找回」。载入故障前的记录，核对后再确认。实验性助手会修改两份本地数据库。撤销时保留新建项目。
+**[一键恢复项目归属](RECOVERY.md#中文步骤)** · Windows x64 用户直接打开 EXE，点「试恢复 39 条（模拟）」即可演练。这个测试版未签名，无需安装 Python。完全退出 Codex 并确认目录后，点「检查本机兼容性」，查看能核对的会话和项目数。实际恢复前请独立备份。原文件夹还在、项目已经消失时，点「重建消失的项目」。已有同目录的本地项目时，点「从旧记录找回」。载入故障前的记录，核对后再确认。实验性助手会修改两份本地数据库。撤销时保留新建项目。
 
-换电脑或整理备份时，可以用 ThreadDelta 找出漏拷、变短、被改写或移到归档的会话文件。解压后用桌面版 Chrome 或 Edge 打开 **ThreadDelta.html**，点「试用示例」和「待核实」，不用选自己的文件。
+换电脑或整理备份时，可以用 ThreadDelta 找出漏拷、变短、被改写或移到归档的会话文件。用桌面版 Chrome 或 Edge 打开 **ThreadDelta.html**，点「试用示例」和「待核实」，不用选自己的文件。
 
 1. 先关闭正在写入会话的应用，点「清空」。A 选原件，B 选副本。Codex 通常选 `~/.codex/sessions`，可用「追加目录」加入 `~/.codex/archived_sessions`。Claude Code 选 `~/.claude/projects`。两边选择相同范围。
 2. 跨电脑时，可在旧电脑导出 A 清单，带到新电脑导入，再选择 B 目录。也可以两台电脑各导出一份清单。遇到「更长，未核实」，用 B 的实际目录重新核对，就能区分末尾追加和内容改写。

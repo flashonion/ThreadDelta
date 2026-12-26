@@ -139,7 +139,7 @@ def _fake_rollout(home, thread_id, cwd):
     path = folder / ("rollout-%s-%s.jsonl" % (now.strftime("%Y-%m-%dT%H-%M-%S"), thread_id))
     meta = dict(id=thread_id, timestamp=date, cwd=str(cwd), source="cli",
                 originator="codex_cli_rs", cli_version="0.172.0-alpha.2", model_provider="openai")
-    event = dict(type="user_message", message="Synthetic record", images=[],
+    event = dict(type="user_message", message="Synthetic record " + thread_id, images=[],
                  local_images=[], text_elements=[])
     rows = [dict(timestamp=date, type="session_meta", payload=meta),
             dict(timestamp=date, type="event_msg", payload=event)]

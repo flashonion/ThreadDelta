@@ -11,7 +11,7 @@ import sqlite3
 import uuid
 
 from codex_sandbox import _check as _check_server, _server
-from recovery_lab import _check, _standalone, lab
+from recovery_lab import _check, _read_chat, _standalone, lab
 import project_snapshot as ps
 import recovery as core
 import recovery_review as review
@@ -56,10 +56,7 @@ def _restart(x, preview, restored):
                and not project["metadata"],
                "Expected a fresh unlinked project for the original folder")
         for tid in x.ids + x.controls:
-            thread = rpc("thread/read", threadId=tid, includeTurns=False)["thread"]
-            expected = sid if tid in members else None
-            _check(thread["id"] == tid and thread["projectId"] == expected,
-                   "Wrong thread association after restarting the server")
+            _read_chat(rpc, tid, sid if tid in members else None)
     _standalone(x.server)
     _standalone(x.desktop)
     with ps.offline_db(x.desktop) as db:

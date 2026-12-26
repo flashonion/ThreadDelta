@@ -6,6 +6,10 @@ on:
       - 'recovery*.py'
       - 'project_snapshot.py'
       - 'tests/*.py'
+      - 'tests/*.test.js'
+      - 'ThreadDelta.html'
+      - 'src/**'
+      - 'build.py'
       - 'assets/threaddelta.ico'
       - 'windows/**'
       - 'LICENSE'
@@ -29,6 +33,14 @@ jobs:
           architecture: x64
       - name: Check Python and bundled license notices
         run: ./windows/build.ps1 -CheckInputsOnly
+      - name: Test the checker and reproduce the offline HTML
+        run: |
+          node --test tests/engine.test.js tests/inventory.test.js tests/projects.test.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B build.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --exit-code -- ThreadDelta.html
+          if ($LASTEXITCODE) { throw 'Rebuild ThreadDelta.html before publishing.' }
       - name: Test Windows recovery and native GUI
         env:
           PYTHONUTF8: '1'
@@ -42,11 +54,18 @@ jobs:
         run: ./windows/test-codex.ps1
       - name: Build EXE and test restore with and without an existing project
         run: ./windows/build.ps1
+      - name: Package the offline checker as a single file
+        run: |
+          Copy-Item -LiteralPath ThreadDelta.html -Destination dist/ThreadDelta.html
+          $HtmlHash = (Get-FileHash -Algorithm SHA256 dist/ThreadDelta.html).Hash.ToLowerInvariant()
+          "$HtmlHash  ThreadDelta.html" | Add-Content -Encoding ascii dist/SHA256SUMS.txt
+          Write-Host "HTML SHA256 $HtmlHash"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ThreadDelta-Windows-x64
           path: |
             dist/ThreadDelta-Windows-x64.exe
+            dist/ThreadDelta.html
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
@@ -71,10 +90,12 @@ jobs:
         with:
           name: ThreadDelta-Windows-x64
           path: dist
-      - name: Confirm the exact tested executable
+      - name: Confirm both tested downloads
         working-directory: dist
         run: |
           test -s ThreadDelta-Windows-x64.exe
+          test -s ThreadDelta.html
+          grep -Eq '^[a-f0-9]{64}  ThreadDelta\.html$' <(tr -d '\r' < SHA256SUMS.txt)
           grep -Eq '^[a-f0-9]{64}  ThreadDelta-Windows-x64\.exe$' <(tr -d '\r' < SHA256SUMS.txt)
           sha256sum --check <(tr -d '\r' < SHA256SUMS.txt)
       - name: Create the Windows pre-release
@@ -82,5 +103,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create v0.7.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --latest=false --title "ThreadDelta v0.7.0-beta.1 · Verified local recovery and backup checks" \
-            --notes-file windows/v0.7.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/SHA256SUMS.txt
+            --prerelease --latest=false --title "ThreadDelta v0.7.0-beta.1 · Compatibility check and Windows recovery" \
+            --notes-file windows/v0.7.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/ThreadDelta.html dist/SHA256SUMS.txt

@@ -27,6 +27,16 @@ def _check(condition, message):
         raise AssertionError(message)
 
 
+def _read_chat(rpc, tid, expected):
+    """Read the body as well as the listing. Every disposable transcript is unique."""
+    row = rpc("thread/read", threadId=tid, includeTurns=True)["thread"]
+    messages = [part["text"] for turn in row["turns"] for item in turn["items"]
+                if item["type"] == "userMessage" for part in item["content"] if part["type"] == "text"]
+    _check(row["id"] == tid and row["projectId"] == expected,
+           "Wrong thread association after restarting the server")
+    _check(messages == ["Synthetic record " + tid], "The chat body is missing or belongs to another ID")
+
+
 def _standalone(path):
     # The stopped CLI can leave committed data in the WAL. Ask SQLite to
     # checkpoint this test database instead of removing any sidecars.
@@ -168,10 +178,8 @@ class _RecoveryLab:
         free = self.controls if restored else self.ids + self.controls
         with _server(self.binary, self.home.parent, self.repo) as rpc:
             _check_server(rpc, members, free, self.server_id)
-            for tid in (self.ids[0], self.ids[-1], self.controls[0]):
-                row = rpc("thread/read", threadId=tid, includeTurns=False)["thread"]
-                expected = self.server_id if tid in members else None
-                _check(row["projectId"] == expected, "Wrong membership after restart")
+            for tid in self.ids + self.controls:
+                _read_chat(rpc, tid, self.server_id if tid in members else None)
         _standalone(self.server)
         _standalone(self.desktop)
         raw = ps.snapshot(self.home)

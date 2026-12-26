@@ -76,7 +76,9 @@
     <div class="nums" id="pNumbers"></div>
     <p id="pNote" class="note"></p>
     <div id="pReview" class="bar">
-      <label class="flex"><input type="checkbox" id="pPriors"><span data-zh="勾选全部旧归属（含筛选隐藏项）" data-en="Select all previous members, including hidden rows"></span></label>
+      <label class="flex"><input type="checkbox" id="pPriors"><span data-zh="勾选本页旧归属" data-en="Select previous members on this page"></span></label>
+      <span id="pOffPage" class="sub" role="status"></span>
+      <button id="pClearSelected" data-zh="清空全部勾选" data-en="Clear all selections"></button>
       <button id="pSave" class="primary"></button>
     </div>
     <p id="pBlockedSave" role="alert" class="note" hidden data-zh="清单需要有效且不重复的原项目目录，每批最多 10,000 条。会话 ID 可用英文字母、数字、下划线和短横线，须以字母或数字开头且不超过 128 个字符。" data-en="Check for distinct, valid project folders and select up to 10,000 chats per batch. IDs must start with a letter or digit and use at most 128 letters, digits, underscores or hyphens."></p>

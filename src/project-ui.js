@@ -490,16 +490,21 @@
           "旧归属是历史证据。目录相同的会话请逐条看过再勾选。仅真实清单可用于本地恢复。",
           "Review each folder hint in the app. Only real checklists can be used for local recovery.",
         );
-    updateChoice();
     showRows();
   }
+  let currentPage = [];
   function updateChoice() {
     $("pNextSteps").hidden = true;
-    const prior = rows.filter((r) => r.status === "prior"),
+    const prior = currentPage.filter((r) => r.status === "prior"),
       n = prior.filter((x) => selected.has(x.id)).length;
     $("pPriors").checked = n > 0 && n === prior.length;
     $("pPriors").disabled = !prior.length;
     $("pPriors").indeterminate = n > 0 && n < prior.length;
+    const hidden = selected.size - currentPage.filter((r) => selected.has(r.id)).length;
+    $("pOffPage").textContent = hidden
+      ? t("另有 " + hidden + " 条已选记录不在当前页", hidden + " selected outside this page")
+      : "";
+    $("pClearSelected").disabled = !selected.size;
     $("pSave").textContent =
       t("保存私有清单", "Save private checklist") + " (" + selected.size + ")";
     const allowed =
@@ -528,7 +533,9 @@
     list.replaceChildren();
     if (!shown.length)
       list.append(node("p", t("没有符合条件的记录。", "No matching records.")));
-    for (const r of shown.slice(pageP * 25, pageP * 25 + 25)) {
+    currentPage = shown.slice(pageP * 25, pageP * 25 + 25);
+    updateChoice();
+    for (const r of currentPage) {
       const article = node("article", ""),
         wrap = node("div", ""),
         header = node("div", "", "flex");
@@ -586,13 +593,16 @@
     pageP++;
     showRows();
   };
+  $("pClearSelected").onclick = () => {
+    selected.clear();
+    showRows();
+  };
   $("pPriors").onchange = (e) => {
-    for (const r of rows)
+    for (const r of currentPage)
       if (r.status === "prior") {
         if (e.target.checked) selected.add(r.id);
         else selected.delete(r.id);
       }
-    updateChoice();
     showRows();
   };
   $("pSave").onclick = () =>

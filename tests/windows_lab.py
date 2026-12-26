@@ -132,7 +132,7 @@ def exercise():
         _restart(x, choice, False)
         _check(ps.snapshot(batch) == before, "Undo modified backup")
         print("Windows app-server: 39/39 persisted in the rebuilt project. Undo survived restart.")
-        print("Read all 41 threads after both restarts. Both controls and all transcripts stayed intact.")
+        print("Read all 41 unique thread bodies after each restart. Both controls and all transcripts stayed intact.")
 
 
 if __name__ == "__main__":

@@ -10,4 +10,4 @@ for name in ['engine', 'app', 'projects', 'project-ui']:
     marker = '/*' + name.upper() + '*/'
     assert html.count(marker) == 1
     html = html.replace(marker, (src / (name + '.js')).read_text(encoding='utf-8'))
-(base / 'ThreadDelta.html').write_text(html, encoding='utf-8')
+(base / 'ThreadDelta.html').write_bytes(html.encode('utf-8'))

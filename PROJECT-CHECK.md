@@ -15,7 +15,7 @@ The [Windows incident report](https://github.com/openai/codex/issues/53954#issue
 1. **Use stable backups.** Work with copies from the same account and machine. Keep the original backup intact. Quit Codex completely before taking fresh copies. Look in your configured Codex data folder, often `~/.codex` or `%USERPROFILE%\.codex`. A custom SQLite directory may contain the server database.
 2. **In A**, load an older `.codex-global-state.json` or its JSON backup from before the project disappeared. Select the original project. For an older SQLite backup, use the helper below on that backup separately. A backup taken after the incident may already lack the project.
 3. **In B**, load a current private JSON snapshot from the helper. Include both desktop and server records. A pre-recovery snapshot is useful for detecting detached chats.
-4. **Review the evidence.** A previous assignment and a current unassigned marker, together with an existing unassigned server row, give a candidate with documented history. A matching working folder alone needs independent review. Select those hints individually. Use `--titles` when preparing a snapshot if it would help you find each chat in the app.
+4. **Review the evidence.** A previous assignment and a current unassigned marker, together with an existing unassigned server row, give a candidate with documented history. A matching working folder alone needs independent review. Select those hints individually. The bulk checkbox selects historical members on the current page only. Selections stay checked across filters and pages until you clear them. Use `--titles` when preparing a snapshot if it would help you find each chat in the app.
 5. **Save the private checklist.** Only the IDs you select are included, with their evidence type and the original project’s name, ID and roots. No previous cloud link is saved. Retain a copy before changing anything.
 
 ### Make a private snapshot
@@ -52,7 +52,7 @@ Create a fresh local project in the desktop app for the original folder(s), if n
 
 Load the **saved checklist in A** and the **new snapshot in B**. Explicitly select the replacement in B. If you already have a reviewed list from another source, open **Already have a list of chat IDs?** in A. Enter the original absolute root paths and the reviewed chat IDs, one per line. This option works without an earlier project registration.
 
-**Both agree** requires the same thread ID in the desktop assignment and server table, an unambiguous local mapping between the two project IDs, matching root sets and no outstanding projectless marker. The new IDs may differ from the original. Missing data, another assignment, a cloud link on the replacement, mixed known owners, child threads or inconsistent mappings can prevent a pass. The result covers the reviewed IDs only. It does not confirm the app’s sidebar, validate transcript bodies, verify which root is primary, establish account continuity or guarantee future persistence.
+**Both agree** requires the same thread ID in the desktop assignment and server table, an unambiguous local mapping between the two project IDs, matching folders in the same order and a recorded projectless list that excludes the reviewed ID. The new IDs may differ from the original. Missing data, another assignment, a cloud link on the replacement, mixed known owners, child threads or inconsistent mappings can prevent a pass. The result covers the reviewed IDs only. It does not confirm the app’s sidebar, validate transcript bodies, establish account continuity or guarantee future persistence.
 
 The two records can diverge. A [reported Windows case](https://github.com/openai/codex/issues/54482) describes the desktop app undoing a server-side move. A server-only success cannot establish that Desktop kept the change. The HTML checker never edits databases. The separate experimental recovery assistant requires a closed profile and backs up both databases before changing memberships. No earlier records and no independent inventory means no reliable way to reconstruct the exact membership from paths alone.
 
@@ -87,7 +87,7 @@ This reproduces the loss of local membership and its reassignment. It does not r
 2. 核对实际数据时，先完全退出 Codex，保留原始备份。A 载入故障前的 `.codex-global-state.json` 或 JSON 备份。只有数据库备份时，用下面的脚本单独生成旧快照。
 3. 从同一账号、同一台电脑、同一时间点的完整备份中，将 `state_5.sqlite` 和 `.codex-global-state.sqlite` 的副本放在解压目录下的 `after` 文件夹。旧版可用 `.codex-global-state.json`。请保留对应的数据库日志文件。若脚本提示日志未合并，请改用一致的独立备份，不能直接删日志。
 4. Windows 下从解压目录运行 `py project_snapshot.py after -o thread-delta-after.json`，其他系统把 `py` 换成 `python3`。需要按标题找会话时可以加 `--titles`。B 载入生成的 JSON。快照含路径、项目名和会话 ID，请保存在本地。
-5. 检查旧归属，逐条核实仅有目录线索的会话，保存私有清单。项目已消失时，可完全退出 Codex，用[恢复助手](RECOVERY.md#中文步骤)直接载入故障前的记录重建项目。已有目标项目时也可在桌面端手动移入会话。重启应用检查侧栏，再退出并生成一份新快照。
-6. A 载入刚才保存的清单，B 载入新快照并选择重建后的项目。如果本来就有核实过的 ID 名单，可直接在 A 展开「已有独立的会话 ID 清单？」，输入原目录与会话 ID。两边记录对上后，还应在应用里确认重要对话能打开。
+5. 批量勾选只作用于本页旧归属。切换筛选或翻页会保留已选项。逐条核实仅有目录线索的会话，保存私有清单。项目已消失时，可完全退出 Codex，用[恢复助手](RECOVERY.md#中文步骤)直接载入故障前的记录重建项目。已有目标项目时也可在桌面端手动移入会话。重启应用检查侧栏，再退出并生成一份新快照。
+6. A 载入刚才保存的清单，B 载入新快照并选择重建后的项目。如果本来就有核实过的 ID 名单，可直接在 A 展开「已有独立的会话 ID 清单？」，输入原目录与会话 ID。只有两边的项目目录及顺序一致、归属对应且能确认 ID 已移出无项目清单，才会显示两边一致。请在应用里确认重要对话能打开。
 
 本次测试使用真实 Codex 本地服务和模拟会话。Windows 桌面端的项目记录由测试构造。实际事故的 39 个 ID 未公开，工具无法凭目录证明全部原归属，网页本身只做核对。

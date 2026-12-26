@@ -6,7 +6,7 @@
 
 ## Try it without your data
 
-**Windows x64** · [Download the standalone EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/ThreadDelta-Windows-x64.exe). Open it and choose **Try a 39-chat rehearsal**. No installer or separate Python is needed. The beta executable is unsigned. For an integrity check, compare `Get-FileHash .\ThreadDelta-Windows-x64.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/SHA256SUMS.txt).
+**Windows x64** · [Download the standalone EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/ThreadDelta-Windows-x64.exe). Open it and choose **Try a 39-chat rehearsal**. No installer or separate Python is needed. The beta executable is unsigned. For an integrity check, compare `Get-FileHash .\ThreadDelta-Windows-x64.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/SHA256SUMS.txt).
 
 **From source** · Extract the source ZIP. With Python 3.11+ and Tk, run `python3 -B recovery_gui.py` or use `Recover-Windows.cmd`. To build the Windows EXE, see the [build and test guide](windows/README.md).
 
@@ -14,11 +14,19 @@ The rehearsal creates two temporary databases, makes and checks backups, builds 
 
 ## Recover a missing project
 
-1. **Back up the profile and fully quit Codex.** Close Desktop, CLI sessions, IDE integrations and background clients. Check the detected Codex folder. Discovery checks file metadata under `CODEX_HOME` or `~/.codex`. If the field is empty, use **Browse**. Both databases must be together.
+1. **Back up the profile and fully quit Codex.** Close Desktop, CLI sessions, IDE integrations and background clients. Check the detected Codex folder. Discovery checks file metadata under `CODEX_HOME` or `~/.codex`. If the field is empty, use **Browse**. Both databases must be together. Click **Check compatibility** for a read-only inspection before selecting a historical file.
 2. **Choose a recovery path.** Use **Rebuild missing project** when the old registration is gone and the original directories still exist. If you already have an unlinked local project for those directories, use **Find from backup**. To see local titles during review, enable **Read titles for review** first.
-3. **Load an earlier record.** Open a pre-loss `.codex-global-state.json`, JSON backup or ThreadDelta project snapshot. Choose the project and check the folders. Nothing is preselected. **Select all previous** includes eligible historical rows hidden by a search. Check folder hints individually. The display distinguishes missing historical IDs, blocked records and chats already assigned.
+3. **Load an earlier record.** Open a pre-loss `.codex-global-state.json`, JSON backup or ThreadDelta project snapshot. Choose the project and check the folders. Nothing is preselected. When a search is active, **Select visible previous** adds only matching historical rows. Previously checked items stay selected. Review the hidden count or clear the selection before continuing. Check folder hints individually. The display distinguishes missing historical IDs, blocked records and chats already assigned.
 4. **Review and confirm.** Click **Review selection**. Check every path, the proposed project and IDs. For a rebuild, check the box and choose **Create local project and restore N**. For an existing project, use **Restore N memberships**. The assistant revalidates the preview, saves both database backups and verifies the changes after reopening both files.
 5. **Check persistence.** Restart Codex and open important chats in the sidebar. Fully quit again. Choose **Recheck and undo → Recheck after restart**. **Find latest batch** can locate the record after closing the assistant. Undo removes just the batch’s memberships and keeps the new project, including any chats added later.
+
+### What the compatibility check means
+
+The check reads both closed databases without creating a batch. It checks their structure, counts unassigned markers, filters candidates and counts compatible existing destinations. The summary contains no names, IDs or paths. A candidate is a chat available for review. In the 41-chat test, two candidates are unrelated. Only 39 belong in the batch.
+
+If the server lists transcript paths, the assistant checks for nonempty local JSONL files with matching filenames in the profile’s sessions or archived_sessions folders. The check reads file metadata only. Missing or mismatched files, links and unsupported formats are excluded. With older schemas that omit file paths, verify the files separately. A real restore rechecks the selected batch before writing.
+
+A nonempty database journal stops the compatibility check. Fully exit Codex, keep the journals with the databases and retry with a consistent profile. Never remove journal files to force a pass.
 
 ### When a project qualifies for rebuilding
 
@@ -76,19 +84,23 @@ The self-test requires a graphical session. It creates and cleans up a temporary
 
 The rebuild lab starts with no destination in either database. Another synthetic case uses 20 surviving historical members, 19 reviewed hints and one historical ID with no surviving thread. The restarted app-server returned the new project and all 39 selected memberships. The test read all 41 threads individually, undid the changes and checked again after a second restart. It also checked that the assistant would refuse duplicate creation.
 
+The Windows workflow also runs the official Codex 0.180.0 app-server with a temporary profile. The test restores to an existing project, removes that test destination, then uses the Chinese GUI to review and rebuild. It reopens the assistant to find the batch, recheck it and undo it. After each server restart, the test reads all 41 synthetic chat bodies and verifies their IDs and project assignments.
+
 These labs simulate the Windows Desktop records. The [original report](https://github.com/openai/codex/issues/53954#issuecomment-7993526472) shared no private IDs. The test cannot establish the exact overlap in that case or predict how the Windows client will reconcile after sign-in.
 
 ## 中文步骤
 
 **实验性功能，会直接修改本地两份数据库。** 可为原目录新建本地项目，重新关联现有会话。请先独立备份整个 Codex 数据目录。无法找回缺失的聊天文件或云端链接。
 
-1. Windows x64 可直接[下载独立 EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/ThreadDelta-Windows-x64.exe)，无需安装 Python。测试版尚未签名，可用 [SHA-256 校验值](https://github.com/flashonion/ThreadDelta/releases/download/v0.6.0-beta.1/SHA256SUMS.txt) 核对文件。点右上角「试恢复 39 条（模拟）」会在临时数据库中演练备份、恢复、复核和撤销。使用源码时需 Python 3.11+ 和 Tk，运行 `python3 -B recovery_gui.py` 或在 Windows 双击 `Recover-Windows.cmd`。
-2. 完全退出 Codex、命令行、编辑器插件和后台进程。确认助手识别的目录。识别失败时可手动选择，两份数据库需在同一目录。
+1. Windows x64 可直接[下载独立 EXE](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/ThreadDelta-Windows-x64.exe)，无需安装 Python。测试版尚未签名，可用 [SHA-256 校验值](https://github.com/flashonion/ThreadDelta/releases/download/v0.7.0-beta.1/SHA256SUMS.txt) 核对文件。点右上角「试恢复 39 条（模拟）」会在临时数据库中演练备份、恢复、复核和撤销。使用源码时需 Python 3.11+ 和 Tk，运行 `python3 -B recovery_gui.py` 或在 Windows 双击 `Recover-Windows.cmd`。
+2. 完全退出 Codex、命令行、编辑器插件和后台进程。确认助手识别的目录。识别失败时可手动选择，两份数据库需在同一目录。点「检查本机兼容性」，只读查看数据库、可核对会话和目标项目数量。初筛数量包含无关会话，请以核对后的预览为准。若提示未合并的日志，请保留数据库和日志，完全退出 Codex 后重试。
 3. 项目消失且原目录还在时，点「重建消失的项目」。已有对应的本地项目时，点「从旧记录找回」。载入故障前的 `.codex-global-state.json`、JSON 备份或 ThreadDelta 项目快照。需要查看标题时请在载入前勾选「在核对时读取标题」。
-4. 「勾选全部旧归属」包含搜索后隐藏的历史记录，目录线索需逐条确认。重建至少要选中一条有旧归属且工作目录匹配的会话。点「核对并预览」，检查项目和目录。勾选确认后点「新建本地项目并恢复 N 条」。新项目使用全新的 ID，不继承旧云端关联。粘贴 ID 或导入清单仅用于已有项目。
+4. 搜索时「勾选可见旧归属」只添加匹配项。之前已勾选的项目仍会保留，请查看隐藏条数，目录线索需逐条确认。重建至少要选中一条有旧归属且工作目录匹配的会话。点「核对并预览」，检查项目和目录。勾选确认后点「新建本地项目并恢复 N 条」。新项目使用全新的 ID，不继承旧云端关联。粘贴 ID 或导入清单仅用于已有项目。
 5. 两份完整数据库备份和操作记录保存在数据目录内的 `.threaddelta-recovery/<批次>/`。备份未加密，含私人信息，请勿分享。重启 Codex，从侧栏打开重要会话，完全退出后回到助手，点「重启后复核」。复核通过后可选择「撤销这批变更」。撤销会还原本批会话的归属，保留新项目和之后加入的会话。
 6. 操作中断时，保持 Codex 关闭，在「重启后复核与撤销」中点击「查找最近批次」，或手动选择批次目录。助手优先显示中断的批次。先复核，再完成中断的恢复或撤销。若有冲突，请保留备份，用只读检查核实当前记录。
 
 如版本不支持重建，可在桌面端按原顺序为原目录建好无云端关联的本地项目，退出后使用「从旧记录找回」。
 
-实测使用真实的 Linux Codex 本地服务、模拟的 Windows 桌面端记录和 41 条模拟会话。重启后 39 条归属一致，另 2 条保持原状，撤销后再次重启也通过。实际 Windows 客户端的同步结果仍需在应用内确认。
+数据库中有聊天文件路径时，助手会检查文件存在、非空并核对所在目录和文件名，不读取聊天正文。没有路径时请自行确认原件。
+
+实测使用 Windows 0.180.0 和 Linux 0.172.0-alpha.2 的 Codex 本地服务、模拟的桌面端记录和 41 条模拟会话。重启后 39 条归属一致，另 2 条保持原状，撤销后再次重启也通过。实际 Windows 客户端的同步结果仍需在应用内确认。
