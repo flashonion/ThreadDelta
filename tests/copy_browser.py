@@ -61,7 +61,7 @@ def inventory(folder):
             for p in folder.rglob("*") if p.is_file()}
 
 
-def exercise(work, playwright):
+def exercise(work, playwright, *, system_chrome=None):
     before = make_copy(work / "before")
     after = make_copy(work / "recovered", rebuilt=True)
     swapped = make_copy(work / "swapped", rebuilt=True, swapped=True)
@@ -76,15 +76,15 @@ def exercise(work, playwright):
     blocked.append((incomplete, re.compile("sqlite|database|missing", re.I)))
     baseline = inventory(work)
 
-    browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH")
-                                         or shutil.which("chromium") or None)
+    browser = playwright.chromium.launch(
+        executable_path=system_chrome or os.environ.get("CHROMIUM_PATH") or None,
+    )
     context = browser.new_context(locale="en-US", offline=True)
     page = context.new_page()
-    # Cold starts and first downloads on hosted Intel Macs can take longer
-    # than local headless runs. Still require a completed, readable download.
     page.set_default_timeout(45000)
     expect.set_options(timeout=15000)
-    print("Offline copy checks started", browser.version, flush=True)
+    print("System Chrome in-page check" if system_chrome else "Full offline check including downloads",
+          browser.version, flush=True)
     errors, network = [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     context.on("request", lambda r: network.append(r.url)
@@ -100,36 +100,43 @@ def exercise(work, playwright):
         expect(page.locator("#pInfoB")).to_contain_text("220")
         page.click("#pBatchRun")
         expect(heading).to_contain_text(f"{verified} / 220")
-        print(f"Rechecked {verified} of 220 IDs. Testing counts download.", flush=True)
-        with page.expect_download() as event:
-            page.click("#pBatchCounts")
-        counts = json.loads(event.value.path().read_text(encoding="utf-8"))
-        # Require an exact public schema so IDs, paths and other private values
-        # cannot slip into the download in extra fields.
+        print(f"Rechecked {verified} of 220 IDs.", flush=True)
+        summary = page.locator("#pBatchSummary")
+        if not summary.is_visible():
+            page.click("#pBatchInline summary")
+        expect(summary).to_be_visible()
+        counts = json.loads(summary.inner_text())
+        # Require an exact public schema in both the page and the file.
         expected = {"verified": verified}
         if verified < 220:
             expected["blocked"] = 220 - verified
         assert counts == {"format": "ThreadDelta/batch-counts-1", "demo": False, "projects": 36,
                           "total": 220, "counts": expected}
 
+        if not system_chrome:
+            with page.expect_download() as event:
+                page.click("#pBatchCounts")
+            assert json.loads(event.value.path().read_text(encoding="utf-8")) == counts
+
     check(after, 220)
-    print("Validated counts export without private metadata.", flush=True)
     check(swapped, 218)
     page.check("#pBatchProblems")
     expect(page.locator("#pBatchList summary")).to_have_count(2)
     page.fill("#pBatchSearch", "ba770000-0000-4000-8000-000000000000")
     expect(page.locator("#pBatchList details")).to_have_count(1)
     expect(page.locator("#pBatchList .inspect")).to_contain_text(FOLDERS[3])
-    with page.expect_download() as exported:
-        page.click("#pExportA")
-    private = json.loads(exported.value.path().read_text(encoding="utf-8"))
-    assert len(private["server"]["threads"]) == 220
-    for secret in ("private-title", "private-body", "/Users/test/.codex"):
-        assert secret not in str(private)
+    if not system_chrome:
+        with page.expect_download() as exported:
+            page.click("#pExportA")
+        private = json.loads(exported.value.path().read_text(encoding="utf-8"))
+        assert len(private["server"]["threads"]) == 220
+        for secret in ("private-title", "private-body", "/Users/test/.codex"):
+            assert secret not in str(private)
     for folder, reason in blocked:
         page.set_input_files("#pFolderB", folder)
         expect(page.locator("#pHelp")).to_have_text(reason)
         expect(heading).to_be_hidden()
+        assert not page.locator("#pBatchSummary").text_content()
         expect(page.locator("#pBatchRun")).to_be_hidden()
         expect(page.locator("#pInfoB")).not_to_contain_text("220")
         check(after, 220)
@@ -155,6 +162,8 @@ def exercise(work, playwright):
     expect(page.locator("#pBatchList .inspect")).to_have_count(1)
     page.locator("#pBatchList .link").first.click()
     expect(page.locator("#pBatchList .inspect")).to_have_count(25)
+    page.click("#pBatchInline summary")
+    assert json.loads(page.locator("#pBatchSummary").inner_text())["demo"]
     for width in (1100, 390, 320):
         page.set_viewport_size({"width": width, "height": 790})
         for _ in range(2):
@@ -163,6 +172,7 @@ def exercise(work, playwright):
     page.click("#pReset")
     expect(heading).to_be_hidden()
     assert not page.locator("#pBatchList").inner_text()
+    assert not page.locator("#pBatchSummary").text_content()
     browser.close()
     assert not errors and not network, (errors, network)
     assert inventory(work) == baseline, "An input file changed"
@@ -172,3 +182,8 @@ def exercise(work, playwright):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         exercise(Path(tmp), pw)
+        # Also verify the installed browser with downloads unavailable. The full
+        # check above always validates actual files using Playwright's browser.
+        if chrome := os.environ.get("TD_SYSTEM_CHROME"):
+            with tempfile.TemporaryDirectory() as second:
+                exercise(Path(second), pw, system_chrome=chrome)

@@ -3,7 +3,6 @@ from contextlib import closing
 import json
 import os
 from pathlib import Path
-import shutil
 import sqlite3
 import subprocess
 import sys
@@ -65,8 +64,7 @@ def exercise(work, playwright):
                                   MEMBERS: assignments(IDS[:21], "prior")}), encoding="utf-8")
     mid = make_copy(work, "lost")
     after = make_copy(work, "restart")
-    browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH")
-                                         or shutil.which("chromium") or None)
+    browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
     page = browser.new_page(locale="zh-CN", viewport={"width": 1150, "height": 880})
     errors, network = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))

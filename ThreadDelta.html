@@ -378,6 +378,18 @@ select,input[type=search]{max-width:100%;min-width:0}
     font-size: 18px;
   }
 }
+#pBatchInline {
+  margin: 8px 0;
+}
+#pBatchSummary {
+  background: #f4f8f6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border-radius: 8px;
+  user-select: all;
+  -webkit-user-select: all;
+}
 
 </style><body><main>
 <header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.11 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
@@ -502,6 +514,10 @@ select,input[type=search]{max-width:100%;min-width:0}
       <div><div class="tag" id="pBatchScope"></div><h2 id="pBatchHeading" role="status"></h2></div>
       <button id="pBatchCounts" data-zh="下载统计（无 ID）" data-en="Counts without IDs"></button>
     </div>
+    <details id="pBatchInline">
+      <summary data-zh="直接查看统计（无 ID）" data-en="View counts without IDs"></summary>
+      <pre id="pBatchSummary" tabindex="0"></pre>
+    </details>
     <div id="pBatchExample" hidden>
       <p data-zh="模拟 36 个项目，3 个项目重建后恢复了 62、16、43 条会话，另外 99 条保持原归属。" data-en="In this example, three rebuilt projects regained 62, 16 and 43 chats. The other 99 kept their projects."></p>
       <label><input type="checkbox" id="pSwap"><span data-zh="互换两条归属，保持每组总数不变" data-en="Swap two chats while keeping each project count the same"></span></label>
@@ -3074,7 +3090,8 @@ function batchView(pc, reasons) {
     demo = false;
     $("pBatchReport").hidden = true;
     $("pBatchList").replaceChildren();
-    for (const field of ["Heading", "Note", "Scope", "Shown", "Page"])
+    $("pBatchInline").open = false;
+    for (const field of ["Heading", "Note", "Scope", "Shown", "Page", "Summary"])
       $("pBatch" + field).textContent = "";
     search.value = "";
     issues.checked = $("pSwap").checked = false;
@@ -3274,6 +3291,10 @@ function batchView(pc, reasons) {
         t(" 条原归属已核实", " earlier memberships verified")
       : t("没有可核实的早期归属", "No earlier memberships to verify");
     $("pBatchCounts").disabled = !result.total;
+    $("pBatchInline").hidden = !result.total;
+    $("pBatchSummary").textContent = result.total
+      ? JSON.stringify(counts(), null, 2)
+      : "";
     $("pBatchNote").classList.toggle("ok", !n && result.total > 0);
     $("pBatchNote").textContent = !result.total
       ? t(
@@ -3302,15 +3323,17 @@ function batchView(pc, reasons) {
     search.setAttribute("aria-label", search.placeholder);
     show(page);
   }
+  function counts() {
+    return {
+      format: "ThreadDelta/batch-counts-1",
+      demo,
+      projects: groups.length,
+      total: result.total,
+      counts: result.counts,
+    };
+  }
   $("pBatchCounts").onclick = () => {
-    if (result?.total)
-      download("thread-delta-batch-counts.json", {
-        format: "ThreadDelta/batch-counts-1",
-        demo,
-        projects: groups.length,
-        total: result.total,
-        counts: result.counts,
-      });
+    if (result?.total) download("thread-delta-batch-counts.json", counts());
   };
   issues.onchange = search.oninput = () => show(0);
   $("pBatchPrev").onclick = () => show(page - 1);

@@ -27,7 +27,7 @@ The [Windows incident report](https://github.com/openai/codex/issues/53954#issue
 
 **Reading the result.** The all-project check uses earlier explicit memberships. It matches project folders only when the complete set is unique on both sides and the order agrees. Each original chat ID must appear under that destination in both current stores. A changed project ID is fine after a rebuild. Missing folders, conflicting assignments, cloud-linked destinations or ambiguous mappings can prevent verification. A flagged chat may still open normally. The report covers earlier member IDs and lists additional IDs as counts per matched group. Newer chats may account for those extras. It cannot establish cloud state or whether later sync will preserve the result.
 
-**Keeping your data private.** The databases enter browser memory. The reader extracts membership metadata and omits chat titles and messages. **Save private snapshot** creates a separate JSON containing IDs, names and paths. **Counts without IDs** exports totals only. Reset or close the page to clear the comparison. No undo step is needed for this check. Keep your original full backup for recovery.
+**Keeping your data private.** The databases enter browser memory. The reader extracts membership metadata and omits chat titles and messages. **Save private snapshot** creates a separate JSON containing IDs, names and paths. **Counts without IDs** exports totals only. To copy the same totals without downloading a file, expand **View counts without IDs**. Reset or close the page to clear the comparison. No undo step is needed for this check. Keep your original full backup for recovery.
 
 **If reading stops.** Recent desktop Chrome or Edge can load a pair up to 256 MiB combined. Keep all sidecars. A nonempty WAL or rollback journal stops the check. Use a consistent standalone backup made with Codex closed. Omitted sidecars cannot be detected. If you have an older layout, a larger pair or a browser without the required support, try [the Python helper](#make-a-private-snapshot). The JSON import limit is 64 MiB.
 
@@ -113,7 +113,7 @@ This reproduces the loss of local membership and its reassignment. It does not r
 2. 检查自己的文件前，完全退出 Codex、命令行和编辑器插件。保留一份独立、完整、可还原的备份。用同一台电脑、同一账号的早期备份和重启后新备份，分别准备两个工作副本文件夹。每个文件夹顶层都放入 `.codex-global-state.sqlite` 和 `state_5.sqlite`，以及所有对应的 `-wal`、`-shm`、`-journal` 文件。
 3. 在 A 选择早期副本文件夹，在 B 选择当前副本文件夹，点「复核全部项目」。只核对早期已有归属记录的会话。原目录需能唯一匹配且顺序一致，两端记录还要指向预期项目。新增会话可能显示为额外关联。无法核实的会话仍可能在本地，请在 Codex 中打开确认。
 4. 如果你只有以前导出的 ID 清单，可在 A 展开「已有独立的会话 ID 清单？」，逐行填入一个项目的原始绝对路径和 ID，点「使用这份清单复核」。B 选择当前副本文件夹，按完整路径选择对应项目。下一组可以继续使用同一份 B。
-5. 网页只在浏览器内存里读取副本，关闭页面即可结束。每组数据库合计上限 256 MiB。遇到未合并日志请换用一致的备份，保留全部日志。漏拷的日志无法检测。「保存私人快照」会另存含路径、名称和 ID 的 JSON，省略标题和聊天正文。对外反馈可只用「下载统计（无 ID）」。
+5. 网页只在浏览器内存里读取副本，关闭页面即可结束。每组数据库合计上限 256 MiB。遇到未合并日志请换用一致的备份，保留全部日志。漏拷的日志无法检测。「保存私人快照」会另存含路径、名称和 ID 的 JSON，省略标题和聊天正文。对外反馈可只用「下载统计（无 ID）」，也可以展开「直接查看统计（无 ID）」复制同一份统计。
 
 ### 查找故障前的归属
 

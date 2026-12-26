@@ -84,6 +84,10 @@
       <div><div class="tag" id="pBatchScope"></div><h2 id="pBatchHeading" role="status"></h2></div>
       <button id="pBatchCounts" data-zh="下载统计（无 ID）" data-en="Counts without IDs"></button>
     </div>
+    <details id="pBatchInline">
+      <summary data-zh="直接查看统计（无 ID）" data-en="View counts without IDs"></summary>
+      <pre id="pBatchSummary" tabindex="0"></pre>
+    </details>
     <div id="pBatchExample" hidden>
       <p data-zh="模拟 36 个项目，3 个项目重建后恢复了 62、16、43 条会话，另外 99 条保持原归属。" data-en="In this example, three rebuilt projects regained 62, 16 and 43 chats. The other 99 kept their projects."></p>
       <label><input type="checkbox" id="pSwap"><span data-zh="互换两条归属，保持每组总数不变" data-en="Swap two chats while keeping each project count the same"></span></label>

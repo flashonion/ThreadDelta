@@ -16,7 +16,8 @@ function batchView(pc, reasons) {
     demo = false;
     $("pBatchReport").hidden = true;
     $("pBatchList").replaceChildren();
-    for (const field of ["Heading", "Note", "Scope", "Shown", "Page"])
+    $("pBatchInline").open = false;
+    for (const field of ["Heading", "Note", "Scope", "Shown", "Page", "Summary"])
       $("pBatch" + field).textContent = "";
     search.value = "";
     issues.checked = $("pSwap").checked = false;
@@ -216,6 +217,10 @@ function batchView(pc, reasons) {
         t(" 条原归属已核实", " earlier memberships verified")
       : t("没有可核实的早期归属", "No earlier memberships to verify");
     $("pBatchCounts").disabled = !result.total;
+    $("pBatchInline").hidden = !result.total;
+    $("pBatchSummary").textContent = result.total
+      ? JSON.stringify(counts(), null, 2)
+      : "";
     $("pBatchNote").classList.toggle("ok", !n && result.total > 0);
     $("pBatchNote").textContent = !result.total
       ? t(
@@ -244,15 +249,17 @@ function batchView(pc, reasons) {
     search.setAttribute("aria-label", search.placeholder);
     show(page);
   }
+  function counts() {
+    return {
+      format: "ThreadDelta/batch-counts-1",
+      demo,
+      projects: groups.length,
+      total: result.total,
+      counts: result.counts,
+    };
+  }
   $("pBatchCounts").onclick = () => {
-    if (result?.total)
-      download("thread-delta-batch-counts.json", {
-        format: "ThreadDelta/batch-counts-1",
-        demo,
-        projects: groups.length,
-        total: result.total,
-        counts: result.counts,
-      });
+    if (result?.total) download("thread-delta-batch-counts.json", counts());
   };
   issues.onchange = search.oninput = () => show(0);
   $("pBatchPrev").onclick = () => show(page - 1);
