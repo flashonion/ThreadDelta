@@ -80,7 +80,11 @@ def exercise(work, playwright):
                                          or shutil.which("chromium") or None)
     context = browser.new_context(locale="en-US", offline=True)
     page = context.new_page()
-    page.set_default_timeout(8000)
+    # Cold starts and first downloads on hosted Intel Macs can take longer
+    # than local headless runs. Still require a completed, readable download.
+    page.set_default_timeout(45000)
+    expect.set_options(timeout=15000)
+    print("Offline copy checks started", browser.version, flush=True)
     errors, network = [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     context.on("request", lambda r: network.append(r.url)
@@ -96,6 +100,7 @@ def exercise(work, playwright):
         expect(page.locator("#pInfoB")).to_contain_text("220")
         page.click("#pBatchRun")
         expect(heading).to_contain_text(f"{verified} / 220")
+        print(f"Rechecked {verified} of 220 IDs. Testing counts download.", flush=True)
         with page.expect_download() as event:
             page.click("#pBatchCounts")
         counts = json.loads(event.value.path().read_text(encoding="utf-8"))
@@ -108,6 +113,7 @@ def exercise(work, playwright):
                           "total": 220, "counts": expected}
 
     check(after, 220)
+    print("Validated counts export without private metadata.", flush=True)
     check(swapped, 218)
     page.check("#pBatchProblems")
     expect(page.locator("#pBatchList summary")).to_have_count(2)

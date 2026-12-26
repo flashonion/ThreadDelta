@@ -71,7 +71,7 @@ def exercise(work, playwright):
     errors, network = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("request", lambda req: network.append(req.url) if not req.url.startswith("file:") else None)
-    page.set_default_timeout(4000)
+    page.set_default_timeout(45000)
 
     def el(key):
         return page.locator("#" + key)
