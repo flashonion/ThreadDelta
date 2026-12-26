@@ -76,6 +76,37 @@ class GuiTests(unittest.TestCase):
     def text(self):
         return "".join(c.args[1] for c in self.app.detail.insert.call_args_list)
 
+    def test_read_only_audit_clears_review_and_consent(self):
+        a = self.app
+        self.load(preview())
+        self.consent()
+        self.assertTrue(self.enabled(a.primary))
+        a.audit_ids()
+        self.assertFalse(self.enabled(a.audit))
+        self.assertEqual(a.pool.submit.call_args.args, (self.backend.audit_targets, Path("test-home")))
+        choices = [preview()]
+        with patch.object(ui, "AuditDialog") as dialog:
+            self.finish(choices)
+            dialog.assert_called_once_with(self.root, a.tr, Path("test-home"), choices)
+            dialog.return_value.show.assert_called_once()
+        self.assertTrue(self.enabled(a.audit))
+        self.assertFalse(self.enabled(a.primary))
+        self.assertFalse(self.enabled(a.confirm))
+        self.assertIsNone(a.selection)
+        self.assertIsNone(a.paths["checklist"])
+        a.run("apply")
+        self.assertEqual(a.pool.submit.call_count, 2)
+
+    def test_unavailable_audit_does_not_launch_dialog(self):
+        a = self.app
+        with patch.object(ui, "AuditDialog") as dialog:
+            a.audit_ids()
+            self.finish(Failure("Quit Codex."))
+            dialog.assert_not_called()
+        self.assertTrue(a.error)
+        self.assertFalse(self.enabled(a.primary))
+        self.assertTrue(self.enabled(a.audit))
+
     def test_batch_review_and_restart(self):
         a = self.app
         self.load(preview())

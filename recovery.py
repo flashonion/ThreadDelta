@@ -492,6 +492,11 @@ def check_profile(home):
     return check(home)
 
 
+def audit_targets(home):
+    from recovery_audit import targets
+    return targets(home)
+
+
 @public
 def rehearsal():
     from recovery_demo import rehearsal as run_demo

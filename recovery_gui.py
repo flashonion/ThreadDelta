@@ -8,6 +8,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from recovery_picker import Picker, error_text, fit_screen, scroll_form
+from recovery_audit_ui import AuditDialog
 
 
 GREEN, INK, PAPER = "#086655", "#183632", "#f4f6f3"
@@ -67,7 +68,7 @@ class Assistant:
         head.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 10))
         ttk.Label(head, text="ThreadDelta", font=("TkDefaultFont", 17, "bold"),
                   foreground=GREEN).pack(side="left")
-        ttk.Label(head, text="0.7 beta", foreground=MUTED).pack(side="left", padx=8)
+        ttk.Label(head, text="0.8 beta", foreground=MUTED).pack(side="left", padx=8)
         self.lang = ttk.Button(head, text=tr("English", "中文"), command=self.switch_language)
         self.lang.pack(side="right")
         self.demo = ttk.Button(head, text=tr("试恢复 39 条（模拟）", "Try a 39-chat rehearsal"),
@@ -85,6 +86,9 @@ class Assistant:
             self.tabs.append(tab)
 
         if not self.history:
+            self.audit = ttk.Button(nav, text=tr("只读核对 ID…", "Check IDs (read-only)…"),
+                                    command=self.audit_ids)
+            self.audit.pack(side="left", padx=(0, 5))
             self.export = ttk.Button(nav, text=tr("导出只读快照…", "Save read-only snapshot…"),
                                      command=self.snapshot)
             self.export.pack(side="right")
@@ -315,6 +319,9 @@ class Assistant:
             line(tr("找到多个匹配项目，请从「目标项目」列表选一个，再核对项目 ID 和路径。",
                     "Several projects match. Select a destination above and check its ID and folders."), "title")
         else:
+            line(tr("已经手动恢复？", "Already restored your chats?"), "title")
+            line(tr("完全退出 Codex，核对上方目录，点「只读核对 ID…」并粘贴原始 ID 清单。无需恢复记录。",
+                    "Quit Codex, confirm the folder above and choose Check IDs (read-only) to compare your original list. No recovery batch needed."))
             line(tr("恢复前的准备", "Prepare a reviewed batch"), "title")
             line(tr("第一次使用？右上角可用临时数据演练项目重建、会话恢复和撤销。",
                     "First time? Try the rehearsal above. It uses a temporary profile and never reads your Codex files."))
@@ -345,6 +352,7 @@ class Assistant:
                 enable(getattr(self, op), can_review and self.ack.get() and self.can_change(op))
         else:
             enable(self.export)
+            enable(self.audit, home)
             enable(self.inspect, home)
             enable(self.find, home)
             enable(self.rebuild, home)
@@ -407,6 +415,19 @@ class Assistant:
         self.build()
         if not self.history and self.paths["home"] and self.paths["checklist"]:
             self.run("preview")
+
+    def audit_ids(self):
+        home = self.paths["home"]
+        if self.busy or self.history or not home:
+            return
+        # The independent check never supplies a plan or consent for a write.
+        self.ack.set(False)
+        self.titles.set(False)
+        self.checked = self.rebuild_review = self.inventory = False
+        self.choices, self.index, self.error, self.result = [], -1, None, None
+        self.selection, self.paths["checklist"] = None, None
+        self.build()
+        self.submit("audit_targets", home)
 
     def find_chats(self, inventory=False, *, rebuild=False):
         home = self.paths["home"]
@@ -529,6 +550,16 @@ class Assistant:
         self.progress.stop()
         if op == "scan":
             self.finish_scan(future)
+            return
+        if op == "audit_targets":
+            try:
+                items = future.result()
+                AuditDialog(self.root, self.tr, self.paths["home"], items).show()
+            except self.core.RecoveryError as exc:
+                self.error = error_text(self.tr, exc)
+            except Exception as exc:
+                self.error = self.tr("无法打开只读核对窗口。", "Could not open the read-only check.") + f" ({type(exc).__name__})"
+            self.refresh()
             return
         if op == "check_profile":
             self.controls()

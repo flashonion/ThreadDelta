@@ -102,7 +102,7 @@ def _baseline(path):
     return old
 
 
-def _current(db, home, data, ids, titles):
+def _current(db, home, data, ids, titles, unavailable=None):
     # Reuse the same profile-wide mixed-owner check as the write path. Do
     # per-row child checks below so one child does not hide all valid rows.
     store.thread_rows(db, [])
@@ -136,6 +136,8 @@ def _current(db, home, data, ids, titles):
                 store.rollout_identity(home, tid, row["rollout_path"])
             except RecoveryError:
                 blocked.add(tid)
+                if unavailable is not None:
+                    unavailable.add(tid)
     return current, blocked
 
 

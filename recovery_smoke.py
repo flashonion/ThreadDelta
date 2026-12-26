@@ -5,6 +5,7 @@ import tkinter as tk
 
 import project_snapshot as ps
 import recovery
+import recovery_audit as audit
 from recovery_demo import sample_profile
 from recovery_home import detect_home
 from recovery_picker import Picker
@@ -79,6 +80,12 @@ def _exercise(assistant, missing):
             app.primary.invoke()
             wait()
             require(app.history and app.result["verified"] == 39)
+            dest, = recovery.audit_targets(home)
+            for ids, count in [(chosen, 39), (chosen[:-1] + controls[:1], 38)]:
+                report = audit.check(home, dest["target"], dest["server"], dest["roots"], "\n".join(ids))
+                require(report["total"] == 39 and report["counts"]["verified"] == count
+                        and report["counts"]["detached"] == report["extras"] == 39 - count,
+                        "Independent ID check failed.")
             require(ps.snapshot(home)["desktop"][ps.PROJECTLESS] == controls)
             require(recovery.latest_batch(home) == app.paths["folder"])
             app.confirm.invoke()

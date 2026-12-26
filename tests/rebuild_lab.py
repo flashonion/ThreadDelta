@@ -11,7 +11,7 @@ import sqlite3
 import uuid
 
 from codex_sandbox import _check as _check_server, _server
-from recovery_lab import _check, _read_chat, _standalone, lab
+from recovery_lab import _audit, _check, _read_chat, _standalone, lab
 import project_snapshot as ps
 import recovery as core
 import recovery_review as review
@@ -59,6 +59,7 @@ def _restart(x, preview, restored):
             _read_chat(rpc, tid, sid if tid in members else None)
     _standalone(x.server)
     _standalone(x.desktop)
+    _audit(x, target, restored)
     with ps.offline_db(x.desktop) as db:
         desk = {k: json.loads(v) for k, v in db.execute(
             "SELECT key, value FROM settings WHERE scope='global'")}

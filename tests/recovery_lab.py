@@ -20,11 +20,33 @@ from codex_sandbox import _check as _check_server, _fake_rollout, _server
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import project_snapshot as ps
+import recovery_audit as audit
 
 
 def _check(condition, message):
     if not condition:
         raise AssertionError(message)
+
+
+def _audit(x, target, restored):
+    """Check a separate ID list without opening a ThreadDelta batch record."""
+    def files():
+        return [(p.read_bytes(), p.stat().st_mtime_ns) for p in (x.server, x.desktop)]
+
+    before = files()
+    dest, = audit.targets(x.home)
+    _check(dest["target"] == target, "Wrong destination in the read-only check")
+    args = x.home, target, dest["server"], dest["roots"]
+    result = audit.check(*args, "\n".join(x.ids))
+    _check(result["fileCheck"] and result["total"] == 39 and result["extras"] == 0 and
+           result["counts"]["verified" if restored else "detached"] == 39, "Independent ID check disagrees")
+    if restored:
+        other = audit.check(*args, "\n".join(x.ids[:-1] + x.controls[:1]))
+        _check(other["counts"]["verified"] == 38 and other["counts"]["detached"] == other["extras"] == 1
+               and other["rows"][-1] == dict(id=x.controls[0], status="detached"),
+               "Equal totals hid a different membership")
+    _check(before == files(), "Read-only check changed a database")
+    print("Independent ID audit passed after " + ("restore and substitution check." if restored else "undo."))
 
 
 def _read_chat(rpc, tid, expected):
@@ -182,6 +204,7 @@ class _RecoveryLab:
                 _read_chat(rpc, tid, self.server_id if tid in members else None)
         _standalone(self.server)
         _standalone(self.desktop)
+        _audit(self, self.target, restored)
         raw = ps.snapshot(self.home)
         desktop = raw["desktop"]
         _check(sorted(desktop[ps.PROJECTLESS]) == sorted(free), "Wrong projectless IDs")

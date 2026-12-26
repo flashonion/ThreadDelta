@@ -84,6 +84,52 @@ def _rebuild(x, old):
         return choice, app.paths["folder"]
 
 
+def _audit_from_gui(x):
+    """A fresh launch, no batch selected. Drive the native modal and worker."""
+    show = ui.AuditDialog.show
+    reports = []
+
+    def open_audit(dialog):
+        w = dialog.window
+        deadline = time.monotonic() + 15
+
+        def finish():
+            if dialog.busy and time.monotonic() < deadline:
+                w.after(60, finish)
+                return
+            try:
+                _check(dialog.result is not None, "Native ID check failed")
+                _check(dialog.issues_only.get() and dialog.tree.get_children() == (x.controls[0],),
+                       "Expected the substituted ID alone")
+                reports.append(dialog.result)
+            finally:
+                if dialog.busy:
+                    w.destroy()
+                else:
+                    dialog.close()
+
+        def enter():
+            try:
+                dialog.projects.current(0)
+                dialog.projects.event_generate("<<ComboboxSelected>>")
+                dialog.paste.insert("1.0", "\n".join(x.ids[:-1] + x.controls[:1]))
+                w.update()
+                dialog.run.invoke()
+            finally:
+                w.after(60, finish)
+
+        w.after(300, enter)
+        return show(dialog)
+
+    with _assistant(x.home) as (app, click), patch.object(ui.AuditDialog, "show", open_audit):
+        click(app.audit)
+        _check(len(reports) == 1 and reports[0]["counts"]["verified"] == 38 and reports[0]["extras"] == 1,
+               "Unexpected counts from native ID check")
+        _check(not app.paths["folder"] and app.primary.instate(["disabled"]) and not app.ack.get(),
+               "Independent ID check prepared a write")
+    print("Windows GUI: checked 39 IDs with no receipt, displayed one mismatch and one extra.")
+
+
 def _reopen_and_undo(x, batch):
     with _assistant(x.home) as (app, click):
         app.tabs[1].invoke()
@@ -127,6 +173,7 @@ def exercise():
         choice, batch = _rebuild(x, old)
         _check(ps.snapshot(batch) == before, "Original backup disagrees")
         _restart(x, choice, True)
+        _audit_from_gui(x)
         _reopen_and_undo(x, batch)
         print("Windows GUI: compatibility, review, rebuild, reopen, recheck and undo passed.")
         _restart(x, choice, False)
