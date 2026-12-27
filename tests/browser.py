@@ -169,6 +169,62 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
     assert stats['counts']['missing']==stats['counts']['new']==0
     for token in ['de170000','transient-input','intact-copy','alpha','rollout-',next(x['sum'] for x in partial['entries'] if x.get('sum'))]:
         assert token not in json.dumps(stats)
+    # A retained Claude file can still be under the old project in B.
+    original=work/'before'/'old-project'
+    projects=work/'after'/'projects'
+    destination=projects/'renamed-project'
+    original.mkdir(parents=True)
+    destination.mkdir(parents=True)
+    session='f0000000-0000-4000-8000-000000000001'
+    (original/(session+'.jsonl')).write_bytes(b'{"type":"user"}\n')
+    shutil.copytree(original,projects/'old-project')
+    (destination/'f0000000-0000-4000-8000-000000000002.jsonl').write_bytes(b'{}\n')
+    click('reset')
+    page.set_input_files('#fa',original)
+    page.set_input_files('#fb',projects)
+    click('go')
+    page.wait_for_selector('.row')
+    broad=export('feedback','whole-tree.json')
+    assert broad['counts']['match']==1 and broad['counts']['missing']==0
+    assert 'old-project' not in json.dumps(broad)
+    page.select_option('#filter','review')
+    assert page.locator('.row').count()==0
+    page.select_option('#filter','all')
+    page.fill('#search',session)
+    page.locator('.row summary').first.click()
+    assert 'projects/old-project/' in data('list')
+    print('Whole tree',broad['counts'],data('summary'),repr(data('warn')))
+    assert '旧项目目录' in data('warn')
+    click('lang')
+    assert 'old project folder' in data('warn')
+    click('lang')
+    manifest=export('saveB','whole-manifest.json')
+    assert 'old-project' not in json.dumps(manifest)
+    page.set_input_files('#fmB',work/'whole-manifest.json')
+    click('go')
+    page.wait_for_selector('.row')
+    assert 'B 清单不含路径' in data('warn')
+    page.set_input_files('#fb',destination)
+    click('go')
+    page.wait_for_selector('.row')
+    scoped=export('feedback','destination.json')
+    assert scoped['counts']['missing']==1 and scoped['counts']['match']==0
+    print('Destination only',scoped['counts'])
+    page.set_input_files('#moreB',projects/'old-project')
+    click('go')
+    page.wait_for_selector('.row')
+    assert '旧项目目录' in data('warn')
+    # A subagent directory inside a single project is not a second project.
+    child=original/session/'subagents'/'agent-ab12.jsonl'
+    child.parent.mkdir(parents=True)
+    child.write_bytes(b'{}\n')
+    shutil.copytree(original,destination,dirs_exist_ok=True)
+    page.set_input_files('#fa',original)
+    page.set_input_files('#fb',destination)
+    click('go')
+    page.wait_for_selector('.row')
+    assert export('feedback','copied.json')['counts']['match']==2
+    assert '旧项目目录' not in data('warn')
     assert not errors and not external,(errors,external)
     browser.close()
     print('Browser tests passed. No external requests.')

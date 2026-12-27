@@ -390,6 +390,7 @@ for (const k of ["A", "B"]) {
         extra = input !== id && old && !old.manifest;
       const next = TD.select(files);
       const value = extra ? TD.combine(old, next) : next;
+      if (extra) value.multipleFolders = true;
       const name = files[0].webkitRelativePath?.split("/")[0] || files[0].name;
       value.name = extra ? old.name + " + " + name : name;
       assign(k, value);
@@ -528,6 +529,14 @@ const matches = (r, f) =>
   (f === "review" && rank(r) === 0) ||
   (f === "kept" && rank(r) === 1) ||
   f === r.status;
+function needsClaudeScopeCheck(r) {
+  const child = r.id.startsWith("agent:");
+  if ((!child && !r.id.startsWith("claude:")) || rank(r) !== 1) return false;
+  if (B.manifest || B.multipleFolders) return true;
+  // The picker includes the selected root. A subagent adds <id>/subagents/.
+  const path = r.b[0].file?.webkitRelativePath;
+  return path && path.split("/").length > (child ? 4 : 2);
+}
 function report() {
   $("mode").textContent = demo ? t("模拟数据", "SAMPLE DATA") : "";
   $("coverage").textContent = [A, B]
@@ -579,6 +588,18 @@ function report() {
       );
   $("summary").textContent = summary;
   const notes = [];
+  if (rows.some(needsClaudeScopeCheck))
+    notes.push(
+      B.manifest
+        ? t(
+            "B 清单不含路径。若要核对 Claude Code 项目改名后的会话，请单独选择新项目目录作为 B。",
+            "The B manifest has no paths. To check a renamed Claude Code project, select just the new project folder as B.",
+          )
+        : t(
+            "Claude Code 项目改名后，匹配的文件可能仍在旧项目目录。请在「全部 ID」展开记录查看 B 的路径，或只选新项目目录作为 B 重新核对。",
+            "After a Claude Code project rename, a match may still be in the old project folder. Expand the row under All IDs to check the B path, or select just the new project folder as B and compare again.",
+          ),
+    );
   const n = A.excluded.possible + B.excluded.possible;
   if (n)
     notes.push(
