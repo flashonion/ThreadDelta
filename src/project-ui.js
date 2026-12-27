@@ -14,6 +14,10 @@
     hold: ["其余记录", "Other records"],
   };
   const reasons = {
+    manyHomes: [
+      "检测到多套本地项目映射，无法确定当前使用哪一套。请按两端分别核对，暂不确认归属。",
+      "Several local project maps were found. The active map is unknown. Check each side separately.",
+    ],
     oldMapping: [
       "早期项目或对应关系不完整，无法核实原归属。",
       "The earlier project or its mapping is incomplete. Check the original records.",
@@ -97,10 +101,12 @@
     ],
   };
   const batch = batchView(pc, reasons);
+  const current = currentView(pc, reasons);
   const copies = { A: null, B: null };
   const sources = { A: "", B: "" };
   const confirmSources = $("pSameConfirm");
   let reading = null,
+    serverOnly = false,
     same = false;
 
   function updateSources() {
@@ -130,9 +136,13 @@
     );
   const clearResult = () => {
     batch.clear();
+    current.clear();
     $("pCounts").removeAttribute("href");
     $("pNextSteps").hidden = true;
     selected.clear();
+    currentPage = [];
+    $("pPage").textContent = $("pShowing").textContent = "";
+    updateChoice();
     pageP = 0;
     filterP = "all";
     $("pSearch").value = "";
@@ -148,6 +158,8 @@
   const resetAll = () => {
     clearManual();
     clearResult();
+    serverOnly = false;
+    $("pServerHelp").open = false;
     copies.A = copies.B = null;
     sources.A = sources.B = "";
     same = confirmSources.checked = false;
@@ -173,6 +185,7 @@
   $("projectTab").onclick = () => switchView(true);
   $("lang").addEventListener("click", () => {
     staticLabels();
+    if (example && current.active()) current.demo();
     render();
   });
   $("pHow").onclick = () => {
@@ -273,7 +286,7 @@
       $("pBadIDs").hidden = false;
       return;
     }
-    if (example) resetAll();
+    if (example || serverOnly) resetAll();
     else clearManual();
     err = "";
     copies.A = null;
@@ -285,9 +298,22 @@
     runReview();
     if (save) saveReviewed(imported);
   }
-  async function loadCopy(side, source, folder) {
+  async function loadCopy(
+    side,
+    source,
+    folder,
+    titleSearch = false,
+    standalone = false,
+  ) {
     if (!source || loading) return;
-    if (example) resetAll();
+    if (
+      standalone &&
+      (side !== "B" || !folder || (!example && (a || checklist)))
+    )
+      return;
+    if (example || serverOnly) resetAll();
+    const privateTitles =
+      titleSearch && side === "B" && !a && !checklist ? new Map() : null;
     clearResult();
     copies[side] = null;
     sources[side] = "";
@@ -305,7 +331,12 @@
     try {
       let raw;
       if (folder) {
-        raw = await CopyReader.read(source, reading.signal);
+        raw = await CopyReader.read(
+          source,
+          reading.signal,
+          privateTitles,
+          standalone,
+        );
       } else {
         if (source.size > 64 * 1024 * 1024) throw Error();
         if ((await source.slice(0, 16).text()).startsWith("SQLite format 3")) {
@@ -323,14 +354,27 @@
         checklist = reviewed;
       } else {
         const data = pc.read(raw);
+        if (side === "B" && data.mixed) {
+          err = "owners";
+          return;
+        }
         if (side === "A") {
           a = data;
           if (a.catalog.length === 1) original = 0;
-        } else b = data;
-        if (folder) copies[side] = raw;
+        } else {
+          // A JSON used for B-only browsing might include titles. Do not
+          // reveal them later when the user switches into comparison mode.
+          if (!folder && !a && !checklist)
+            for (const row of data.threads.values()) row.title = "";
+          b = data;
+          serverOnly = standalone;
+        }
+        if (folder && !standalone) copies[side] = raw;
       }
       sources[side] = folder
-        ? CopyReader.choose(source).desktop.webkitRelativePath.split("/")[0]
+        ? CopyReader.choose(source, standalone).server.webkitRelativePath.split(
+            "/",
+          )[0]
         : source.name;
     } catch (error) {
       err = folder
@@ -343,9 +387,69 @@
       reading = null;
       updateSources();
       if (err === "sqlite") $("pGuide").open = true;
-      runReview();
+      if (!err && side === "B" && b && !a && !checklist) {
+        current.load(b, privateTitles);
+        render();
+        $("pCurrentReport").scrollIntoView({ block: "start" });
+      } else runReview();
     }
   }
+  $("pCurrentDemo").onclick = () => {
+    resetAll();
+    example = true;
+    current.demo();
+    render();
+    $("pCurrentReport").scrollIntoView({ block: "start" });
+  };
+  $("pPromote").onclick = () => {
+    if (
+      !b ||
+      a ||
+      checklist ||
+      !b.hasDesktop ||
+      serverOnly ||
+      example ||
+      loading
+    )
+      return;
+    // This is an in-memory change of roles. It never copies a file to disk.
+    a = b;
+    b = null;
+    copies.A = copies.B;
+    copies.B = null;
+    sources.A = sources.B;
+    sources.B = "";
+    original = a.catalog.length === 1 ? 0 : -1;
+    target = -1;
+    err = "";
+    updateSources();
+    runReview();
+    $("pOpenB").focus();
+    $("pSourceA").scrollIntoView({ block: "center" });
+  };
+  $("pOpenServer").onclick = () => $("pServerFolder").click();
+  $("pServerFolder").onchange = (e) => {
+    const files = Array.from(e.target.files);
+    e.target.value = "";
+    if (files.length) return loadCopy("B", files, true, false, true);
+  };
+  $("pOpenTitles").onclick = () => $("pFolderTitles").click();
+  $("pFolderTitles").onchange = (e) => {
+    const files = Array.from(e.target.files);
+    e.target.value = "";
+    if (files.length) return loadCopy("B", files, true, true);
+  };
+  $("pBrowseB").onclick = () => {
+    if (!b || loading || example || needsCheck()) return;
+    if (current.active()) {
+      current.clear();
+      render();
+      return;
+    }
+    current.load(b);
+    render();
+    $("pCurrentReport").scrollIntoView({ block: "start" });
+  };
   $("pStop").onclick = () => reading?.abort();
   for (const side of ["A", "B"]) {
     $("pChoose" + side).onclick = () => $("pInput" + side).click();
@@ -392,6 +496,7 @@
         "请使用上方文件夹按钮选择包含两份数据库副本和日志的目录，或载入脚本生成的 JSON。",
         "Choose a folder with both database copies and sidecars above, or load an extracted JSON snapshot.",
       );
+    if (err === "owners") return t(...reasons.owners);
     if (err === "demo")
       return t(
         "示例清单不能用于真实核对。",
@@ -402,6 +507,23 @@
         "未识别的文件。请选择有效项目快照，或在 A 载入清单，最大 64 MiB。",
         "Unrecognized input. Load a project snapshot or use A for a checklist. Limit 64 MiB.",
       );
+    if (a?.multipleLocalMappings || b?.multipleLocalMappings)
+      return t(...reasons.manyHomes);
+    if (serverOnly && current.active())
+      return t(
+        "仅查看本地服务记录。选择 A 或新的 B 会退出此模式。",
+        "Server copy only. Choosing A or a new B exits this view.",
+      );
+    if (current.active())
+      return example
+        ? t(
+            "这是模拟数据，选择自己的副本即可退出示例。",
+            "Synthetic data. Choosing your own copy ends the demo.",
+          )
+        : t(
+            "正在查看 B 中的记录。可按项目、归档状态和会话 ID 查找。",
+            "Browsing B. Filter by project or archive status, or search for an ID.",
+          );
     if (needsCheck())
       return t(
         "先核对 A 和 B 的来源。",
@@ -419,8 +541,8 @@
       );
     if (!a && !checklist)
       return t(
-        "先选择旧记录。复核时，直接在 A 载入之前保存的清单。",
-        "Start with the earlier state. For a recheck, load your saved checklist in A.",
+        "没有早期备份也能查。直接在 B 选择当前副本。",
+        "No earlier backup? Choose your current copy in B.",
       );
     if (a && !a.catalog.length)
       return t(
@@ -486,9 +608,32 @@
   }
   function render() {
     batch.render();
+    current.render();
+    if (current.active()) {
+      $("pBatchReport").hidden = true;
+      $("pNextSteps").hidden = true;
+    }
+    $("pPromote").hidden =
+      !current.active() ||
+      !b?.hasDesktop ||
+      !!a ||
+      !!checklist ||
+      example ||
+      serverOnly;
+    $("pServerHelp").hidden = $("pTitleOption").hidden =
+      !example && !!(a || checklist);
+    $("pBrowseB").hidden =
+      !b ||
+      example ||
+      loading ||
+      needsCheck() ||
+      (current.active() && !a && !checklist);
+    $("pBrowseB").textContent = current.active()
+      ? t("返回对比", "Back to comparison")
+      : t("只看当前会话", "Browse B only");
     $("pSame").hidden = !same;
     $("pBatchRun").disabled = needsCheck();
-    $("pBatchRun").hidden = loading || !a || !b || example;
+    $("pBatchRun").hidden = loading || !a || !b || example || current.active();
     for (const side of ["A", "B"]) {
       const name = $("pSource" + side);
       name.hidden = !sources[side];
@@ -511,8 +656,8 @@
     $("pInfoB").textContent = b
       ? info(b)
       : t(
-          "选择恢复或重启后的数据库副本，或载入项目快照。",
-          "Choose the database copies after restart or load a project snapshot.",
+          "用当前副本查找会话、归档和项目归属。",
+          "Find chats, archives and project assignments in a current copy.",
         );
     chooseProject($("pOriginal"), a, original, !!a && a.catalog.length > 0);
     chooseProject(
@@ -525,6 +670,9 @@
       "pOpenA",
       "pOpenB",
       "pBatchDemo",
+      "pCurrentDemo",
+      "pOpenTitles",
+      "pOpenServer",
       "pChooseA",
       "pChooseB",
       "pDemo",
@@ -537,7 +685,7 @@
       $(key).disabled = loading;
     $("pHelp").textContent = guide();
     $("pCases").hidden = !example || !b;
-    $("pReport").hidden = !rows;
+    $("pReport").hidden = !rows || current.active();
     if (!rows) {
       $("pHeading").textContent = "";
       $("pNote").textContent = "";

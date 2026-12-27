@@ -228,7 +228,10 @@ def read_server(path, titles=False):
             )
             if titles and item.get("title") is not None:
                 threads[key]["title"] = string(item["title"], allow_empty=True)
-        return {"projects": list(projects.values()), "threads": list(threads.values())}
+        result = {"projects": list(projects.values()), "threads": list(threads.values())}
+        if "archived" not in available:
+            result["archiveAvailable"] = False
+        return result
 
 
 def snapshot(folder, *, global_state=None, state=None, titles=False):

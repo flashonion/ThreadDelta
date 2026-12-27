@@ -8,6 +8,10 @@ const CopyReader = (() => {
       "请选一个副本文件夹，顶层需包含 .codex-global-state.sqlite 和 state_5.sqlite。只有旧版 JSON 时请改用载入快照。",
       "Select a copy folder with both .codex-global-state.sqlite and state_5.sqlite at its top level. Use the JSON option for a legacy backup.",
     ],
+    standalone: [
+      "请选顶层含 state_5.sqlite 及配套日志的副本文件夹。若两份数据库都在，请用上面的常规入口。",
+      "Choose a copy folder with state_5.sqlite and its sidecars at the top level. If both databases are present, use the regular folder picker.",
+    ],
     journal: [
       "检测到非空 WAL 或回滚日志。请保留所有配套文件，改用关闭 Codex 后取得的一致备份。",
       "Nonempty WAL or rollback journal detected. Keep all sidecars. Use a consistent standalone backup from a closed Codex profile.",
@@ -38,7 +42,7 @@ const CopyReader = (() => {
     ],
     cancelled: ["读取已取消。", "Read cancelled."],
   };
-  function choose(files) {
+  function choose(files, serverOnly = false) {
     const found = new Map();
     let folder;
     for (const file of files) {
@@ -58,27 +62,39 @@ const CopyReader = (() => {
     }
     const left = found.get(desktop),
       right = found.get(server);
-    if (!left || !right || left.name !== desktop || right.name !== server)
+    // Only the explicit current-only entry point can accept a lone server
+    // database. Never downgrade an incomplete pair or ignore a broken Desktop.
+    if (serverOnly === true) {
+      if (left || !right || right.name !== server) throw Error("standalone");
+    } else if (!left || !right || left.name !== desktop || right.name !== server)
       throw Error("pair");
     for (const k of [desktop, server]) {
       if (found.get(k + "-wal")?.size || found.get(k + "-journal")?.size)
         throw Error("journal");
     }
-    if (left.size + right.size > limit) throw Error("large");
+    if ((left?.size || 0) + right.size > limit) throw Error("large");
     return { desktop: left, server: right };
   }
-  function read(files, signal) {
-    const pair = choose(files);
+  function read(files, signal, titleMap = null, serverOnly = false) {
+    const output = titleMap instanceof Map ? titleMap : null;
+    output?.clear();
+    const pair = choose(files, serverOnly);
     return new Promise((resolve, reject) => {
       let worker, url, timer;
+      let settled = false;
       const cancel = () => finish({ error: "cancelled" });
-      function finish({ result, error }) {
+      function finish({ result, error, titles }) {
+        // A response queued before cancellation must not repopulate a view.
+        if (settled) return;
+        settled = true;
         clearTimeout(timer);
         signal.removeEventListener("abort", cancel);
         worker?.terminate();
         if (url) URL.revokeObjectURL(url);
-        if (result) resolve(result);
-        else reject(Error(error || "runtime"));
+        if (!result || error) return reject(Error(error || "runtime"));
+        if (output && serverOnly !== true && titles instanceof Map)
+          for (const [id, title] of titles) output.set(id, title);
+        resolve(result);
       }
       try {
         if (signal.aborted) return cancel();
@@ -94,6 +110,8 @@ const CopyReader = (() => {
         timer = setTimeout(() => finish({ error: "timeout" }), 60000);
         worker.postMessage({
           ...pair,
+          includeTitles: !!output && serverOnly !== true,
+          serverOnly: serverOnly === true,
           wasm: document.getElementById("sqlWasm").textContent,
         });
       } catch {

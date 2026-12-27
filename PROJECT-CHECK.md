@@ -6,7 +6,7 @@ A chat can survive a move and still disappear from its project. ThreadDelta chec
 
 **Checking several projects at once?** Use [Recheck all projects](#recheck-all-projects) with two folders of database copies. The [desktop assistant](RECOVERY.md#project-health) can also save a private baseline from a closed profile.
 
-**No original list?** [Browse current chats](RECOVERY.md#browse-project-chats) by project, archive flag or one-sided membership in the desktop assistant.
+**No original list?** [Browse one copy in your browser](#browse-current-chats) or [check the closed profile in the desktop assistant](RECOVERY.md#browse-project-chats).
 
 **Have the original IDs and a replacement project?** The desktop assistant can [check a manual recovery](RECOVERY.md#check-a-manual-recovery) directly in read-only mode, without a snapshot or batch.
 
@@ -17,6 +17,20 @@ Open **ThreadDelta.html** in desktop Chrome or Edge. Under **Project membership*
 For an earlier point in recovery, choose **Try the 39-chat example**. Change the scenario to see the result after a restart, when only the server changed, or when the right number of chats includes one wrong ID.
 
 The [Windows incident report](https://github.com/openai/codex/issues/53954#issuecomment-7993526472) described 21 earlier assignments, 41 unassigned markers, 39 reassigned conversations and an extra historical ID without a surviving thread record. The overlap was private. The example assumes 20 surviving prior assignments, one historical-only entry, 19 folder hints and two unrelated markers. The integration test also covers 21 earlier assignments plus 18 hints. Both are synthetic.
+
+## Browse current chats
+
+Try **Project membership → Find a hidden chat · demo** first. Move the archived draft to the other Atlas. Open **Chat counts by project** and click **1 archived**. The draft's working folder still points to the first Atlas. Expand **Check the records** to see the two project IDs that establish where it is now.
+
+1. Fully quit Codex, including editor and CLI sessions. Keep a full independent backup of the profile. Put copies of `.codex-global-state.sqlite` and `state_5.sqlite` at the top of a separate working folder. Include matching `-wal`, `-shm` and `-journal` files. A nonempty WAL or rollback journal stops the read. Get a consistent backup from a closed profile and keep all sidecars. The browser cannot detect omitted files.
+2. Open **ThreadDelta.html** in recent desktop Chrome or Edge and choose **Project membership**. Leave A empty. In **B**, use **Choose current folder** or load a private snapshot. The folder limit is 256 MiB for the databases combined. For a larger pair use the [snapshot helper](#make-a-private-snapshot).
+3. Open **Chat counts by project** and select the folder. **Both agree** requires a matching project in both stores. **Needs review** includes missing or one-sided data. **Unassigned** requires an explicit Desktop marker and a server row with no project. **Archived** can overlap any category. A dash means archive information is unavailable. New snapshots preserve a missing archive column, and the counts report uses `null` for an unknown total. Older snapshot tools may have recorded missing archive flags as false. A conflicting ID can appear under two projects and counts once overall.
+4. Choose **Find folder clues** if offered. This separate list shows chats with no recorded project ID whose working folder is at or below a project root. It marks overlapping folders. The list never changes membership counts or creates a restore checklist. An old backup or an independently verified list is needed to establish former membership.
+5. To compare against a future copy in the same tab, click **Use this copy as A**. Load a fresh B after the change. For later use, save the private snapshot before closing the page. **Browse B only** lets you return to the current list while keeping the comparison.
+
+**Only have state_5.sqlite?** Use the separate option in B with a folder containing that copy and its sidecars. This view lists server records only and cannot be promoted to A. Missing project IDs stay unresolved. With multiple local mappings, ThreadDelta keeps the two catalogs separate because it cannot identify the active mapping.
+
+**Title search** is optional for a current pair. Click **Open folder with titles** in B. This reads available titles locally and skips empty, malformed or oversized values. **Clear titles**, reset, switching sources or using this copy as A removes the title search. Browser snapshots omit titles. Counts omit paths, IDs and titles, and always cover the entire current copy. The page cannot confirm live sidebar visibility or signed-in sync.
 
 ## Recheck all projects
 
@@ -31,7 +45,7 @@ The [Windows incident report](https://github.com/openai/codex/issues/53954#issue
 
 **Reading the result.** The all-project check uses earlier explicit memberships. It matches project folders only when the complete set is unique on both sides and the order agrees. Each original chat ID must appear under that destination in both current stores. A changed project ID is fine after a rebuild. Missing folders, conflicting assignments, cloud-linked destinations or ambiguous mappings can prevent verification. A flagged chat may still open normally. The report covers earlier member IDs and lists additional IDs as counts per matched group. Newer chats may account for those extras. It cannot establish cloud state or whether later sync will preserve the result.
 
-**Keeping your data private.** The databases enter browser memory. The reader extracts membership metadata and omits chat titles and messages. **Save private snapshot** creates a separate JSON containing IDs, names and paths. **Download counts without IDs** saves the membership totals. **Copy counts** copies the same JSON. If clipboard access is unavailable, the page selects the text for you. Press ⌘C or Ctrl+C. The totals omit names, paths, IDs and individual archive flags. Reset or close the page to clear the comparison. No undo step is needed for this check. Keep your original full backup for recovery.
+**Keeping your data private.** The databases enter browser memory. The default reader extracts membership metadata and omits chat titles and messages. Local title search is a separate option when opening B alone. **Save private snapshot** creates a separate JSON containing IDs, names and paths. **Download counts without IDs** saves the membership totals. **Copy counts** copies the same JSON. If clipboard access is unavailable, the page selects the text for you. Press ⌘C or Ctrl+C. The totals omit names, paths, IDs and individual archive flags. Reset or close the page to clear the comparison. No undo step is needed for this check. Keep your original full backup for recovery.
 
 **If reading stops.** Recent desktop Chrome or Edge can load a pair up to 256 MiB combined. Keep all sidecars. A nonempty WAL or rollback journal stops the check. Use a consistent standalone backup made with Codex closed. Omitted sidecars cannot be detected. If you have an older layout, a larger pair or a browser without the required support, try [the Python helper](#make-a-private-snapshot). The JSON import limit is 64 MiB.
 
@@ -89,14 +103,21 @@ Run these commands from the source directory.
 npm ci --prefix web --ignore-scripts
 python3 build.py
 export NODE_PATH="$PWD/web/node_modules"
-node --test tests/engine.test.js tests/inventory.test.js tests/projects.test.js tests/project-batch.test.js tests/copy.test.js tests/sqlite-read.test.js
+node --test tests/engine.test.js tests/inventory.test.js tests/projects.test.js tests/project-batch.test.js tests/current.test.js tests/copy.test.js tests/sqlite-read.test.js
 python3 -B tests/copy_browser.py
+python3 -B tests/recheck_browser.py
+python3 -B tests/current_browser.py
+python3 -B tests/server_browser.py
+python3 -B tests/titles_browser.py
+python3 -B tests/current_flow.py
 python3 -B tests/test_project_snapshot.py
 python3 -B tests/projects_browser.py
 python3 -B tests/project_pipeline.py
 ```
 
-The browser test needs Python Playwright and Chromium. The last test needs Linux, libseccomp, Node 22+ and an installed Codex CLI with experimental project support. It starts the **real local app-server** offline inside a temporary home and generates 41 synthetic JSONL transcripts. It creates and deletes only a disposable test project. The service indexes the files, creates the database and handles the assignment changes through its experimental protocol. The test uses simulated Desktop metadata because the Windows client is outside this environment.
+The browser tests need Python Playwright and Chromium. [The current-copy case](tests/current_browser.py) models an archived chat moving between same-name projects, inspired by [#69444](https://github.com/openai/codex/issues/69444). [The server-only case](tests/server_browser.py) models [#61294](https://github.com/openai/codex/issues/61294) with 53 projects and 1,059 null project IDs. All 1,059 remain unresolved. It adds 79 synthetic archive flags to test pagination separately.
+
+The last test uses synthetic data and needs Linux, libseccomp, Node 22+ and an installed Codex CLI with experimental project support. It starts the **real local app-server** offline inside a temporary home and generates 41 synthetic JSONL transcripts. It creates and deletes only a disposable test project. The service indexes the files, creates the database and handles the assignment changes through its experimental protocol. The test uses simulated Desktop metadata because the Windows client is outside this environment.
 
 | Check with Codex CLI 0.172.0-alpha.2 | Observed |
 | --- | --- |
@@ -110,6 +131,18 @@ The browser test needs Python Playwright and Chromium. The last test needs Linux
 This reproduces the loss of local membership and its reassignment. It does not recreate the original trigger or exercise Windows cloud reconciliation. [Upstream project schema](https://github.com/openai/codex/blob/f8cc658d4616a071489aa0d2d67a04b57cb20412/codex-rs/state/migrations/0049_projects.sql) · [Application protocol](https://github.com/openai/codex/blob/f8cc658d4616a071489aa0d2d67a04b57cb20412/codex-rs/app-server-protocol/src/protocol/v2/thread.rs#L1150-L1157)
 
 ## 中文步骤
+
+### 只查当前会话
+
+先点「项目归属 → 试查侧栏里找不到的会话」，模拟把初稿移到另一个 Atlas。展开「按项目查看会话数」，点「已归档 1」。在「查看归属依据」里能看到，项目变了，工作目录还在原处。
+
+1. 完全退出 Codex、命令行和编辑器插件，保留独立完整备份。另建一个工作文件夹，顶层放 `.codex-global-state.sqlite`、`state_5.sqlite` 的副本及同名的 `-wal`、`-shm`、`-journal`。发现非空 WAL 或回滚日志时，请保留所有文件并改用一致的备份。网页无法发现漏拷的日志。
+2. 在电脑上用新版 Chrome 或 Edge 打开 **ThreadDelta.html**，进入「项目归属」。A 留空，在 B 点「选择当前副本文件夹」，或载入已有快照。两份数据库合计不超过 256 MiB。只记得标题时，可单独点「带标题打开副本」。标题仅在本页显示，点「清除标题」、切换来源或转为 A 后清除。网页导出的私人快照省略标题，仍含路径和 ID。
+3. 展开「按项目查看会话数」，核对完整路径。可点项目看全部 ID，也可直接点已归档的数量。「两端一致」需要两端归属和项目映射相符。「无项目」要求桌面端明确标记且服务端没有分配。其余归入「待核实」。归档会话仍可能属于项目。「—」表示缺少归档字段，统计中的归档数为 `null`。旧版快照可能已把缺失标记记作未归档。同一 ID 在两个项目下出现时，全局只计一次。
+4. 如果出现「按工作目录找线索」，可另查在该目录或子目录下工作过、两端都没有明确项目 ID 的会话。多项目匹配会单独标注。线索不改变项目会话数，也不会生成恢复清单。确认原归属仍需历史记录或独立核实的 ID。
+5. 要核对之后的变化，点「把这份记录用作 A」，再给 B 选择新副本。该操作只在当前页面生效，关页前可另存私人快照。对比时可以点「只看当前会话」，再返回先前的结果。
+
+**只有 state_5.sqlite 时**，展开 B 下方同名入口，选包含该副本和日志的文件夹。此模式只查看服务端记录，不能转为 A。项目 ID 为空时保留为待确认。遇到多套本地项目映射且无法确定当前配置时，两端分开展示。网页不能确认登录后的云同步或侧栏实际显示情况。
 
 ### 用网页复核所有项目
 

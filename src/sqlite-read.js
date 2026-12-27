@@ -188,7 +188,26 @@ const SQLiteRead = (() => {
     );
   }
 
-  function server(db) {
+  // Opt-in display only. Keep titles out of the snapshot and avoid fetching
+  // oversized values into JS. Invalid titles must not hide valid memberships.
+  function readTitles(db, titles) {
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+    for (const [key, bytes] of rows(
+      db,
+      "SELECT CAST(id AS BLOB), CAST(title AS BLOB) FROM threads " +
+        "WHERE typeof(title)='text' AND length(CAST(title AS BLOB)) BETWEEN 1 AND 4096",
+    )) {
+      let name;
+      try {
+        name = decoder.decode(bytes).trim();
+      } catch {
+        continue;
+      }
+      if (name && !name.includes("\0")) titles.set(decoder.decode(key), name);
+    }
+  }
+
+  function server(db, titles) {
     const fields = ["id", "cwd", "project_id"];
     const available = columns(db, "threads", fields);
     for (const key of [
@@ -263,10 +282,21 @@ const SQLiteRead = (() => {
           child(db, row.thread_source),
       });
     }
-    return { projects: [...catalog.values()], threads: [...threads.values()] };
+    if (titles && owners.size <= 1 && available.has("title"))
+      readTitles(db, titles);
+    const result = {
+      projects: [...catalog.values()],
+      threads: [...threads.values()],
+    };
+    // Older databases omit this column. Keep the per-thread booleans for
+    // older snapshot readers, but distinguish unknown coverage from zero.
+    if (!available.has("archived")) result.archiveAvailable = false;
+    return result;
   }
 
-  function read(SQL, kind, bytes) {
+  function read(SQL, kind, bytes, titleMap = null) {
+    const titles = titleMap instanceof Map ? titleMap : null;
+    titles?.clear();
     try {
       need(kind === "desktop" || kind === "server");
       need(bytes instanceof Uint8Array && bytes.length >= 512);
@@ -288,11 +318,12 @@ const SQLiteRead = (() => {
         db.run("PRAGMA trusted_schema=OFF");
         db.run("PRAGMA query_only=ON");
         need(db.exec("PRAGMA encoding")[0].values[0][0] === "UTF-8");
-        return kind === "desktop" ? desktop(db) : server(db);
+        return kind === "desktop" ? desktop(db) : server(db, titles);
       } finally {
         db.close();
       }
     } catch {
+      titles?.clear();
       throw new Error("Unable to read this SQLite copy.");
     }
   }

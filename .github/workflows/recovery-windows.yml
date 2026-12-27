@@ -39,6 +39,10 @@ jobs:
           python -B tests/copy_browser.py
           python -B tests/projects_browser.py
           python -B tests/recheck_browser.py
+          python -B tests/current_browser.py
+          python -B tests/server_browser.py
+          python -B tests/titles_browser.py
+          python -B tests/current_flow.py
       - name: Compare the installed Chrome download with a standalone link
         env:
           TD_SYSTEM_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
@@ -65,6 +69,10 @@ jobs:
           unset TD_SYSTEM_CHROME
           python -B tests/copy_browser.py
           python -B tests/recheck_browser.py
+          python -B tests/current_browser.py
+          python -B tests/server_browser.py
+          python -B tests/titles_browser.py
+          python -B tests/current_flow.py
 
   rehearsal:
     runs-on: windows-latest
@@ -84,7 +92,7 @@ jobs:
           npm ci --prefix web --ignore-scripts --no-audit --no-fund
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:NODE_PATH = (Resolve-Path web/node_modules).Path
-          node --test tests/engine.test.js tests/inventory.test.js tests/projects.test.js tests/project-batch.test.js tests/copy.test.js tests/sqlite-read.test.js
+          node --test tests/engine.test.js tests/inventory.test.js tests/projects.test.js tests/project-batch.test.js tests/current.test.js tests/copy.test.js tests/sqlite-read.test.js
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B build.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -125,7 +133,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'flashonion/ThreadDelta' &&
       github.ref == 'refs/heads/main' &&
-      github.event.head_commit.message == 'Release ThreadDelta v0.12.0-beta.1'
+      github.event.head_commit.message == 'Release ThreadDelta v0.13.0-beta.1'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -151,6 +159,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.12.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --latest=false --title "ThreadDelta v0.12.0-beta.1 · Spot archived chats and check backup sources" \
-            --notes-file windows/v0.12.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/ThreadDelta.html dist/SHA256SUMS.txt
+          gh release create v0.13.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "ThreadDelta v0.13.0-beta.1 · Browse current Codex projects from one backup" \
+            --notes-file windows/v0.13.0-beta.1.md dist/ThreadDelta-Windows-x64.exe dist/ThreadDelta.html dist/SHA256SUMS.txt

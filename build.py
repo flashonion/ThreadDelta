@@ -19,9 +19,9 @@ def replace(html, marker, data):
 
 def build():
     html = read(src / "index.tpl")
-    for marker, file in [("<!--PROJECTVIEW-->", "projects.tpl"), ("/*PROJECTSTYLE*/", "projects.css")]:
+    for marker, file in [("<!--PROJECTVIEW-->", "projects.tpl"), ("<!--CURRENTVIEW-->", "current.tpl"), ("/*PROJECTSTYLE*/", "projects.css")]:
         html = replace(html, marker, read(src / file))
-    for name in ("engine", "app", "projects", "project-batch", "copy", "batch-ui", "project-ui"):
+    for name in ("engine", "app", "projects", "project-batch", "copy", "batch-ui", "current", "current-ui", "project-ui"):
         html = replace(html, "/*" + name.upper() + "*/", read(src / (name + ".js")))
     # Include the complete license and authors in every distributed HTML file.
     if not assets.is_dir():

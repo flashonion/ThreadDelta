@@ -3,9 +3,10 @@
     <div>
       <div class="tag">CODEX DESKTOP</div>
       <h1 data-zh="会话还在原来的项目里吗？" data-en="Are your chats in the right projects?"></h1>
-      <p data-zh="用本地副本核对升级或恢复前后的归属。网页只读，所有数据留在本机。" data-en="Compare local copies before and after an update or recovery. The page reads your files on this device and leaves them unchanged."></p>
+      <p data-zh="只查当前归属，直接选 B。核对升级或恢复前后的变化，再加 A。" data-en="Choose B to find chats now. Add A to compare projects before and after a change."></p>
       <div class="flex ptools">
-        <button id="pBatchDemo" class="primary" data-zh="试试复核 121 条会话" data-en="Check 121 restored chats"></button>
+        <button id="pCurrentDemo" class="primary" data-zh="试查侧栏里找不到的会话" data-en="Find a hidden chat · demo"></button>
+        <button id="pBatchDemo" data-zh="试试复核 121 条会话" data-en="Check 121 restored chats"></button>
         <button id="pDemo" data-zh="查看 39 条丢失案例" data-en="Try the 39-chat example"></button>
         <button id="pHow" class="link" data-zh="如何准备副本？" data-en="Prepare copies"></button>
       </div>
@@ -27,6 +28,7 @@
     <summary data-zh="准备本地副本与核对清单" data-en="Prepare private snapshots and use the checklist"></summary>
     <ol>
       <li data-zh="每个时间点使用单独的文件夹，数据库放在顶层。保留同名的 -wal、-shm、-journal。浏览器只能检查你选中的文件，无法发现遗漏的日志。不要删除日志。" data-en="Use one separate folder for each point in time. Keep both databases at the top level with any matching -wal, -shm and -journal files. The browser cannot detect omitted sidecars. Never delete them."></li>
+      <li data-zh="只查当前会话时，直接在 B 选择工作副本或载入快照。查看归档或两端不一致的记录，展开「查看归属依据」核对工作目录。默认不读取数据库中的标题。想按标题查找，可在 B 单独选择「带标题打开副本」。" data-en="To browse current chats, choose a working folder or snapshot in B. Filter by archive or membership status and expand Check the records to inspect the working folder. Database titles are omitted by default. Choose Open folder with titles in B for a local title search."></li>
       <li data-zh="在 A 选择早期副本，在 B 选择重启后的新副本。两份副本来自同一台电脑和账号。点击「复核全部项目」，也可单独选择早期项目。支持新版 Chrome 或 Edge，每组数据库合计不超过 256 MiB。" data-en="Choose an earlier copy in A and a fresh copy after restart in B from the same account and device. Select Recheck all projects or choose one earlier project. Use recent Chrome or Edge. Each pair can total up to 256 MiB."></li>
       <li data-zh="只有独立 ID 清单时，在 A 展开清单入口，输入原项目路径和 ID，再在 B 选择当前副本与目标项目。旧版记录或较大的副本也可用下面的 Python 方法。" data-en="If you have independent IDs, expand the list option in A and enter the original paths and IDs. Select the current copy and target in B. For older or larger copies, use the Python option below."></li>
       <li data-zh="找一份故障前的 .codex-global-state.json 或其 .bak，可直接载入 A。也可用下方脚本生成旧快照。没有旧项目登记时，工具无法可靠还原原归属。" data-en="Use an older .codex-global-state.json or its JSON backup in A, or generate an earlier snapshot below. A missing baseline limits what you can establish."></li>
@@ -38,7 +40,7 @@
     <p data-zh="Windows 独立版支持直接载入旧记录重建已消失的本地项目，需保留原目录和可核实的历史会话。实验性恢复会备份并修改两份本地数据库，请先读 RECOVERY.md。示例清单不能用于恢复。" data-en="The Windows assistant can rebuild a missing project from an earlier record when folders and documented chats survive. Experimental recovery backs up and edits both databases. Read RECOVERY.md first. Sample checklists are excluded."></p>
   </details>
   <div class="cards">
-    <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="早期记录" data-en="Earlier state"></h2></div>
+    <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="早期记录" data-en="Earlier state"></h2><span class="sub" data-zh="对比时选" data-en="For comparisons"></span></div>
       <bdi hidden id="pSourceA" class="sourceName"></bdi>
       <p id="pInfoA"></p>
       <select hidden id="pOriginal" aria-label="Original project"></select>
@@ -62,7 +64,7 @@
         <p role="alert" id="pBadIDs" hidden data-zh="请检查绝对路径及每行的 ID，去掉重复项、说明文字和标点。恢复清单每批最多 10,000 条。" data-en="Check the absolute paths and IDs. Remove duplicates, descriptions and punctuation. Save up to 10,000 IDs per recovery batch."></p>
       </details>
     </section>
-    <section class="card"><div class="flex"><b class="step">B</b><h2 data-zh="当前记录" data-en="Current records"></h2></div>
+    <section class="card"><div class="flex"><b class="step">B</b><h2 data-zh="当前记录" data-en="Current records"></h2><span class="sub" data-zh="可单独查看" data-en="Works on its own"></span></div>
       <bdi hidden id="pSourceB" class="sourceName"></bdi>
       <p id="pInfoB"></p>
       <select hidden id="pTarget" aria-label="Replacement project"></select>
@@ -71,6 +73,17 @@
         <input type="file" id="pFolderB" webkitdirectory multiple hidden>
         <button id="pChooseB" data-zh="载入当前快照" data-en="Load current snapshot"></button></div>
       <input hidden type="file" id="pInputB">
+      <div id="pTitleOption">
+        <button class="link" id="pOpenTitles" data-zh="带标题打开副本" data-en="Open folder with titles"></button>
+        <span class="sub" data-zh="只在本页显示，导出时省略" data-en="Shown locally, omitted from exports"></span>
+        <input type="file" hidden id="pFolderTitles" webkitdirectory multiple>
+      </div>
+      <details class="serverHelp" id="pServerHelp">
+        <summary data-zh="只有 state_5.sqlite？" data-en="Only have state_5.sqlite?"></summary>
+        <p data-zh="请选择包含这份数据库副本和配套日志的文件夹。仅读取本地服务记录，不核实旧归属。载入其他副本后退出此模式。" data-en="Select the folder containing this copy and its sidecars. This only lists local server records. Earlier membership cannot be verified. Choosing a new source exits this mode."></p>
+        <button id="pOpenServer" data-zh="只查服务端副本" data-en="Inspect server copy only"></button>
+        <input hidden id="pServerFolder" type="file" webkitdirectory multiple>
+      </details>
       <button class="link snapshotSave" hidden id="pExportB" data-zh="保存私人快照（含路径与 ID）" data-en="Save private snapshot with paths and IDs"></button>
     </section>
   </div>
@@ -83,9 +96,11 @@
     <div id="pHelp" class="brief" role="status"></div>
     <div class="actions">
       <button id="pStop" hidden data-zh="停止读取" data-en="Stop reading"></button>
+      <button id="pBrowseB" hidden data-zh="只看当前会话" data-en="Browse B only"></button>
       <button id="pBatchRun" hidden class="primary" data-zh="复核全部项目" data-en="Recheck all projects"></button>
       <button class="link" id="pReset" data-zh="清空" data-en="Reset"></button></div>
   </div>
+  <!--CURRENTVIEW-->
   <section hidden id="pBatchReport" class="card">
     <div class="bar">
       <div><div class="tag" id="pBatchScope"></div><h2 id="pBatchHeading" role="status"></h2></div>

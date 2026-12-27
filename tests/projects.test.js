@@ -311,6 +311,26 @@ test("unmapped, ambiguous, unrelated or cloud-linked replacement projects fail c
   }
 });
 
+test("multiple local homes prevent verification and checklist selection on either side", () => {
+  const ambiguous = replacement();
+  ambiguous.desktop[K.map]["local:2"] = {};
+  assert(
+    verify(ambiguous).every(
+      (r) => r.status === "blocked" && r.reason === "mapping",
+    ),
+  );
+  const free = detached();
+  free.desktop[K.map] = ambiguous.desktop[K.map];
+  for (const { target, rows } of [review(ambiguous), review(before(), free)]) {
+    assert.equal(rows.filter((r) => r.reason === "mapping").length, 39);
+    assert(!rows.some(P.selectable));
+    assert.throws(() => P.plan(target, rows, new Set(conversationIds)));
+  }
+  const single = replacement();
+  single.desktop[K.map]["ssh:remote"] = { new: "another-server" };
+  assert(verify(single).every((r) => r.status === "verified"));
+});
+
 test("reject unsupported imports, duplicate rows, malformed marker and assignment types", () => {
   for (const patch of [
     (b) => (b.format = "ThreadDelta/2"),

@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>ThreadDelta · 0.12</title>
+<title>ThreadDelta · 0.13</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#182f32;background:#f5f6f3;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif}
 main{max-width:1080px;margin:auto;padding:0 28px 40px}header,.bar,.meta,.actions,.brand,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar,.meta{justify-content:space-between}header{padding:22px 0;border-bottom:1px solid #d9dfda}.brand{font-size:21px;letter-spacing:-.8px;font-weight:750}.brand svg{width:36px}small,.sub,.meta,footer{font-size:13px;color:#516461}.tag,b.step,.num,code,.ver{font-family:ui-monospace,Consolas,monospace}.tag,.ver{font-size:12px;font-weight:600;letter-spacing:.5px}.tag{color:#126953}.ver{color:#647a73}
@@ -415,9 +415,343 @@ select,input[type=search]{max-width:100%;min-width:0}
 #pBatchList .archiveTag {
   color: #475989;
 }
+#projectView .serverHelp {
+  margin: 0;
+  color: #42615d;
+  font-size: 13px;
+}
+#projectView .serverHelp p {
+  margin: 8px 0;
+  font-size: 13px;
+}
+#pProjectOverview {
+  font-size: 14px;
+  color: #155849;
+}
+#pProjectOverview summary {
+  font-weight: 600;
+}
+#pProjectItems {
+  overflow-y: auto;
+  max-height: 260px;
+  margin-top: 7px;
+  border-radius: 9px;
+  background: #f6f9f7;
+}
+#pProjectSearch {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+}
+#pProjectFind {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 10px;
+}
+.projectLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 9px;
+}
+.projectLine + .projectLine {
+  border-top: 1px solid #dfe7e3;
+}
+.projectLine .openProject {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-weight: 500;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  color: #0a5d4d;
+  border: 0;
+  padding: 7px;
+  background: transparent;
+}
+.projectLine .openProject:hover {
+  background: #e1f0e8;
+}
+.projectLine .openArchived {
+  padding: 5px 9px;
+  font-size: 13px;
+  color: #415882;
+  background: #edf1f9;
+  border-color: #d3deed;
+}
+#pTitleOption {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+}
+#pOpenTitles {
+  padding: 3px 0;
+}
+#pCurrentReport {
+  scroll-margin: 14px;
+  gap: 14px;
+}
+#pCurrentReport .sub {
+  font-size: 13px;
+}
+#pCurrentReport .note,
+#pCurrentReport details {
+  margin: 0;
+}
+#pCurrentShare {
+  font-size: 13px;
+  color: #45645e;
+}
+#pCurrentShare > div {
+  margin-top: 7px;
+}
+#pCurrentSummary {
+  background: #f4f8f6;
+  font-size: 13px;
+  border-radius: 8px;
+  margin: 0;
+  padding: 11px;
+  user-select: all;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#pCurrentExample {
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #edf6f1;
+}
+#pCurrentExample label {
+  display: flex;
+  align-items: center;
+  margin-top: 7px;
+  cursor: pointer;
+  gap: 8px;
+  color: #085e4d;
+  font-size: 14px;
+  font-weight: 600;
+}
+#pCurrentMove {
+  height: 17px;
+  width: 17px;
+  accent-color: #086655;
+}
+.currentTools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.78fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.currentTools label {
+  display: block;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #42615d;
+}
+.currentTools input,
+.currentTools select {
+  display: block;
+  margin-top: 4px;
+  min-width: 0;
+  width: 100%;
+  padding: 7px 9px;
+  font-weight: 400;
+  font-size: 14px;
+  color: #193531;
+  height: 40px;
+}
+#pFolderClues {
+  background: #f6f8f7;
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+#pFolderClues:has([aria-pressed="true"]) {
+  background: #fff5df;
+}
+#pRootHints {
+  font-size: 13px;
+  color: #794114;
+  padding: 5px 10px;
+}
+#pRootMessage,
+.folderClue {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #77420f;
+}
+#pCurrentNumbers {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#pCurrentNumbers button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-wrap: wrap;
+  text-align: left;
+  border-color: transparent;
+  padding: 10px 13px;
+  color: #254848;
+  background: #f2f5f4;
+  font-size: 13px;
+}
+#pCurrentNumbers button b {
+  font-size: 23px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+#pCurrentNumbers #pCurrentArchive,
+.currentBadges .archiveTag {
+  color: #415882;
+  background: #edf1f9;
+}
+#pCurrentNumbers #pCurrentBoth {
+  color: #0c6048;
+  background: #e4f3eb;
+}
+#pCurrentNumbers #pCurrentReview {
+  color: #925214;
+  background: #fdf1de;
+}
+#pCurrentNumbers button:hover {
+  border-color: #7b9b95;
+}
+#pCurrentNumbers button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+#pCurrentReport .currentBrief button {
+  padding: 0;
+  font-size: 13px;
+}
+#pCurrentReport .currentBrief button:disabled {
+  opacity: 0.65;
+}
+.currentBrief {
+  gap: 6px;
+}
+#pCurrentList article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  border-top: 1px solid #dfe7e3;
+  padding: 13px 0;
+}
+.currentTitle,
+.currentID {
+  display: block;
+}
+.currentTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f3b38;
+}
+.currentID {
+  font-size: 13px;
+  user-select: all;
+  color: #275c54;
+}
+.currentWhere {
+  font-size: 14px;
+  color: #355750;
+  margin-top: 2px;
+}
+.currentBadges {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  align-content: flex-start;
+}
+.currentBadges .pill {
+  font-size: 12px;
+}
+#pCurrentList details {
+  padding-top: 5px;
+  font-size: 13px;
+  color: #526b65;
+}
+#pCurrentList details p {
+  font-size: 13px;
+  margin-top: 7px;
+}
+#pCurrentList dl {
+  display: grid;
+  grid-template-columns: minmax(80px, auto) 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+#pCurrentList dd {
+  margin: 0;
+  font-family: monospace;
+  user-select: all;
+}
+.currentEmpty {
+  border-top: 1px solid #dfe7e3;
+  padding: 18px 0;
+}
+@media (max-width: 750px) {
+  .currentTools {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .currentTools label:first-child {
+    grid-column: 1/-1;
+  }
+  #pCurrentNumbers button {
+    gap: 4px 9px;
+    padding: 9px 10px;
+  }
+  #pFolderClues {
+    background: #f6f8f7;
+    border-radius: 9px;
+    padding: 10px 12px;
+  }
+  #pFolderClues:has([aria-pressed="true"]) {
+    background: #fff5df;
+  }
+  #pRootHints {
+    font-size: 13px;
+    color: #794114;
+    padding: 5px 10px;
+  }
+  #pRootMessage,
+  .folderClue {
+    margin-top: 4px;
+    font-size: 13px;
+    color: #77420f;
+  }
+  #pCurrentNumbers {
+    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #pCurrentList article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .currentBadges {
+    grid-row: 1;
+    justify-content: flex-start;
+  }
+  #pCurrentList dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  #pCurrentList dt {
+    font-weight: 600;
+    margin-top: 4px;
+  }
+}
+@media (max-width: 480px) {
+  .currentTools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 </style><body><main>
-<header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.12 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
+<header><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#075e50"/><path d="M10 11h6c8 0 7 18 14 18M10 29h6c8 0 7-18 14-18" stroke="#bcf6d4" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="11" r="3.5" fill="#fcc66f"/></svg>ThreadDelta <span class="ver">v0.13 beta</span></div><div class="flex"><span class="tag" data-t="privacy"></span><button id="lang">English</button></div></header>
 <nav class="modes"><button id="fileTab" aria-pressed="true" data-zh="会话文件" data-en="Session files"></button><button id="projectTab" aria-pressed="false" data-zh="项目归属" data-en="Project membership"></button></nav>
 <section id="filesView">
 <section class="intro"><div><div class="tag">CODEX &nbsp; / &nbsp; CLAUDE CODE</div><h1 data-t="title"></h1><p data-t="intro"></p><div class="flex" id="onboard"><button id="demo" class="link" data-t="demo"></button><span class="tag" data-t="offline"></span></div></div>
@@ -458,9 +792,10 @@ select,input[type=search]{max-width:100%;min-width:0}
     <div>
       <div class="tag">CODEX DESKTOP</div>
       <h1 data-zh="会话还在原来的项目里吗？" data-en="Are your chats in the right projects?"></h1>
-      <p data-zh="用本地副本核对升级或恢复前后的归属。网页只读，所有数据留在本机。" data-en="Compare local copies before and after an update or recovery. The page reads your files on this device and leaves them unchanged."></p>
+      <p data-zh="只查当前归属，直接选 B。核对升级或恢复前后的变化，再加 A。" data-en="Choose B to find chats now. Add A to compare projects before and after a change."></p>
       <div class="flex ptools">
-        <button id="pBatchDemo" class="primary" data-zh="试试复核 121 条会话" data-en="Check 121 restored chats"></button>
+        <button id="pCurrentDemo" class="primary" data-zh="试查侧栏里找不到的会话" data-en="Find a hidden chat · demo"></button>
+        <button id="pBatchDemo" data-zh="试试复核 121 条会话" data-en="Check 121 restored chats"></button>
         <button id="pDemo" data-zh="查看 39 条丢失案例" data-en="Try the 39-chat example"></button>
         <button id="pHow" class="link" data-zh="如何准备副本？" data-en="Prepare copies"></button>
       </div>
@@ -482,6 +817,7 @@ select,input[type=search]{max-width:100%;min-width:0}
     <summary data-zh="准备本地副本与核对清单" data-en="Prepare private snapshots and use the checklist"></summary>
     <ol>
       <li data-zh="每个时间点使用单独的文件夹，数据库放在顶层。保留同名的 -wal、-shm、-journal。浏览器只能检查你选中的文件，无法发现遗漏的日志。不要删除日志。" data-en="Use one separate folder for each point in time. Keep both databases at the top level with any matching -wal, -shm and -journal files. The browser cannot detect omitted sidecars. Never delete them."></li>
+      <li data-zh="只查当前会话时，直接在 B 选择工作副本或载入快照。查看归档或两端不一致的记录，展开「查看归属依据」核对工作目录。默认不读取数据库中的标题。想按标题查找，可在 B 单独选择「带标题打开副本」。" data-en="To browse current chats, choose a working folder or snapshot in B. Filter by archive or membership status and expand Check the records to inspect the working folder. Database titles are omitted by default. Choose Open folder with titles in B for a local title search."></li>
       <li data-zh="在 A 选择早期副本，在 B 选择重启后的新副本。两份副本来自同一台电脑和账号。点击「复核全部项目」，也可单独选择早期项目。支持新版 Chrome 或 Edge，每组数据库合计不超过 256 MiB。" data-en="Choose an earlier copy in A and a fresh copy after restart in B from the same account and device. Select Recheck all projects or choose one earlier project. Use recent Chrome or Edge. Each pair can total up to 256 MiB."></li>
       <li data-zh="只有独立 ID 清单时，在 A 展开清单入口，输入原项目路径和 ID，再在 B 选择当前副本与目标项目。旧版记录或较大的副本也可用下面的 Python 方法。" data-en="If you have independent IDs, expand the list option in A and enter the original paths and IDs. Select the current copy and target in B. For older or larger copies, use the Python option below."></li>
       <li data-zh="找一份故障前的 .codex-global-state.json 或其 .bak，可直接载入 A。也可用下方脚本生成旧快照。没有旧项目登记时，工具无法可靠还原原归属。" data-en="Use an older .codex-global-state.json or its JSON backup in A, or generate an earlier snapshot below. A missing baseline limits what you can establish."></li>
@@ -493,7 +829,7 @@ select,input[type=search]{max-width:100%;min-width:0}
     <p data-zh="Windows 独立版支持直接载入旧记录重建已消失的本地项目，需保留原目录和可核实的历史会话。实验性恢复会备份并修改两份本地数据库，请先读 RECOVERY.md。示例清单不能用于恢复。" data-en="The Windows assistant can rebuild a missing project from an earlier record when folders and documented chats survive. Experimental recovery backs up and edits both databases. Read RECOVERY.md first. Sample checklists are excluded."></p>
   </details>
   <div class="cards">
-    <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="早期记录" data-en="Earlier state"></h2></div>
+    <section class="card"><div class="flex"><b class="step">A</b><h2 data-zh="早期记录" data-en="Earlier state"></h2><span class="sub" data-zh="对比时选" data-en="For comparisons"></span></div>
       <bdi hidden id="pSourceA" class="sourceName"></bdi>
       <p id="pInfoA"></p>
       <select hidden id="pOriginal" aria-label="Original project"></select>
@@ -517,7 +853,7 @@ select,input[type=search]{max-width:100%;min-width:0}
         <p role="alert" id="pBadIDs" hidden data-zh="请检查绝对路径及每行的 ID，去掉重复项、说明文字和标点。恢复清单每批最多 10,000 条。" data-en="Check the absolute paths and IDs. Remove duplicates, descriptions and punctuation. Save up to 10,000 IDs per recovery batch."></p>
       </details>
     </section>
-    <section class="card"><div class="flex"><b class="step">B</b><h2 data-zh="当前记录" data-en="Current records"></h2></div>
+    <section class="card"><div class="flex"><b class="step">B</b><h2 data-zh="当前记录" data-en="Current records"></h2><span class="sub" data-zh="可单独查看" data-en="Works on its own"></span></div>
       <bdi hidden id="pSourceB" class="sourceName"></bdi>
       <p id="pInfoB"></p>
       <select hidden id="pTarget" aria-label="Replacement project"></select>
@@ -526,6 +862,17 @@ select,input[type=search]{max-width:100%;min-width:0}
         <input type="file" id="pFolderB" webkitdirectory multiple hidden>
         <button id="pChooseB" data-zh="载入当前快照" data-en="Load current snapshot"></button></div>
       <input hidden type="file" id="pInputB">
+      <div id="pTitleOption">
+        <button class="link" id="pOpenTitles" data-zh="带标题打开副本" data-en="Open folder with titles"></button>
+        <span class="sub" data-zh="只在本页显示，导出时省略" data-en="Shown locally, omitted from exports"></span>
+        <input type="file" hidden id="pFolderTitles" webkitdirectory multiple>
+      </div>
+      <details class="serverHelp" id="pServerHelp">
+        <summary data-zh="只有 state_5.sqlite？" data-en="Only have state_5.sqlite?"></summary>
+        <p data-zh="请选择包含这份数据库副本和配套日志的文件夹。仅读取本地服务记录，不核实旧归属。载入其他副本后退出此模式。" data-en="Select the folder containing this copy and its sidecars. This only lists local server records. Earlier membership cannot be verified. Choosing a new source exits this mode."></p>
+        <button id="pOpenServer" data-zh="只查服务端副本" data-en="Inspect server copy only"></button>
+        <input hidden id="pServerFolder" type="file" webkitdirectory multiple>
+      </details>
       <button class="link snapshotSave" hidden id="pExportB" data-zh="保存私人快照（含路径与 ID）" data-en="Save private snapshot with paths and IDs"></button>
     </section>
   </div>
@@ -538,9 +885,67 @@ select,input[type=search]{max-width:100%;min-width:0}
     <div id="pHelp" class="brief" role="status"></div>
     <div class="actions">
       <button id="pStop" hidden data-zh="停止读取" data-en="Stop reading"></button>
+      <button id="pBrowseB" hidden data-zh="只看当前会话" data-en="Browse B only"></button>
       <button id="pBatchRun" hidden class="primary" data-zh="复核全部项目" data-en="Recheck all projects"></button>
       <button class="link" id="pReset" data-zh="清空" data-en="Reset"></button></div>
   </div>
+    <section hidden id="pCurrentReport" class="card">
+    <div class="bar">
+      <div><div id="pCurrentScope" class="tag"></div><h2 id="pCurrentHeading" role="status"></h2></div>
+      <div class="flex">
+      <button id="pPromote" hidden data-zh="把这份记录用作 A" data-en="Use this copy as A"></button>
+      <a id="pCurrentCounts" class="countLink" download="thread-delta-current-counts.json" data-zh="下载全局统计（无 ID）" data-en="Download all counts without IDs"></a></div>
+    </div>
+      <details id="pCurrentShare">
+        <summary data-zh="查看统计（无 ID）" data-en="View counts without IDs"></summary>
+        <div><p class="sub" data-zh="整份 B 的统计，按 ID 去重，不随筛选变化。" data-en="All of B, counted once per ID, regardless of filters."></p>
+          <pre id="pCurrentSummary" tabindex="0"></pre>
+        </div>
+      </details>
+    <div id="pCurrentExample" hidden>
+      <p data-zh="两个项目都叫 Atlas。试着移动一条已归档的会话，再按项目筛选。它的工作目录会保持不变。" data-en="Both projects are named Atlas. Move the archived chat, then filter by project. Its working folder stays the same."></p>
+      <label><input type="checkbox" id="pCurrentMove"> <span data-zh="模拟移到另一个 Atlas" data-en="Move it to the other Atlas in this example"></span></label>
+    </div>
+    <details id="pProjectOverview">
+      <summary data-zh="按项目查看会话数" data-en="Chat counts by project"></summary>
+      <label id="pProjectSearch"><span data-zh="查找项目名称、路径或 ID" data-en="Find a project by name, path or ID"></span>
+        <input type="search" id="pProjectFind" autocomplete="off" spellcheck="false" autocapitalize="off">
+      </label>
+      <div id="pProjectItems"></div>
+    </details>
+    <div class="currentTools">
+      <label><span data-zh="项目和目录" data-en="Project and folder"></span><select id="pCurrentGroup"></select></label>
+      <label><span data-zh="筛选会话" data-en="Show chats"></span><select id="pCurrentFilter"></select></label>
+      <label><span data-zh="在结果中查找" data-en="Search within results"></span><input type="search" autocomplete="off" spellcheck="false" autocapitalize="off" id="pCurrentSearch"></label>
+    </div>
+    <p id="pCurrentOrigin" class="sub" hidden></p>
+    <div id="pFolderClues" hidden>
+      <button id="pRootHints" aria-pressed="false"></button>
+      <p id="pRootMessage" role="status"></p>
+    </div>
+    <div id="pCurrentNumbers">
+      <button id="pCurrentBoth"></button>
+      <button id="pCurrentReview"></button>
+      <button id="pCurrentFree"></button>
+      <button id="pCurrentArchive"></button>
+    </div>
+    <div class="bar currentBrief">
+      <div class="sub" id="pCurrentShown" role="status"></div>
+      <div class="flex">
+        <button class="link" id="pForgetTitles" hidden data-zh="清除标题" data-en="Clear titles"></button>
+        <button class="link" id="pCurrentClear" data-zh="清除筛选" data-en="Clear filters"></button>
+      </div>
+    </div>
+    <p id="pCurrentNotice" class="note" hidden></p>
+    <div id="pCurrentList"></div>
+    <div id="pCurrentNav" class="bar" hidden>
+      <button id="pCurrentPrev" data-zh="上一页" data-en="Previous"></button>
+      <span id="pCurrentPage" class="sub"></span>
+      <button id="pCurrentNext" data-zh="下一页" data-en="Next"></button>
+    </div>
+    <p class="sub" data-zh="仅反映当前副本。归档与项目归属可同时存在。同一 ID 在两端归属不一致时可能列在两个项目下，全局只计一次。" data-en="Current records only. Archived chats can still belong to projects. Conflicting IDs may appear under two projects but count once in the overall totals."></p>
+  </section>
+
   <section hidden id="pBatchReport" class="card">
     <div class="bar">
       <div><div class="tag" id="pBatchScope"></div><h2 id="pBatchHeading" role="status"></h2></div>
@@ -895,7 +1300,7 @@ const TD = (() => {
   // Keep shareable data allowlisted. Never spread original records into an export.
   function summary(a, b, rows, demo = false) {
     return {
-      version: "0.12",
+      version: "0.13",
       demo,
       fromManifest: !!a.manifest,
       toManifest: !!b.manifest,
@@ -1853,6 +2258,7 @@ const ProjectCheck = (() => {
       owners = new Set();
     const mapping = new Map(),
       reverse = new Map();
+    let localMappings = 0;
     if (d) {
       object(d);
       need(
@@ -1888,6 +2294,7 @@ const ProjectCheck = (() => {
       if (d[keys.map] !== undefined)
         for (const [host, pairs] of Object.entries(object(d[keys.map]))) {
           if (host !== "local" && !host.startsWith("local:")) continue;
+          localMappings++;
           for (const [k, v] of Object.entries(object(pairs))) {
             id(k);
             id(v);
@@ -1924,12 +2331,20 @@ const ProjectCheck = (() => {
         });
       }
     }
+    const archiveAvailable =
+      !!s && (s.archiveAvailable === undefined || flag(s.archiveAvailable));
+    if (!archiveAvailable)
+      for (const row of threads.values()) need(!row.archived);
+    // Snapshot host names can be redacted. An empty map might belong to the
+    // active home, so even non-overlapping local maps cannot be combined.
+    const multipleLocalMappings = localMappings > 1;
     const catalog = [],
       mappedIds = new Set();
     for (const x of local.values()) {
-      const sid = mapping.get(x.id) || null,
+      const sid = multipleLocalMappings ? null : mapping.get(x.id) || null,
         sp = server.get(sid);
       const ambiguous =
+        multipleLocalMappings ||
         (mapping.has(x.id) && (!sid || reverse.get(sid) !== x.id)) ||
         !!(sp && !sameRoots(x.rootPaths, sp.rootPaths, true));
       if (sid) mappedIds.add(sid);
@@ -1951,7 +2366,7 @@ const ProjectCheck = (() => {
           ...x,
           did: null,
           sid: x.id,
-          ambiguous: reverse.has(x.id),
+          ambiguous: multipleLocalMappings || reverse.has(x.id),
           serverOnly: true,
         });
     return {
@@ -1962,6 +2377,8 @@ const ProjectCheck = (() => {
       free,
       foreign,
       catalog,
+      multipleLocalMappings,
+      archiveAvailable,
       hasServer: !!s,
       hasDesktop: !!d,
       hasCatalog: !!d && Object.hasOwn(d, keys.local),
@@ -1988,6 +2405,7 @@ const ProjectCheck = (() => {
     ]);
     const rows = [];
     const byDesktop = new Map(b.catalog.map((x) => [x.did, x]));
+    const ambiguous = p.ambiguous || b.multipleLocalMappings;
     const replacements = b.catalog.filter((x) =>
       sameRoots(x.rootPaths, p.rootPaths),
     );
@@ -2023,7 +2441,7 @@ const ProjectCheck = (() => {
         status = "absent";
         reason = b.hasServer ? "noRow" : "noServer";
       } else if (
-        p.ambiguous ||
+        ambiguous ||
         p.remote ||
         a.mixed ||
         b.mixed ||
@@ -2033,7 +2451,7 @@ const ProjectCheck = (() => {
         b.foreign.has(k)
       ) {
         status = "blocked";
-        reason = p.ambiguous
+        reason = ambiguous
           ? "mapping"
           : a.mixed || b.mixed
             ? "owners"
@@ -2222,6 +2640,7 @@ const ProjectCheck = (() => {
     selectable,
     totals,
     under,
+    underAny,
     sameRoots,
     pathKey,
     keys,
@@ -2898,7 +3317,26 @@ const SQLiteRead = (() => {
     );
   }
 
-  function server(db) {
+  // Opt-in display only. Keep titles out of the snapshot and avoid fetching
+  // oversized values into JS. Invalid titles must not hide valid memberships.
+  function readTitles(db, titles) {
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+    for (const [key, bytes] of rows(
+      db,
+      "SELECT CAST(id AS BLOB), CAST(title AS BLOB) FROM threads " +
+        "WHERE typeof(title)='text' AND length(CAST(title AS BLOB)) BETWEEN 1 AND 4096",
+    )) {
+      let name;
+      try {
+        name = decoder.decode(bytes).trim();
+      } catch {
+        continue;
+      }
+      if (name && !name.includes("\0")) titles.set(decoder.decode(key), name);
+    }
+  }
+
+  function server(db, titles) {
     const fields = ["id", "cwd", "project_id"];
     const available = columns(db, "threads", fields);
     for (const key of [
@@ -2973,10 +3411,21 @@ const SQLiteRead = (() => {
           child(db, row.thread_source),
       });
     }
-    return { projects: [...catalog.values()], threads: [...threads.values()] };
+    if (titles && owners.size <= 1 && available.has("title"))
+      readTitles(db, titles);
+    const result = {
+      projects: [...catalog.values()],
+      threads: [...threads.values()],
+    };
+    // Older databases omit this column. Keep the per-thread booleans for
+    // older snapshot readers, but distinguish unknown coverage from zero.
+    if (!available.has("archived")) result.archiveAvailable = false;
+    return result;
   }
 
-  function read(SQL, kind, bytes) {
+  function read(SQL, kind, bytes, titleMap = null) {
+    const titles = titleMap instanceof Map ? titleMap : null;
+    titles?.clear();
     try {
       need(kind === "desktop" || kind === "server");
       need(bytes instanceof Uint8Array && bytes.length >= 512);
@@ -2998,11 +3447,12 @@ const SQLiteRead = (() => {
         db.run("PRAGMA trusted_schema=OFF");
         db.run("PRAGMA query_only=ON");
         need(db.exec("PRAGMA encoding")[0].values[0][0] === "UTF-8");
-        return kind === "desktop" ? desktop(db) : server(db);
+        return kind === "desktop" ? desktop(db) : server(db, titles);
       } finally {
         db.close();
       }
     } catch {
+      titles?.clear();
       throw new Error("Unable to read this SQLite copy.");
     }
   }
@@ -3012,7 +3462,9 @@ if (typeof module !== "undefined") module.exports = SQLiteRead;
 
 // Run a separate, disposable SQLite instance for each selected folder. The
 // embedded runtime and both File objects are supplied by the offline page.
-self.onmessage = async ({ data: { wasm, desktop, server } }) => {
+self.onmessage = async ({
+  data: { wasm, desktop, server, includeTitles, serverOnly },
+}) => {
   let error = "runtime";
   try {
     const gzip = Uint8Array.from(atob(wasm), (c) => c.charCodeAt(0));
@@ -3025,19 +3477,26 @@ self.onmessage = async ({ data: { wasm, desktop, server } }) => {
       print: () => {},
       printErr: () => {},
     });
+    const titles =
+      includeTitles === true && serverOnly !== true ? new Map() : null;
     async function read(file, kind) {
       error = "read";
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (bytes.length !== file.size) throw Error();
       error = kind;
-      return SQLiteRead.read(SQL, kind, bytes);
+      return SQLiteRead.read(
+        SQL,
+        kind,
+        bytes,
+        kind === "server" ? titles : null,
+      );
     }
     const result = {
       format: "ThreadDelta/projects-1",
-      desktop: await read(desktop, "desktop"),
+      desktop: serverOnly === true ? null : await read(desktop, "desktop"),
       server: await read(server, "server"),
     };
-    self.postMessage({ result });
+    self.postMessage(titles ? { result, titles } : { result });
   } catch {
     self.postMessage({ error });
   }
@@ -3053,6 +3512,10 @@ const CopyReader = (() => {
     pair: [
       "请选一个副本文件夹，顶层需包含 .codex-global-state.sqlite 和 state_5.sqlite。只有旧版 JSON 时请改用载入快照。",
       "Select a copy folder with both .codex-global-state.sqlite and state_5.sqlite at its top level. Use the JSON option for a legacy backup.",
+    ],
+    standalone: [
+      "请选顶层含 state_5.sqlite 及配套日志的副本文件夹。若两份数据库都在，请用上面的常规入口。",
+      "Choose a copy folder with state_5.sqlite and its sidecars at the top level. If both databases are present, use the regular folder picker.",
     ],
     journal: [
       "检测到非空 WAL 或回滚日志。请保留所有配套文件，改用关闭 Codex 后取得的一致备份。",
@@ -3084,7 +3547,7 @@ const CopyReader = (() => {
     ],
     cancelled: ["读取已取消。", "Read cancelled."],
   };
-  function choose(files) {
+  function choose(files, serverOnly = false) {
     const found = new Map();
     let folder;
     for (const file of files) {
@@ -3104,27 +3567,39 @@ const CopyReader = (() => {
     }
     const left = found.get(desktop),
       right = found.get(server);
-    if (!left || !right || left.name !== desktop || right.name !== server)
+    // Only the explicit current-only entry point can accept a lone server
+    // database. Never downgrade an incomplete pair or ignore a broken Desktop.
+    if (serverOnly === true) {
+      if (left || !right || right.name !== server) throw Error("standalone");
+    } else if (!left || !right || left.name !== desktop || right.name !== server)
       throw Error("pair");
     for (const k of [desktop, server]) {
       if (found.get(k + "-wal")?.size || found.get(k + "-journal")?.size)
         throw Error("journal");
     }
-    if (left.size + right.size > limit) throw Error("large");
+    if ((left?.size || 0) + right.size > limit) throw Error("large");
     return { desktop: left, server: right };
   }
-  function read(files, signal) {
-    const pair = choose(files);
+  function read(files, signal, titleMap = null, serverOnly = false) {
+    const output = titleMap instanceof Map ? titleMap : null;
+    output?.clear();
+    const pair = choose(files, serverOnly);
     return new Promise((resolve, reject) => {
       let worker, url, timer;
+      let settled = false;
       const cancel = () => finish({ error: "cancelled" });
-      function finish({ result, error }) {
+      function finish({ result, error, titles }) {
+        // A response queued before cancellation must not repopulate a view.
+        if (settled) return;
+        settled = true;
         clearTimeout(timer);
         signal.removeEventListener("abort", cancel);
         worker?.terminate();
         if (url) URL.revokeObjectURL(url);
-        if (result) resolve(result);
-        else reject(Error(error || "runtime"));
+        if (!result || error) return reject(Error(error || "runtime"));
+        if (output && serverOnly !== true && titles instanceof Map)
+          for (const [id, title] of titles) output.set(id, title);
+        resolve(result);
       }
       try {
         if (signal.aborted) return cancel();
@@ -3140,6 +3615,8 @@ const CopyReader = (() => {
         timer = setTimeout(() => finish({ error: "timeout" }), 60000);
         worker.postMessage({
           ...pair,
+          includeTitles: !!output && serverOnly !== true,
+          serverOnly: serverOnly === true,
           wasm: document.getElementById("sqlWasm").textContent,
         });
       } catch {
@@ -3589,6 +4066,721 @@ function batchView(pc, reasons) {
   $("pSwap").onchange = example;
   return { clear, run, render, example };
 }
+</script><script>// Browse a single ProjectCheck.read snapshot. This view never constructs a
+// repair plan and does not infer former memberships from a working folder.
+const CurrentProjects = (() => {
+  function index(snapshot) {
+    const groups = [],
+      desktop = new Map(),
+      server = new Map();
+    function add(kind, project, did = null, sid = null) {
+      const group = {
+        kind,
+        name: project?.name ?? "",
+        canExplore: !!project && !restriction(project),
+        roots: project ? [...project.rootPaths] : [],
+        did,
+        sid,
+        rows: [],
+      };
+      if (did) desktop.set(did, group);
+      if (sid) {
+        server.set(sid, group);
+        const name = snapshot.server.get(sid).name;
+        if (did && name !== group.name) group.serverName = name;
+      }
+      groups.push(group);
+      return group;
+    }
+    // ProjectCheck has already validated one-to-one IDs and the ordered roots.
+    // Its combined catalog may hide a server record behind an ambiguous link.
+    // Give every such record a separate group below, even if its name matches.
+    for (const p of snapshot.catalog) {
+      if (!p.did) continue;
+      const paired =
+        p.sid && snapshot.server.has(p.sid) && !p.ambiguous && !p.remote;
+      if (paired) add("paired", p, p.did, p.sid);
+      else add("desktop", p, p.did);
+    }
+    for (const p of snapshot.server.values())
+      if (!server.has(p.id)) add("server", p, null, p.id);
+    const free = add("unassigned");
+    const unresolved = add("unresolved");
+    return { groups, desktop, server, free, unresolved };
+  }
+
+  function restriction(project) {
+    if (project?.remote) return "remote";
+    if (project?.inactive) return "inactive";
+    if (project?.linked) return "linked";
+    return null;
+  }
+
+  function classify(s, row, left, right, unresolved, thread) {
+    const reason =
+      (thread?.child && "child") ||
+      (s.foreign.has(row.id) && "remote") ||
+      restriction(s.local.get(row.desk)) ||
+      restriction(s.server.get(row.db));
+    if (reason) {
+      row.reason = reason;
+      return "blocked";
+    }
+    if (s.hasServer && !thread) return "missing";
+    if (left === unresolved || right === unresolved) return "conflict";
+    if (left) {
+      if (row.marker || (right && left !== right)) return "conflict";
+      if (!right) return "desktop_only";
+      if (!s.hasMarkers) {
+        row.reason = "markers";
+        return "blocked";
+      }
+      return "both";
+    }
+    // A stale Desktop projectless marker can coexist with a server assignment.
+    // Keep the positive membership visible together with its marker.
+    if (right) return "server_only";
+    if (!s.hasServer) {
+      row.reason = "noServer";
+      return "blocked";
+    }
+    return row.marker ? "unassigned" : "conflict";
+  }
+
+  function inspect(s) {
+    if (s.mixed) throw new Error("owners");
+    const { groups, desktop, server, free, unresolved } = index(s);
+    const ids = new Set(s.threads.keys());
+    for (const source of [s.assigned.keys(), s.free, s.foreign])
+      for (const id of source) ids.add(id);
+    const rows = [],
+      counts = {};
+    let archived = 0;
+    for (const id of [...ids].sort()) {
+      const thread = s.threads.get(id);
+      // Pick only display fields, even when an imported JSON includes titles.
+      const row = {
+        id,
+        archived: s.archiveAvailable ? (thread?.archived ?? null) : null,
+        cwd: thread?.cwd ?? "",
+        desk: s.assigned.get(id) ?? null,
+        db: thread?.projectId ?? null,
+        marker: s.hasMarkers ? s.free.has(id) : null,
+      };
+      const left = row.desk ? desktop.get(row.desk) || unresolved : null;
+      const right = row.db ? server.get(row.db) || unresolved : null;
+      row.status = classify(s, row, left, right, unresolved, thread);
+      // One disputed chat may need inspection in two projects. Only the global
+      // row list defines distinct totals, including the number archived.
+      if (left) left.rows.push(row);
+      if (right && left !== right) right.rows.push(row);
+      if (!left && !right)
+        (row.status === "unassigned" ? free : unresolved).rows.push(row);
+      rows.push(row);
+      counts[row.status] = (counts[row.status] || 0) + 1;
+      if (row.archived) archived++;
+    }
+    if (!unresolved.rows.length) groups.pop();
+    return {
+      groups,
+      rows,
+      counts,
+      archived: s.archiveAvailable ? archived : null,
+    };
+  }
+
+  // Working folders are independent clues. Do not add these rows to a group,
+  // set a project ID or feed the result back into verification.
+  function folderHints(pc, report, group) {
+    const matches = { rows: [], shared: new Set() };
+    if (!group?.canExplore || !report.groups.includes(group)) return matches;
+    const roots = new Set(group.roots.map(pc.pathKey).filter(Boolean));
+    if (!roots.size) return matches;
+    const others = new Set();
+    for (const other of report.groups) {
+      if (other === group) continue;
+      for (const path of other.roots) {
+        const key = pc.pathKey(path);
+        if (key) others.add(key);
+      }
+    }
+    for (const row of report.rows) {
+      if (
+        row.desk ||
+        row.db ||
+        !["unassigned", "conflict"].includes(row.status)
+      )
+        continue;
+      if (!pc.underAny(row.cwd, roots)) continue;
+      matches.rows.push(row);
+      if (pc.underAny(row.cwd, others)) matches.shared.add(row.id);
+    }
+    return matches;
+  }
+  return { inspect, folderHints };
+})();
+if (typeof module !== "undefined") module.exports = CurrentProjects;
+</script><script>// Current records are for browsing only. This view never builds a checklist.
+function currentView(pc, reasons) {
+  const pick = $("pCurrentGroup"),
+    filter = $("pCurrentFilter"),
+    search = $("pCurrentSearch");
+  const labels = {
+    all: ["全部会话", "All chats"],
+    both: ["两端一致", "Both agree"],
+    archived: ["已归档", "Archived"],
+    review: ["待核实", "Needs review"],
+    desktop_only: ["仅桌面端", "Desktop only"],
+    server_only: ["仅服务端", "Server only"],
+    conflict: ["归属有疑问", "Conflicting or unclear"],
+    missing: ["缺会话记录", "Missing thread row"],
+    unassigned: ["无项目", "Unassigned"],
+    blocked: ["需单独检查", "Check separately"],
+  };
+  const details = {
+    both: [
+      "两端记录和项目对应关系一致。",
+      "The two stores agree on the project.",
+    ],
+    desktop_only: [
+      "只有桌面记录显示了项目归属。",
+      "Only the Desktop record links this ID to a project.",
+    ],
+    server_only: [
+      "只有本地服务记录显示了项目归属。",
+      "Only the local server links this ID to a project.",
+    ],
+    missing: reasons.noRow,
+    conflict: [
+      "记录冲突或映射不完整，无法确定唯一归属。",
+      "Conflicting or incomplete records prevent a unique match.",
+    ],
+    unassigned: [
+      "桌面端明确标为无项目，本地服务也没有分配。",
+      "Desktop marks this ID as unassigned and the server shows no project.",
+    ],
+  };
+  const label = (key) => t(...labels[key]);
+  const perPage = 25;
+  const stats = [
+    ["Both", "both"],
+    ["Review", "review"],
+    ["Free", "unassigned"],
+    ["Archive", "archived"],
+  ];
+  const review = (r) => !["both", "unassigned"].includes(r.status);
+  const accepts = (r, key) =>
+    key === "all" ||
+    (key === "review"
+      ? review(r)
+      : key === "archived"
+        ? !!r.archived
+        : key === r.status);
+  let report = null,
+    titles = null,
+    sample = false,
+    page = 0,
+    partial = "",
+    manyHomes = false,
+    hintGroup = null,
+    clues = null,
+    showHints = false,
+    linked = new Map();
+  function clear() {
+    report = titles = hintGroup = clues = null;
+    showHints = false;
+    $("pFolderClues").hidden = true;
+    $("pRootHints").textContent = $("pRootMessage").textContent = "";
+    partial = "";
+    manyHomes = false;
+    $("pProjectOverview").open = false;
+    $("pProjectFind").value = "";
+    $("pProjectItems").replaceChildren();
+    sample = false;
+    page = 0;
+    linked.clear();
+    $("pCurrentReport").hidden = true;
+    $("pCurrentMove").checked = false;
+    $("pCurrentShare").open = false;
+    $("pCurrentExample").hidden = true;
+    $("pCurrentNav").hidden = true;
+    $("pForgetTitles").hidden = true;
+    countLink($("pCurrentCounts"), null);
+    pick.replaceChildren();
+    filter.replaceChildren();
+    search.value = "";
+    for (const id of [
+      "Scope",
+      "Heading",
+      "Summary",
+      "List",
+      "Shown",
+      "Page",
+      "Origin",
+      "Notice",
+      ...stats.map((s) => s[0]),
+    ])
+      $("pCurrent" + id).replaceChildren();
+  }
+  function describe(g) {
+    if (g.kind === "unassigned") return label("unassigned");
+    if (g.kind === "unresolved") return t("项目待确认", "Unresolved project");
+    const side = g.kind === "paired" ? "" : label(g.kind + "_only");
+    return [
+      g.name || g.serverName || t("未命名", "Untitled"),
+      g.serverName && g.name ? g.serverName : "",
+      ...g.roots,
+      side,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  function load(s, titleMap = null, demo = false) {
+    report = CurrentProjects.inspect(s);
+    sample = demo;
+    titles = titleMap;
+    manyHomes = !!s.multipleLocalMappings;
+    partial = !s.hasServer
+      ? "noServer"
+      : !s.hasDesktop
+        ? "desktop"
+        : !s.hasMarkers
+          ? "markers"
+          : "";
+    linked = new Map();
+    for (const g of report.groups) {
+      for (const row of g.rows) {
+        if (!linked.has(row.id)) linked.set(row.id, []);
+        linked.get(row.id).push(g);
+      }
+    }
+    page = 0;
+    $("pCurrentShare").open = false;
+    render();
+  }
+  function describeRow(r) {
+    const article = node("article", "");
+    const tags = node("div", "", "currentBadges");
+    tags.append(
+      node("span", label(r.status), "pill " + (review(r) ? "" : "match")),
+    );
+    if (r.archived)
+      tags.append(node("span", label("archived"), "pill archiveTag"));
+    const body = node("div", "", "currentText");
+    const title = titles?.get(r.id);
+    if (title) body.append(node("bdi", title, "currentTitle"));
+    body.append(node("code", r.id, "currentID"));
+    const memberships = linked.get(r.id);
+    for (const g of memberships) {
+      const where = node("div", "", "currentWhere");
+      if (memberships.length > 1) {
+        const fromDesktop =
+          r.desk &&
+          (g.did === r.desk ||
+            (!g.did && !g.sid && memberships.some((x) => x.sid === r.db)));
+        where.append(
+          node(
+            "strong",
+            (fromDesktop ? t("桌面端", "Desktop") : t("服务端", "Server")) +
+              " · ",
+          ),
+        );
+        where.append(
+          node("bdi", describe(g)),
+          node("code", " · " + (fromDesktop ? r.desk : r.db)),
+        );
+      } else where.append(node("bdi", describe(g)));
+      body.append(where);
+    }
+    if (showHints) {
+      const message = clues.shared.has(r.id)
+        ? t("也匹配其他项目目录", "Also matches another project folder")
+        : t("仅目录线索", "Folder clue only");
+      body.append(node("div", message + " · " + r.cwd, "folderClue"));
+    }
+    const detail = node("details", "");
+    detail.append(node("summary", t("查看归属依据", "Check the records")));
+    detail.append(
+      node(
+        "p",
+        r.status === "conflict" && !r.desk && !r.db
+          ? t(
+              "没有可核实的项目归属。工作目录只能提供线索。",
+              "No confirmed project. A working folder alone cannot establish membership.",
+            )
+          : t(
+              ...(reasons[r.reason] ||
+                details[r.status] ||
+                reasons.inconsistent),
+            ),
+      ),
+    );
+    const fields = node("dl", "");
+    for (const [name, value] of [
+      [t("工作目录", "Working folder"), r.cwd],
+      [t("桌面项目 ID", "Desktop project ID"), r.desk],
+      [t("服务端项目 ID", "Server project ID"), r.db],
+      [
+        t("无项目标记", "Unassigned marker"),
+        r.marker === null
+          ? t("缺少记录", "Unavailable")
+          : r.marker
+            ? t("有", "Present")
+            : t("未见", "Not set"),
+      ],
+    ]) {
+      fields.append(node("dt", name), node("dd", value || "—"));
+    }
+    detail.append(fields);
+    body.append(detail);
+    article.append(body, tags);
+    return article;
+  }
+  function show(next = 0) {
+    if (!report) return;
+    const g = pick.value === "" ? null : report.groups[Number(pick.value)];
+    if (g !== hintGroup) {
+      hintGroup = g;
+      clues = g ? CurrentProjects.folderHints(pc, report, g) : null;
+      showHints = false;
+    }
+    const n = clues?.rows.length || 0;
+    $("pFolderClues").hidden = n === 0;
+    $("pRootHints").textContent = showHints
+      ? t(
+          "返回项目记录（" + g.rows.length + "）",
+          "Back to project records (" + g.rows.length + ")",
+        )
+      : t("按工作目录找线索（" + n + "）", "Find folder clues (" + n + ")");
+    $("pRootHints").setAttribute("aria-pressed", String(showHints));
+    $("pRootMessage").textContent = showHints
+      ? t(
+          "以下会话只匹配工作目录，没有项目归属证据。它们不计入该项目。其中 " +
+            clues.shared.size +
+            " 条也匹配其他项目的目录。",
+          "These chats match the folder only. They do not count as project members. " +
+            clues.shared.size +
+            " also match another project's folders.",
+        )
+      : t(
+          "有会话在这个目录下工作过，未找到明确归属。",
+          "Some chats used this folder without a recorded project.",
+        );
+    const source = showHints ? clues.rows : g ? g.rows : report.rows;
+    const term = search.value.trim().toLowerCase();
+    const contains = (s) => s?.toLowerCase().includes(term);
+    const groupHits = new Set();
+    if (term)
+      for (const group of report.groups)
+        if (
+          [
+            group.name,
+            group.serverName,
+            group.did,
+            group.sid,
+            ...group.roots,
+          ].some(contains)
+        )
+          groupHits.add(group);
+    const counts = { both: 0, review: 0, unassigned: 0, archived: 0 };
+    const visible = [];
+    for (const r of source) {
+      if (
+        term &&
+        ![r.id, r.cwd, r.desk, r.db, titles?.get(r.id)].some(contains) &&
+        !linked.get(r.id).some((x) => groupHits.has(x))
+      )
+        continue;
+      if (r.archived) counts.archived++;
+      counts[review(r) ? "review" : r.status]++;
+      if (accepts(r, filter.value)) visible.push(r);
+    }
+    for (const [id, key] of stats) {
+      const btn = $("pCurrent" + id);
+      btn.disabled = key === "archived" && report.archived === null;
+      btn.replaceChildren(
+        node("b", btn.disabled ? "—" : String(counts[key])),
+        node("span", label(key)),
+      );
+      btn.setAttribute("aria-pressed", String(filter.value === key));
+    }
+    $("pCurrentOrigin").hidden = !g;
+    $("pCurrentOrigin").textContent = g
+      ? [describe(g), g.did, g.sid].filter(Boolean).join("  ·  ")
+      : "";
+    $("pCurrentClear").disabled = !g && !search.value && filter.value === "all";
+    const pages = Math.ceil(visible.length / perPage);
+    page = Math.max(0, Math.min(next, pages - 1));
+    const start = page * perPage;
+    $("pCurrentShown").textContent = t(
+      "显示 " + visible.length + " 条，范围内共 " + source.length + " 条",
+      "Showing " + visible.length + " of " + source.length + " IDs",
+    );
+    const list = $("pCurrentList");
+    list.replaceChildren(
+      ...visible.slice(start, start + perPage).map(describeRow),
+    );
+    if (!visible.length)
+      list.append(
+        node(
+          "p",
+          source.length
+            ? t(
+                "没有匹配的记录。请调整筛选条件。",
+                "No matches. Try clearing the filters.",
+              )
+            : t(
+                "这份副本中没有该范围的会话记录。",
+                "No chat records in this selection.",
+              ),
+          "currentEmpty",
+        ),
+      );
+    $("pCurrentNav").hidden = pages <= 1;
+    $("pCurrentPage").textContent = (pages ? page + 1 : 0) + " / " + pages;
+    $("pCurrentPrev").disabled = !page;
+    $("pCurrentNext").disabled = page + 1 >= pages;
+  }
+  function projectRows() {
+    const list = $("pProjectItems");
+    list.replaceChildren();
+    if (!report) return;
+    const term = $("pProjectFind").value.trim().toLowerCase();
+    for (const [i, g] of report.groups.entries()) {
+      if (!g.did && !g.sid) continue;
+      const line = pick.options[i + 1].text;
+      if (
+        term &&
+        ![line, g.did, g.sid].some((x) => x?.toLowerCase().includes(term))
+      )
+        continue;
+      const row = node("div", "", "projectLine");
+      const open = (status) => {
+        showHints = false;
+        pick.value = String(i);
+        filter.value = status;
+        search.value = "";
+        $("pProjectOverview").open = false;
+        show();
+        pick.focus();
+        pick.scrollIntoView({ block: "center" });
+      };
+      const all = node("button", "", "openProject");
+      all.append(node("bdi", line));
+      all.onclick = () => open("all");
+      row.append(all);
+      const n = g.rows.filter((r) => r.archived).length;
+      if (n) {
+        const archive = node(
+          "button",
+          t("已归档 " + n, n + " archived"),
+          "openArchived",
+        );
+        archive.setAttribute("aria-label", archive.textContent + " · " + line);
+        archive.onclick = () => open("archived");
+        row.append(archive);
+      }
+      list.append(row);
+    }
+    if (!list.childElementCount)
+      list.append(node("p", t("未找到项目。", "No matching projects."), "sub"));
+  }
+  $("pProjectFind").oninput = projectRows;
+  $("pProjectOverview").ontoggle = () => {
+    if ($("pProjectOverview").open) projectRows();
+    else $("pProjectItems").replaceChildren();
+  };
+  function render() {
+    if (!report) return;
+    $("pCurrentReport").hidden = false;
+    $("pCurrentExample").hidden = !sample;
+    $("pCurrentScope").textContent = sample
+      ? t("模拟数据 · 查看当前会话", "SYNTHETIC DATA · CURRENT CHATS")
+      : t("仅查看 B · 本地只读", "CURRENT COPY · READ ONLY");
+    const projects = report.groups.filter((g) => g.did || g.sid);
+    $("pCurrentHeading").textContent = t(
+      report.rows.length + " 条会话记录 · " + projects.length + " 个项目条目",
+      report.rows.length +
+        " chat IDs · " +
+        projects.length +
+        " project " +
+        (projects.length === 1 ? "entry" : "entries"),
+    );
+    const { counts, archived } = report;
+    $("pCurrentSummary").textContent = countLink($("pCurrentCounts"), {
+      format: "ThreadDelta/current-counts-1",
+      demo: sample,
+      total: report.rows.length,
+      archived,
+      counts,
+    });
+    const previous = pick.value,
+      status = filter.value || "all";
+    pick.replaceChildren(
+      new Option(
+        t("全部项目和未分配记录", "All projects and unassigned records"),
+        "",
+      ),
+    );
+    const seen = new Map();
+    for (const g of report.groups) {
+      const line = describe(g);
+      seen.set(line, (seen.get(line) || 0) + 1);
+    }
+    for (const [i, g] of report.groups.entries()) {
+      const line = describe(g);
+      const suffix = seen.get(line) > 1 ? " · " + (g.did || g.sid) : "";
+      pick.add(
+        new Option(line + suffix + "  (" + g.rows.length + ")", String(i)),
+      );
+    }
+    pick.value = previous;
+    $("pProjectOverview").hidden = !projects.length;
+    $("pProjectSearch").hidden =
+      projects.length < 6 && !$("pProjectFind").value;
+    if ($("pProjectOverview").open) projectRows();
+    filter.replaceChildren(
+      ...Object.keys(labels).map((k) => new Option(label(k), k)),
+    );
+    filter.querySelector('[value="archived"]').disabled = archived === null;
+    filter.value = status === "archived" && archived === null ? "all" : status;
+    search.placeholder = t(
+      titles?.size ? "标题、ID 或目录" : "会话 ID、项目或目录",
+      titles?.size ? "Title, ID or folder" : "Chat ID, project or folder",
+    );
+    $("pForgetTitles").hidden = !titles || sample;
+    const notes = [];
+    if (archived === null)
+      notes.push(
+        t(
+          "这份副本没有归档字段，归档数量未知。",
+          "Archive status is unavailable in this copy. The archived total is unknown.",
+        ),
+      );
+    if (manyHomes) notes.push(t(...reasons.manyHomes));
+    if (partial)
+      notes.push(
+        partial === "desktop"
+          ? t(
+              "缺少桌面端记录，无法核实两端归属。",
+              "Desktop records are missing. Only the server can be inspected.",
+            )
+          : t(...reasons[partial]),
+      );
+    if (titles && !sample)
+      notes.push(
+        titles.size
+          ? t(
+              "当前显示本机标题。清除标题后可继续按 ID 查找。",
+              "Local titles are visible. Clear them to return to ID search.",
+            )
+          : t(
+              "未找到可显示的标题，仍能按 ID 查看。",
+              "No usable titles found. Search by ID instead.",
+            ),
+      );
+    $("pCurrentNotice").hidden = !notes.length;
+    $("pCurrentNotice").textContent = notes.join(" ");
+    show(page);
+  }
+  function demo() {
+    const k = pc.keys,
+      moved = $("pCurrentMove").checked;
+    const project = (id, name, root) => ({ id, name, rootPaths: [root] });
+    const groups = [
+      project("original", "Atlas", "/Work/Atlas"),
+      project("other", "Atlas", "/Notes/Atlas"),
+      project("third", "Archive tools", "/Work/Tools"),
+    ];
+    const pairs = Object.fromEntries(
+      groups.map((g) => [g.id, "server-" + g.id]),
+    );
+    const assigned = {},
+      threads = [],
+      names = new Map();
+    const entries = [
+      ["brief", "original", "original", "Project brief", "项目概览"],
+      [
+        "draft",
+        moved ? "other" : "original",
+        moved ? "other" : "original",
+        "Archived draft",
+        "已归档的初稿",
+      ],
+      ["todo", "original", "original", "Next steps", "待办清单"],
+      ["tools", "third", null, "Meeting notes", "会议记录"],
+      ["free", null, null, "Unassigned idea", "未分配的想法"],
+    ];
+    for (const [key, did, sid, english, chinese] of entries) {
+      const id = "sample-" + key;
+      if (did) assigned[id] = { projectKind: "local", projectId: did };
+      names.set(id, t(chinese, english));
+      threads.push({
+        id,
+        cwd:
+          key === "tools"
+            ? "/Work/Tools"
+            : key === "free"
+              ? "/Work/Atlas/Research"
+              : "/Work/Atlas",
+        projectId: sid ? pairs[sid] : null,
+        child: false,
+        archived: key === "draft",
+      });
+    }
+    const data = pc.read({
+      format: pc.FORMAT,
+      desktop: {
+        [k.local]: Object.fromEntries(groups.map((g) => [g.id, g])),
+        [k.map]: { local: pairs },
+        [k.assigned]: assigned,
+        [k.free]: ["sample-free"],
+      },
+      server: {
+        projects: groups.map((g) => ({ ...g, id: pairs[g.id] })),
+        threads,
+      },
+    });
+    load(data, names, true);
+  }
+  $("pRootHints").onclick = () => {
+    if (!clues?.rows.length) return;
+    showHints = !showHints;
+    filter.value = "all";
+    search.value = "";
+    show();
+  };
+  pick.onchange = () => {
+    if (showHints) {
+      filter.value = "all";
+      search.value = "";
+    }
+    showHints = false;
+    show();
+  };
+  filter.onchange = search.oninput = () => show();
+  for (const [id, key] of stats)
+    $("pCurrent" + id).onclick = () => {
+      filter.value = filter.value === key ? "all" : key;
+      show();
+    };
+  $("pCurrentClear").onclick = () => {
+    pick.value = "";
+    filter.value = "all";
+    search.value = "";
+    show();
+  };
+  $("pCurrentPrev").onclick = () => show(page - 1);
+  $("pCurrentNext").onclick = () => show(page + 1);
+  $("pCurrentMove").onchange = demo;
+  $("pForgetTitles").onclick = () => {
+    titles?.clear();
+    titles = null;
+    search.value = "";
+    render();
+  };
+  return { load, clear, demo, render, active: () => !!report };
+}
 </script><script>(() => {
   const pc = ProjectCheck;
   const names = {
@@ -3605,6 +4797,10 @@ function batchView(pc, reasons) {
     hold: ["其余记录", "Other records"],
   };
   const reasons = {
+    manyHomes: [
+      "检测到多套本地项目映射，无法确定当前使用哪一套。请按两端分别核对，暂不确认归属。",
+      "Several local project maps were found. The active map is unknown. Check each side separately.",
+    ],
     oldMapping: [
       "早期项目或对应关系不完整，无法核实原归属。",
       "The earlier project or its mapping is incomplete. Check the original records.",
@@ -3688,10 +4884,12 @@ function batchView(pc, reasons) {
     ],
   };
   const batch = batchView(pc, reasons);
+  const current = currentView(pc, reasons);
   const copies = { A: null, B: null };
   const sources = { A: "", B: "" };
   const confirmSources = $("pSameConfirm");
   let reading = null,
+    serverOnly = false,
     same = false;
 
   function updateSources() {
@@ -3721,9 +4919,13 @@ function batchView(pc, reasons) {
     );
   const clearResult = () => {
     batch.clear();
+    current.clear();
     $("pCounts").removeAttribute("href");
     $("pNextSteps").hidden = true;
     selected.clear();
+    currentPage = [];
+    $("pPage").textContent = $("pShowing").textContent = "";
+    updateChoice();
     pageP = 0;
     filterP = "all";
     $("pSearch").value = "";
@@ -3739,6 +4941,8 @@ function batchView(pc, reasons) {
   const resetAll = () => {
     clearManual();
     clearResult();
+    serverOnly = false;
+    $("pServerHelp").open = false;
     copies.A = copies.B = null;
     sources.A = sources.B = "";
     same = confirmSources.checked = false;
@@ -3764,6 +4968,7 @@ function batchView(pc, reasons) {
   $("projectTab").onclick = () => switchView(true);
   $("lang").addEventListener("click", () => {
     staticLabels();
+    if (example && current.active()) current.demo();
     render();
   });
   $("pHow").onclick = () => {
@@ -3864,7 +5069,7 @@ function batchView(pc, reasons) {
       $("pBadIDs").hidden = false;
       return;
     }
-    if (example) resetAll();
+    if (example || serverOnly) resetAll();
     else clearManual();
     err = "";
     copies.A = null;
@@ -3876,9 +5081,22 @@ function batchView(pc, reasons) {
     runReview();
     if (save) saveReviewed(imported);
   }
-  async function loadCopy(side, source, folder) {
+  async function loadCopy(
+    side,
+    source,
+    folder,
+    titleSearch = false,
+    standalone = false,
+  ) {
     if (!source || loading) return;
-    if (example) resetAll();
+    if (
+      standalone &&
+      (side !== "B" || !folder || (!example && (a || checklist)))
+    )
+      return;
+    if (example || serverOnly) resetAll();
+    const privateTitles =
+      titleSearch && side === "B" && !a && !checklist ? new Map() : null;
     clearResult();
     copies[side] = null;
     sources[side] = "";
@@ -3896,7 +5114,12 @@ function batchView(pc, reasons) {
     try {
       let raw;
       if (folder) {
-        raw = await CopyReader.read(source, reading.signal);
+        raw = await CopyReader.read(
+          source,
+          reading.signal,
+          privateTitles,
+          standalone,
+        );
       } else {
         if (source.size > 64 * 1024 * 1024) throw Error();
         if ((await source.slice(0, 16).text()).startsWith("SQLite format 3")) {
@@ -3914,14 +5137,27 @@ function batchView(pc, reasons) {
         checklist = reviewed;
       } else {
         const data = pc.read(raw);
+        if (side === "B" && data.mixed) {
+          err = "owners";
+          return;
+        }
         if (side === "A") {
           a = data;
           if (a.catalog.length === 1) original = 0;
-        } else b = data;
-        if (folder) copies[side] = raw;
+        } else {
+          // A JSON used for B-only browsing might include titles. Do not
+          // reveal them later when the user switches into comparison mode.
+          if (!folder && !a && !checklist)
+            for (const row of data.threads.values()) row.title = "";
+          b = data;
+          serverOnly = standalone;
+        }
+        if (folder && !standalone) copies[side] = raw;
       }
       sources[side] = folder
-        ? CopyReader.choose(source).desktop.webkitRelativePath.split("/")[0]
+        ? CopyReader.choose(source, standalone).server.webkitRelativePath.split(
+            "/",
+          )[0]
         : source.name;
     } catch (error) {
       err = folder
@@ -3934,9 +5170,69 @@ function batchView(pc, reasons) {
       reading = null;
       updateSources();
       if (err === "sqlite") $("pGuide").open = true;
-      runReview();
+      if (!err && side === "B" && b && !a && !checklist) {
+        current.load(b, privateTitles);
+        render();
+        $("pCurrentReport").scrollIntoView({ block: "start" });
+      } else runReview();
     }
   }
+  $("pCurrentDemo").onclick = () => {
+    resetAll();
+    example = true;
+    current.demo();
+    render();
+    $("pCurrentReport").scrollIntoView({ block: "start" });
+  };
+  $("pPromote").onclick = () => {
+    if (
+      !b ||
+      a ||
+      checklist ||
+      !b.hasDesktop ||
+      serverOnly ||
+      example ||
+      loading
+    )
+      return;
+    // This is an in-memory change of roles. It never copies a file to disk.
+    a = b;
+    b = null;
+    copies.A = copies.B;
+    copies.B = null;
+    sources.A = sources.B;
+    sources.B = "";
+    original = a.catalog.length === 1 ? 0 : -1;
+    target = -1;
+    err = "";
+    updateSources();
+    runReview();
+    $("pOpenB").focus();
+    $("pSourceA").scrollIntoView({ block: "center" });
+  };
+  $("pOpenServer").onclick = () => $("pServerFolder").click();
+  $("pServerFolder").onchange = (e) => {
+    const files = Array.from(e.target.files);
+    e.target.value = "";
+    if (files.length) return loadCopy("B", files, true, false, true);
+  };
+  $("pOpenTitles").onclick = () => $("pFolderTitles").click();
+  $("pFolderTitles").onchange = (e) => {
+    const files = Array.from(e.target.files);
+    e.target.value = "";
+    if (files.length) return loadCopy("B", files, true, true);
+  };
+  $("pBrowseB").onclick = () => {
+    if (!b || loading || example || needsCheck()) return;
+    if (current.active()) {
+      current.clear();
+      render();
+      return;
+    }
+    current.load(b);
+    render();
+    $("pCurrentReport").scrollIntoView({ block: "start" });
+  };
   $("pStop").onclick = () => reading?.abort();
   for (const side of ["A", "B"]) {
     $("pChoose" + side).onclick = () => $("pInput" + side).click();
@@ -3983,6 +5279,7 @@ function batchView(pc, reasons) {
         "请使用上方文件夹按钮选择包含两份数据库副本和日志的目录，或载入脚本生成的 JSON。",
         "Choose a folder with both database copies and sidecars above, or load an extracted JSON snapshot.",
       );
+    if (err === "owners") return t(...reasons.owners);
     if (err === "demo")
       return t(
         "示例清单不能用于真实核对。",
@@ -3993,6 +5290,23 @@ function batchView(pc, reasons) {
         "未识别的文件。请选择有效项目快照，或在 A 载入清单，最大 64 MiB。",
         "Unrecognized input. Load a project snapshot or use A for a checklist. Limit 64 MiB.",
       );
+    if (a?.multipleLocalMappings || b?.multipleLocalMappings)
+      return t(...reasons.manyHomes);
+    if (serverOnly && current.active())
+      return t(
+        "仅查看本地服务记录。选择 A 或新的 B 会退出此模式。",
+        "Server copy only. Choosing A or a new B exits this view.",
+      );
+    if (current.active())
+      return example
+        ? t(
+            "这是模拟数据，选择自己的副本即可退出示例。",
+            "Synthetic data. Choosing your own copy ends the demo.",
+          )
+        : t(
+            "正在查看 B 中的记录。可按项目、归档状态和会话 ID 查找。",
+            "Browsing B. Filter by project or archive status, or search for an ID.",
+          );
     if (needsCheck())
       return t(
         "先核对 A 和 B 的来源。",
@@ -4010,8 +5324,8 @@ function batchView(pc, reasons) {
       );
     if (!a && !checklist)
       return t(
-        "先选择旧记录。复核时，直接在 A 载入之前保存的清单。",
-        "Start with the earlier state. For a recheck, load your saved checklist in A.",
+        "没有早期备份也能查。直接在 B 选择当前副本。",
+        "No earlier backup? Choose your current copy in B.",
       );
     if (a && !a.catalog.length)
       return t(
@@ -4077,9 +5391,32 @@ function batchView(pc, reasons) {
   }
   function render() {
     batch.render();
+    current.render();
+    if (current.active()) {
+      $("pBatchReport").hidden = true;
+      $("pNextSteps").hidden = true;
+    }
+    $("pPromote").hidden =
+      !current.active() ||
+      !b?.hasDesktop ||
+      !!a ||
+      !!checklist ||
+      example ||
+      serverOnly;
+    $("pServerHelp").hidden = $("pTitleOption").hidden =
+      !example && !!(a || checklist);
+    $("pBrowseB").hidden =
+      !b ||
+      example ||
+      loading ||
+      needsCheck() ||
+      (current.active() && !a && !checklist);
+    $("pBrowseB").textContent = current.active()
+      ? t("返回对比", "Back to comparison")
+      : t("只看当前会话", "Browse B only");
     $("pSame").hidden = !same;
     $("pBatchRun").disabled = needsCheck();
-    $("pBatchRun").hidden = loading || !a || !b || example;
+    $("pBatchRun").hidden = loading || !a || !b || example || current.active();
     for (const side of ["A", "B"]) {
       const name = $("pSource" + side);
       name.hidden = !sources[side];
@@ -4102,8 +5439,8 @@ function batchView(pc, reasons) {
     $("pInfoB").textContent = b
       ? info(b)
       : t(
-          "选择恢复或重启后的数据库副本，或载入项目快照。",
-          "Choose the database copies after restart or load a project snapshot.",
+          "用当前副本查找会话、归档和项目归属。",
+          "Find chats, archives and project assignments in a current copy.",
         );
     chooseProject($("pOriginal"), a, original, !!a && a.catalog.length > 0);
     chooseProject(
@@ -4116,6 +5453,9 @@ function batchView(pc, reasons) {
       "pOpenA",
       "pOpenB",
       "pBatchDemo",
+      "pCurrentDemo",
+      "pOpenTitles",
+      "pOpenServer",
       "pChooseA",
       "pChooseB",
       "pDemo",
@@ -4128,7 +5468,7 @@ function batchView(pc, reasons) {
       $(key).disabled = loading;
     $("pHelp").textContent = guide();
     $("pCases").hidden = !example || !b;
-    $("pReport").hidden = !rows;
+    $("pReport").hidden = !rows || current.active();
     if (!rows) {
       $("pHeading").textContent = "";
       $("pNote").textContent = "";

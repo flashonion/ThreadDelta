@@ -4,11 +4,15 @@
 
 Find out which chats still belong to a Codex project or check whether your Codex and Claude Code session files survived a move. ThreadDelta runs locally without a sign-in.
 
-**[Windows assistant](https://github.com/flashonion/ThreadDelta/releases/download/v0.12.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Offline checker](https://github.com/flashonion/ThreadDelta/releases/download/v0.12.0-beta.1/ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
+**[Windows assistant](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Offline checker](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
+
+**A project shows a chat count but you can't find the chat?** Open **ThreadDelta.html** in desktop Chrome or Edge. Choose **Project membership → Find a hidden chat · demo**. Move the archived draft between two projects named Atlas. Open **Chat counts by project** and click **1 archived** to find it.
+
+![The archived draft belongs to Notes/Atlas and still has Work/Atlas as its working folder](examples/current-chats.png)
+
+**Only have today's backup?** Fully quit Codex. Keep a complete backup untouched and [prepare a separate copy](PROJECT-CHECK.md#browse-current-chats). Choose **B → Choose current folder**. Select a project to see the IDs. **Open folder with titles** adds local title search. If the original assignment is missing, check **Find folder clues**. A folder match alone cannot establish where a chat belonged.
 
 **Did all your chats go back to the right folders?** Open **ThreadDelta.html** in desktop Chrome or Edge and choose **Project membership → Check 121 restored chats**. Try swapping two chats. Each project keeps its original count, and the report points to both misplaced IDs.
-
-**Everything checks out, but some chats are still missing from the sidebar?** Select **Archived only** to find the IDs marked as archived in the current copy. If A and B have matching project and chat records, check the two sources before continuing.
 
 To check your own data, keep a full backup untouched. Choose separate earlier and current database copies in A and B, then click **Recheck all projects**. The offline page works without Python. [Folder setup and results](PROJECT-CHECK.md#recheck-all-projects).
 
@@ -34,7 +38,7 @@ The HTML file can open folders containing both SQLite copies, or read JSON snaps
 
 ### Check or restore a Codex project on Windows
 
-[Download ThreadDelta for Windows x64](https://github.com/flashonion/ThreadDelta/releases/download/v0.12.0-beta.1/ThreadDelta-Windows-x64.exe) · [SHA-256](https://github.com/flashonion/ThreadDelta/releases/download/v0.12.0-beta.1/SHA256SUMS.txt) · [Recovery guide](RECOVERY.md)
+[Download ThreadDelta for Windows x64](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta-Windows-x64.exe) · [SHA-256](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/SHA256SUMS.txt) · [Recovery guide](RECOVERY.md)
 
 **Already put the chats back by hand?** Fully quit Codex, open the EXE and confirm the profile. Choose **Check IDs (read-only)**, select the current local project, check its folders and paste the expected chat IDs, one per line. No previous ThreadDelta batch or snapshot needed. [How to read the results](RECOVERY.md#check-a-manual-recovery).
 
@@ -114,16 +118,20 @@ The checked-in HTML is ready to open. To rebuild it, use Python 3.8+ and Node 22
 npm ci --prefix web --ignore-scripts
 python3 build.py
 export NODE_PATH="$PWD/web/node_modules"
-node --test tests/engine.test.js tests/inventory.test.js tests/projects.test.js tests/project-batch.test.js tests/copy.test.js tests/sqlite-read.test.js
+node --test tests/engine.test.js tests/inventory.test.js tests/projects.test.js tests/project-batch.test.js tests/current.test.js tests/copy.test.js tests/sqlite-read.test.js
 ```
 
-For the simulated interface, install `jsdom@26` locally and run `node --test tests/*.test.js`. For browser checks, install Python Playwright and Chromium and run `python3 tests/browser.py`, `python3 tests/projects_browser.py`, `python3 tests/copy_browser.py` and `python3 tests/recheck_browser.py`. Set `CHROMIUM_PATH` to override the binary. For the native download check, point `TD_SYSTEM_CHROME` at an installed Chrome binary and run `python3 tests/native_download.py`. This test starts with a plain local download to distinguish a browser timeout from an application error. The browser tests use temporary synthetic files and check downloads, partial reads, both languages, small screens and network requests.
+For the simulated interface, install `jsdom@26` locally and run `node --test tests/*.test.js`. For browser checks, install Python Playwright and Chromium and run `python3 tests/browser.py`, `python3 tests/projects_browser.py`, `python3 tests/copy_browser.py` and `python3 tests/recheck_browser.py`. For single-copy browsing run `python3 tests/current_browser.py`, `python3 tests/current_flow.py`, `python3 tests/server_browser.py` and `python3 tests/titles_browser.py`. Set `CHROMIUM_PATH` to override the binary. For the native download check, point `TD_SYSTEM_CHROME` at an installed Chrome binary and run `python3 tests/native_download.py`. This test starts with a plain local download to distinguish a browser timeout from an application error. The browser tests use temporary synthetic files and check downloads, partial reads, both languages, small screens and network requests.
 
 Contributions welcome. Please use fake IDs in filename examples, include a regression test for behavior changes and rebuild ThreadDelta.html. Licensed under [MIT](LICENSE).
 
 ## 中文
 
-**[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.12.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[离线核对网页](https://github.com/flashonion/ThreadDelta/releases/download/v0.12.0-beta.1/ThreadDelta.html)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
+**[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[离线核对网页](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta.html)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
+
+**项目里显示还有会话，侧栏却找不到？** 在电脑的 Chrome 或 Edge 打开 **ThreadDelta.html**，点「项目归属」→「试查侧栏里找不到的会话」。模拟把初稿移到另一个同名项目后，展开「按项目查看会话数」，点「已归档 1」就能找到它。
+
+**只有当前备份也能查。** 完全退出 Codex，保留独立完整备份，[另做工作副本](PROJECT-CHECK.md#只查当前会话)。在 B 点「选择当前副本文件夹」。只记得标题时可用「带标题打开副本」。没有归属记录时，选择项目后可单独按工作目录找线索。目录匹配不能证明原归属。
 
 **刚刚找回会话，想核对有没有放错项目？** 在电脑的 Chrome 或 Edge 里打开 **ThreadDelta.html**，点「项目归属」→「试试复核 121 条会话」。勾选互换两条归属，即使每组总数没变，也能看到哪两条放错了项目。
 

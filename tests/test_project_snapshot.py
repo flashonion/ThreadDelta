@@ -253,6 +253,7 @@ class SnapshotTests(unittest.TestCase):
         data = ps.snapshot(self.folder)
         self.assertEqual(len(data["desktop"][ps.PROJECTLESS]), 41)
         self.assertNotIn(ps.ASSIGNMENTS, data["desktop"])
+        self.assertIs(data["server"]["archiveAvailable"], False)
         self.assertEqual(len(data["server"]["threads"]), 39)
         self.assertTrue(all(t["projectId"] is None for t in data["server"]["threads"]))
 

@@ -191,6 +191,7 @@ test("old minimal schema keeps projectless rows and recognizes backing folders",
   `),
     ),
   );
+  assert.equal(s.archiveAvailable, false);
   assert.equal(s.projects[0].linked, true);
   assert.deepEqual(s.threads, [
     {
@@ -326,4 +327,103 @@ test("only ordinary tables with the expected fields and intact SQLite headers qu
   reject("server", state().slice(0, -4096));
   reject("desktop", state());
   reject("other", settings());
+});
+
+test("opt-in titles use a separate map and never enter the project snapshot", () => {
+  const bytes = state((db) =>
+    db.run("UPDATE threads SET title=? WHERE id='free'", [
+      "  项目 <b>on hold</b> 🎨  ",
+    ]),
+  );
+  const original = bytes.slice();
+  const defaultReport = read("server", bytes);
+  const titles = new Map([["stale", "old title"]]);
+  const report = reader.read(SQL, "server", bytes, titles);
+  assert.deepEqual(report, defaultReport);
+  assert.deepEqual(
+    titles,
+    new Map([
+      ["first", "private-title"],
+      ["free", "项目 <b>on hold</b> 🎨"],
+    ]),
+  );
+  assert.doesNotMatch(JSON.stringify(report), /private-|on hold/);
+  assert.deepEqual(bytes, original);
+
+  reader.read(SQL, "desktop", settings(), titles);
+  assert.equal(titles.size, 0);
+  titles.set("stale", "old title");
+  assert.throws(() => reader.read(SQL, "server", new Uint8Array(32), titles), {
+    message: "Unable to read this SQLite copy.",
+  });
+  assert.equal(titles.size, 0);
+});
+
+test("skip title queries by default, for absent columns and for mixed owners", () => {
+  const queries = [];
+  const instrumented = {
+    Database: class extends SQL.Database {
+      prepare(sql, ...args) {
+        queries.push(sql);
+        return super.prepare(sql, ...args);
+      }
+    },
+  };
+  const titles = new Map([["old", "discard"]]);
+  const data = state();
+  reader.read(instrumented, "server", data);
+  reader.read(instrumented, "server", data, true);
+  const mixed = state((db) =>
+    db.run("UPDATE threads SET creator_user_id='another' WHERE id='free'"),
+  );
+  reader.read(instrumented, "server", mixed, titles);
+  assert.equal(titles.size, 0);
+  reader.read(
+    instrumented,
+    "server",
+    state((db) => db.run("ALTER TABLE threads DROP COLUMN title")),
+    titles,
+  );
+  assert.equal(titles.size, 0);
+  assert.equal(
+    queries.some((q) => /\btitle\b/i.test(q)),
+    false,
+  );
+  reader.read(instrumented, "server", data, titles);
+  assert.equal(titles.get("first"), "private-title");
+  assert.equal(queries.filter((q) => /\btitle\b/i.test(q)).length, 1);
+  assert.equal(
+    queries.some((q) => /first_user_message/i.test(q)),
+    false,
+  );
+});
+
+test("skip malformed or oversized titles, keeping the other rows available", () => {
+  const bytes = state((db) => {
+    db.exec(`
+      INSERT INTO threads(id, cwd, title) VALUES
+      ('empty', '', '   '), ('nul', '', 'name' || char(0) || 'suffix'),
+      ('invalid', '', CAST(x'FF' AS TEXT)), ('binary', '', x'4142');
+    `);
+    for (const [id, name] of [
+      ["limit", "🌱".repeat(1024)],
+      ["long", "🌱".repeat(1025)],
+    ])
+      db.run("INSERT INTO threads (id, cwd, title) VALUES (?, '', ?)", [
+        id,
+        name,
+      ]);
+    db.run("UPDATE threads SET archived=0 WHERE archived IS NULL");
+  });
+  const titles = new Map();
+  const report = reader.read(SQL, "server", bytes, titles);
+  assert.deepEqual(report, read("server", bytes));
+  assert.equal(report.threads.length, 8);
+  assert.deepEqual(
+    titles,
+    new Map([
+      ["first", "private-title"],
+      ["limit", "🌱".repeat(1024)],
+    ]),
+  );
 });

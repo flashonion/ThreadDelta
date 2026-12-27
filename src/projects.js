@@ -129,6 +129,7 @@ const ProjectCheck = (() => {
       owners = new Set();
     const mapping = new Map(),
       reverse = new Map();
+    let localMappings = 0;
     if (d) {
       object(d);
       need(
@@ -164,6 +165,7 @@ const ProjectCheck = (() => {
       if (d[keys.map] !== undefined)
         for (const [host, pairs] of Object.entries(object(d[keys.map]))) {
           if (host !== "local" && !host.startsWith("local:")) continue;
+          localMappings++;
           for (const [k, v] of Object.entries(object(pairs))) {
             id(k);
             id(v);
@@ -200,12 +202,20 @@ const ProjectCheck = (() => {
         });
       }
     }
+    const archiveAvailable =
+      !!s && (s.archiveAvailable === undefined || flag(s.archiveAvailable));
+    if (!archiveAvailable)
+      for (const row of threads.values()) need(!row.archived);
+    // Snapshot host names can be redacted. An empty map might belong to the
+    // active home, so even non-overlapping local maps cannot be combined.
+    const multipleLocalMappings = localMappings > 1;
     const catalog = [],
       mappedIds = new Set();
     for (const x of local.values()) {
-      const sid = mapping.get(x.id) || null,
+      const sid = multipleLocalMappings ? null : mapping.get(x.id) || null,
         sp = server.get(sid);
       const ambiguous =
+        multipleLocalMappings ||
         (mapping.has(x.id) && (!sid || reverse.get(sid) !== x.id)) ||
         !!(sp && !sameRoots(x.rootPaths, sp.rootPaths, true));
       if (sid) mappedIds.add(sid);
@@ -227,7 +237,7 @@ const ProjectCheck = (() => {
           ...x,
           did: null,
           sid: x.id,
-          ambiguous: reverse.has(x.id),
+          ambiguous: multipleLocalMappings || reverse.has(x.id),
           serverOnly: true,
         });
     return {
@@ -238,6 +248,8 @@ const ProjectCheck = (() => {
       free,
       foreign,
       catalog,
+      multipleLocalMappings,
+      archiveAvailable,
       hasServer: !!s,
       hasDesktop: !!d,
       hasCatalog: !!d && Object.hasOwn(d, keys.local),
@@ -264,6 +276,7 @@ const ProjectCheck = (() => {
     ]);
     const rows = [];
     const byDesktop = new Map(b.catalog.map((x) => [x.did, x]));
+    const ambiguous = p.ambiguous || b.multipleLocalMappings;
     const replacements = b.catalog.filter((x) =>
       sameRoots(x.rootPaths, p.rootPaths),
     );
@@ -299,7 +312,7 @@ const ProjectCheck = (() => {
         status = "absent";
         reason = b.hasServer ? "noRow" : "noServer";
       } else if (
-        p.ambiguous ||
+        ambiguous ||
         p.remote ||
         a.mixed ||
         b.mixed ||
@@ -309,7 +322,7 @@ const ProjectCheck = (() => {
         b.foreign.has(k)
       ) {
         status = "blocked";
-        reason = p.ambiguous
+        reason = ambiguous
           ? "mapping"
           : a.mixed || b.mixed
             ? "owners"
@@ -498,6 +511,7 @@ const ProjectCheck = (() => {
     selectable,
     totals,
     under,
+    underAny,
     sameRoots,
     pathKey,
     keys,

@@ -76,6 +76,20 @@ test("36 same-name projects, 121 reassigned and 99 unaffected chats", () => {
   assert(!JSON.stringify(report).includes("private"));
 });
 
+test("disjoint local home mappings cannot verify a batch on either side", () => {
+  const standard = snapshot([2, 1]),
+    split = snapshot([2, 1]);
+  split.desktop[k.map] = {
+    "local:1": { dold0: "sold0" },
+    "local:2": { dold1: "sold1" },
+  };
+  for (const report of [check(standard, split), check(split, standard)]) {
+    assert.equal(report.total, 3);
+    assert.equal(report.verified, 0);
+    assert.deepEqual(report.counts, { blocked: 3 });
+  }
+});
+
 test("swapping two exact IDs across equally named projects preserves totals but fails both rows", () => {
   const a = snapshot([62, 16, 43]),
     b = snapshot([62, 16, 43], true);
