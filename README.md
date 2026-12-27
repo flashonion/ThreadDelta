@@ -4,6 +4,10 @@
 
 Find out which chats still belong to a Codex project or check whether your Codex and Claude Code session files survived a move. ThreadDelta runs locally without a sign-in.
 
+**[Try it in your browser](https://flashonion.github.io/ThreadDelta/?lang=en)** · **[手机直接试用](https://flashonion.github.io/ThreadDelta/?lang=zh)**
+
+Anyone can try the examples on a phone or computer. No account, installation or backup needed. [Find an archived draft](https://flashonion.github.io/ThreadDelta/?lang=en#hidden), [spot two misplaced chats](https://flashonion.github.io/ThreadDelta/?lang=en#swap) or [undo a simulated restore](https://flashonion.github.io/ThreadDelta/?lang=en#lost). The online demo uses sample data only. For your own files, download an offline tool.
+
 **[Windows assistant](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Offline checker](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
 
 **A project shows a chat count but you can't find the chat?** Open **ThreadDelta.html** in desktop Chrome or Edge. Choose **Project membership → Find a hidden chat · demo**. Move the archived draft between two projects named Atlas. Open **Chat counts by project** and click **1 archived** to find it.
@@ -112,6 +116,8 @@ Fingerprints use SHA-256 over the concatenated binary SHA-256 digests of ordered
 
 ## Development
 
+The public demo shares the offline project checkers. [Rebuild and test the examples](demo/README.md) when changing the checkers.
+
 The checked-in HTML is ready to open. To rebuild it, use Python 3.8+ and Node 22+ with npm. The build embeds [sql.js](https://github.com/sql-js/sql.js) and its license, with a compressed WebAssembly binary. Browser checks use a disposable worker and require no downloads. The build dependencies are pinned in [web/package-lock.json](web/package-lock.json).
 
 ```sh
@@ -126,6 +132,10 @@ For the simulated interface, install `jsdom@26` locally and run `node --test tes
 Contributions welcome. Please use fake IDs in filename examples, include a regression test for behavior changes and rebuild ThreadDelta.html. Licensed under [MIT](LICENSE).
 
 ## 中文
+
+**[在线试用](https://flashonion.github.io/ThreadDelta/?lang=zh)**，手机或电脑都能打开。没用过 Codex 也可以试，无需账号、安装或准备备份。
+
+用模拟数据[找回归档草稿](https://flashonion.github.io/ThreadDelta/?lang=zh#hidden)、[找出两条放错项目的会话](https://flashonion.github.io/ThreadDelta/?lang=zh#swap)，或[模拟恢复并撤销 39 条项目关联](https://flashonion.github.io/ThreadDelta/?lang=zh#lost)。核对自己的文件请下载离线版。
 
 **[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[离线核对网页](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta.html)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
 
