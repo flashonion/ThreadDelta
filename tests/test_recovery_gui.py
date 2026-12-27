@@ -10,6 +10,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import recovery_gui as ui
 
 
+class Version(unittest.TestCase):
+    def test_header_matches_packaged_version(self):
+        root = Path(__file__).resolve().parents[1]
+        info = (root / "windows" / "version.txt").read_text(encoding="utf-8")
+        for field in ("ProductVersion", "FileVersion"):
+            self.assertIn(f'StringStruct("{field}", "{ui.APP_VERSION}")', info)
+
+
 class Failure(Exception):
     pass
 

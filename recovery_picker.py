@@ -114,6 +114,8 @@ def error_text(tr, exc):
             "检测到多个账号，请选择仅含一个账号的数据目录。",
         "Desktop catalog, ID mapping or unassigned markers unavailable. Create a local target first.":
             "缺少桌面端项目列表、ID 映射或未归属标记。请先核对数据目录并在 Codex 内创建本地项目。",
+        "Multiple threads point to the same transcript. Check the original files before continuing.":
+            "多条记录指向同一份聊天文件。请核对原始文件后再继续。",
         "Transcript files changed. Review the original files again.":
             "聊天文件已变化，请重新核对原件。",
         "A transcript is missing, empty, linked or outside the selected profile, or its name does not match the thread ID. Check the original files.":

@@ -432,7 +432,7 @@ footer p,
   border: 1px solid var(--line);
   padding: 10px;
   color: var(--ink);
-  font: 14px var(--mono);
+  font: 16px var(--mono);
   border-radius: 7px;
 }
 .foot {
@@ -547,7 +547,11 @@ noscript {
     white-space: nowrap;
   }
   .cells span {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .cells li svg {
     display: block;

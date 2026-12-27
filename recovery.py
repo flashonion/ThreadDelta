@@ -91,6 +91,8 @@ def _load(db, home, plan):
     # Receipt v1 predates this check. Normal appends to chats remain valid.
     rollouts = {key: store.rollout_identity(home, key, row.pop("rollout_path"))
                 for key, row in rows.items() if "rollout_path" in row}
+    require(not store.shared_files(db, {key: value[0] for key, value in rollouts.items()}),
+            "Multiple threads point to the same transcript. Check the original files before continuing.")
     return settings, rows, store.digest(rollouts)
 
 
@@ -291,8 +293,35 @@ def verify(home, folder):
     folder, receipt = _receipt(home, folder)
     with store.connect(home) as db:
         _history(home, receipt["changed"], receipt)
-        _, states = _recheck(db, home, receipt)
-        return _result(folder, receipt, states)
+        data, states = _recheck(db, home, receipt)
+        result = _result(folder, receipt, states)
+    # Memberships can still be correct when a batch can no longer be undone.
+    # Hash private backups after releasing the live read transaction. Mutations
+    # always repeat their own checks under the write reservation.
+    if receipt["phase"] != "reverted":
+        reason = _blocked(folder, receipt, data, states)
+        if reason:
+            result["blocked"] = reason
+    return result
+
+
+def _blocked(folder, receipt, data, states):
+    undoing = receipt["phase"] in ("restored", "undoing")
+    try:
+        _allowed(receipt, states, undoing)
+    except RecoveryError:
+        return "memberships"
+    # A resumed undo may have committed just the Desktop half already.
+    if undoing and states[receipt["changed"][0]][0] == "target":
+        try:
+            _check_assignments(data, receipt)
+        except RecoveryError:
+            return "assignment"
+    try:
+        _backups(folder, receipt)
+    except (RecoveryError, OSError, ps.SnapshotError, KeyError, TypeError):
+        return "backup"
+    return None
 
 
 def _allowed(receipt, states, undoing):

@@ -43,25 +43,6 @@ def targets(home):
         return _catalog(db, home, store.settings(db, []))
 
 
-def _shared_files(db, current, blocked):
-    # A filename suffix alone can match two IDs. Check for competing claims
-    # even from outside the user's inventory, without probing any other files.
-    selected = {store.norm(row["rollout_path"]) for tid, row in current.items() if tid not in blocked}
-    if not selected:
-        return set()
-    seen, shared = set(), set()
-    for raw, in db.execute("SELECT rollout_path FROM main.threads WHERE rollout_path IS NOT NULL"):
-        try:
-            path = store.norm(raw)
-        except (store.RecoveryError, ps.SnapshotError):
-            continue
-        if path in selected:
-            if path in seen:
-                shared.add(path)
-            seen.add(path)
-    return {tid for tid, row in current.items() if tid not in blocked and store.norm(row["rollout_path"]) in shared}
-
-
 def _local(link):
     return (isinstance(link, dict) and link.get("projectKind") == "local"
             and link.get("hostId", "local") == "local")
@@ -102,8 +83,6 @@ def check(home, target, server, roots, text):
         current, blocked = review._current(db, home, data, ids, False, unavailable)
         require(set(current).issubset(ids), "Unexpected or duplicate thread ID.")
         file_check = "rollout_path" in store.table(db, "main", "threads", ())
-        if file_check:
-            unavailable.update(_shared_files(db, current, blocked))
         assignments = data.get(ps.ASSIGNMENTS, {})
         free = set(data[ps.PROJECTLESS])
         counts = dict.fromkeys(STATUSES, 0)

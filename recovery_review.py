@@ -143,6 +143,7 @@ def _current(db, home, data, ids, titles, unavailable=None):
             blocked.update(ps.strings(marker.get("pendingThreadAssignmentIds", [])))
         elif key.startswith(store.WORKSPACE) and ps.record(value).get("pendingCoreUpdate"):
             blocked.add(key[len(store.WORKSPACE):])
+    claims = {}
     for tid, row in current.items():
         if (not core.ID.fullmatch(tid) or data.get(ps.HOSTS, {}).get(tid, "local") != "local"
                 or row.get("attached_thread_parent_id") or row["archived"] not in (0, 1)
@@ -150,11 +151,15 @@ def _current(db, home, data, ids, titles, unavailable=None):
             blocked.add(tid)
         if tid not in blocked and "rollout_path" in row:
             try:
-                store.rollout_identity(home, tid, row["rollout_path"])
+                claims[tid] = store.rollout_identity(home, tid, row["rollout_path"])[0]
             except RecoveryError:
                 blocked.add(tid)
                 if unavailable is not None:
                     unavailable.add(tid)
+    shared = store.shared_files(db, claims)
+    blocked.update(shared)
+    if unavailable is not None:
+        unavailable.update(shared)
     return current, blocked
 
 

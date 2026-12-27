@@ -14,6 +14,7 @@ from recovery_members_ui import MembersDialog
 from recovery_health_ui import HealthDialog
 
 
+APP_VERSION = "0.13.0-beta.2"
 GREEN, INK, PAPER = "#086655", "#183632", "#f4f6f3"
 MUTED, AMBER = "#4c6863", "#944415"
 
@@ -71,7 +72,7 @@ class Assistant:
         head.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 10))
         ttk.Label(head, text="ThreadDelta", font=("TkDefaultFont", 17, "bold"),
                   foreground=GREEN).pack(side="left")
-        ttk.Label(head, text="0.10 beta", foreground=MUTED).pack(side="left", padx=8)
+        ttk.Label(head, text=APP_VERSION, foreground=MUTED).pack(side="left", padx=8)
         self.lang = ttk.Button(head, text=tr("English", "中文"), command=self.switch_language)
         self.lang.pack(side="right")
         self.demo = ttk.Button(head, text=tr("试恢复 39 条（模拟）", "Try a 39-chat rehearsal"),
@@ -181,10 +182,10 @@ class Assistant:
 
         text = tr("我已完全退出 Codex，核对过会话和项目，同意写入两份数据库。",
                   "I quit Codex, reviewed the IDs and approve editing both databases.")
-        if self.history and self.result and self.result.get("rebuild") and self.phase == "prepared":
+        if self.history and self.can_change("resume") and self.result.get("rebuild") and self.phase == "prepared":
             text = tr("我已退出 Codex，确认继续重建本地项目和恢复所选会话。",
                       "I quit Codex and approve completing this local rebuild and restore.")
-        elif self.history and self.checked and self.phase in ("prepared", "undoing"):
+        elif self.history and self.can_change("resume"):
             text = (tr("我已退出 Codex，同意继续撤销这批归属。", "I quit Codex and approve completing this undo.")
                     if self.phase == "undoing" else tr("我已退出 Codex，同意继续恢复这批归属。",
                                                        "I quit Codex and approve completing this restore."))
@@ -233,7 +234,7 @@ class Assistant:
         return self.result.get("phase") if self.result else None
 
     def can_change(self, op):
-        if not self.checked:
+        if not self.checked or not self.result or self.result.get("blocked"):
             return False
         if op == "resume":
             return self.phase in ("prepared", "undoing")
@@ -247,6 +248,20 @@ class Assistant:
             line(display(dest["name"]) + "    ·    " + display(dest["target"]), "title")
             line("   ·   ".join(display(p) for p in dest["roots"]))
         line(tr("当前关联", "Currently assigned") + f"    {r['verified']} / {r['total']}", "title")
+        if r.get("blocked"):
+            if r["blocked"] == "backup":
+                reason = tr("批次备份缺失、已更改或无法读取。请核对原批次文件夹和两份备份，再重新复核。",
+                            "A batch backup is missing, changed or unreadable. Check both original backup files in this batch folder and recheck.")
+            elif r["blocked"] == "assignment":
+                reason = tr("桌面端的归属记录已被编辑。请单独检查，保留后续变更。",
+                            "A Desktop assignment was edited. Review it separately to preserve the later changes.")
+            else:
+                reason = tr("当前归属与批次记录不一致。请单独核对相关会话。",
+                            "Memberships differ from the recorded batch. Check the affected chats separately.")
+            action = (tr("暂时无法撤销。", "Undo unavailable. ") if phase == "restored" else
+                      tr("暂时无法继续中断的操作。", "Resume unavailable. "))
+            line(action + reason, "warn")
+            return
         if r.get("rebuild"):
             if phase == "prepared":
                 line(tr("继续操作将完成新本地项目的登记和会话关联。",

@@ -191,6 +191,33 @@ def rollout_identity(home, tid, raw):
         raise RecoveryError(message) from exc
 
 
+def shared_files(db, claims):
+    """Find selected transcript paths also claimed by any other thread.
+
+    Values are normalized paths from rollout_identity. Only read the path
+    column for unrelated IDs. Never probe files outside the selection.
+    """
+    selected = set(claims.values())
+    if not selected:
+        return set()
+    seen, shared = set(), set()
+    for raw, in db.execute("SELECT rollout_path FROM main.threads WHERE rollout_path IS NOT NULL"):
+        try:
+            # Compare aliases in unselected rows lexically. Keep the strict
+            # no-parent traversal rule for every actual filesystem probe.
+            raw_path = os.path.normpath(ps.string(raw))
+            if os.name != "nt" and raw_path.startswith("//"):
+                raw_path = raw_path[1:]
+            path = norm(raw_path)
+        except (RecoveryError, ps.SnapshotError):
+            continue
+        if path in selected:
+            if path in seen:
+                shared.add(path)
+            seen.add(path)
+    return {tid for tid, path in claims.items() if path in shared}
+
+
 def local_mapping(raw, home):
     found = []
     for k, pairs in ps.record(raw).items():

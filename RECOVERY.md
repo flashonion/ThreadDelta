@@ -134,6 +134,8 @@ If the standalone rebuild is unavailable, you can create a fresh unlinked local 
 | No eligible project | Check for a registered, unlinked local project with the original folders and the expected local profile mapping. |
 | Already assigned elsewhere or inconsistent records | Review the affected list against a fresh snapshot. Resolve any ambiguity in Desktop. A conflict stops the batch. |
 | Interrupted | Keep Codex closed. Choose **Recheck and undo → Find latest batch**. This prioritizes interrupted operations. You can also select a batch folder yourself. Recheck, then select **Finish interrupted batch** or **Finish interrupted undo**. |
+| Two records claim one transcript | Compare the original records against your independent backup. The assistant excludes that chat during review and stops an imported or previously previewed batch containing it. Other chats with their own files can still be reviewed. |
+| All IDs match but undo or resume is unavailable | The count describes current project membership. Recheck also validates the original batch backups and looks for conflicting edits. Keep the original batch together. Recheck after locating the original copies. Preserve later assignments and investigate any conflict separately. |
 | Want to undo | Recheck first, confirm the batch and choose **Undo this batch**. Undo only changes the memberships this batch added. Later conflicting edits or a newer overlapping batch block undo. |
 | Desktop changes the result after restart | Keep the backups and inspect a new snapshot. Do not keep forcing the old association. |
 
@@ -160,6 +162,8 @@ python3 recovery.py apply HOME CHECKLIST --target DESKTOP_ID --token TOKEN --clo
 python3 recovery.py verify HOME BATCH
 python3 recovery.py undo HOME BATCH --closed
 ```
+
+The read-only `verify` result can include a `blocked` field. A value of `backup` means one of the original backups could not be validated. A value of `assignment` means a Desktop assignment has been edited. A value of `memberships` indicates that the batch no longer has a recognized state. Undo and resume repeat the checks before changes.
 
 To finish an interrupted operation after checking its phase, run `python3 recovery.py resume HOME BATCH --expected-phase prepared --closed`. For an interrupted undo, use `--expected-phase undoing`.
 
@@ -237,8 +241,9 @@ macOS 用户或手上只有数据库副本时，可用[离线网页一次核对�
 2. 完全退出 Codex、命令行、编辑器插件和后台进程。确认助手识别的目录。识别失败时可手动选择，两份数据库需在同一目录。点「检查本机兼容性」，只读查看数据库、可核对会话和目标项目数量。初筛数量包含无关会话，请以核对后的预览为准。若提示未合并的日志，请保留数据库和日志，完全退出 Codex 后重试。
 3. 项目消失且原目录还在时，点「重建消失的项目」。已有对应的本地项目时，点「从旧记录找回」。载入故障前的 `.codex-global-state.json`、JSON 备份或 ThreadDelta 项目快照。需要查看标题时请在载入前勾选「在核对时读取标题」。
 4. 搜索时「勾选可见旧归属」只添加匹配项。之前已勾选的项目仍会保留，请查看隐藏条数，目录线索需逐条确认。重建至少要选中一条有旧归属且工作目录匹配的会话。点「核对并预览」，检查项目和目录。勾选确认后点「新建本地项目并恢复 N 条」。新项目使用全新的 ID，不继承旧云端关联。粘贴 ID 或导入清单仅用于已有项目。
-5. 两份完整数据库备份和操作记录保存在数据目录内的 `.threaddelta-recovery/<批次>/`。备份未加密，含私人信息，请勿分享。重启 Codex，从侧栏打开重要会话，完全退出后回到助手，点「重启后复核」。复核通过后可选择「撤销这批变更」。撤销会还原本批会话的归属，保留新项目和之后加入的会话。
-6. 操作中断时，保持 Codex 关闭，在「重启后复核与撤销」中点击「查找最近批次」，或手动选择批次目录。助手优先显示中断的批次。先复核，再完成中断的恢复或撤销。若有冲突，请保留备份，用只读检查核实当前记录。
+5. 两份完整数据库备份和操作记录保存在数据目录内的 `.threaddelta-recovery/<批次>/`。备份未加密，含私人信息，请勿分享。重启 Codex，从侧栏打开重要会话，完全退出后回到助手，点「重启后复核」。复核时会单独检查原批次的两份备份和后续编辑。即使显示 39/39，备份缺失、已更改或归属记录被编辑时也会说明原因，停用相应按钮。复核通过后可选择「撤销这批变更」。撤销会还原本批会话的归属，保留新项目和之后加入的会话。
+6. 多条记录指向同一份会话文件时，助手会从候选项中排除相关会话。导入的清单或已预览的批次含有这类冲突时会停止操作。请保留原件，用独立备份核对。
+7. 操作中断时，保持 Codex 关闭，在「重启后复核与撤销」中点击「查找最近批次」，或手动选择批次目录。助手优先显示中断的批次。先复核，再完成中断的恢复或撤销。若有冲突，请保留备份，用只读检查核实当前记录。
 
 如版本不支持重建，可在桌面端按原顺序为原目录建好无云端关联的本地项目，退出后使用「从旧记录找回」。
 

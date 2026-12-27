@@ -5,10 +5,12 @@
   const icon = (name) =>
     '<svg aria-hidden="true"><use href="#icon-' + name + '"/></svg>';
   const repo = "https://github.com/flashonion/ThreadDelta";
-  const params = new URLSearchParams(location.search);
-  const lang = params.get("lang");
-  let chinese =
-    lang === "zh" || (lang !== "en" && /^zh/i.test(navigator.language));
+  const hosted = ["https:", "http:"].includes(location.protocol);
+  function language() {
+    const lang = new URLSearchParams(location.search).get("lang");
+    return lang === "zh" || (lang !== "en" && /^zh/i.test(navigator.language));
+  }
+  let chinese = language();
   const t = (en, zh) => (chinese ? zh : en);
   const scenes = ["hidden", "swap", "lost"];
   const current = () =>
@@ -18,7 +20,8 @@
     moved = false,
     swapped = true,
     stage = "lost";
-  let shareTimer;
+  let shareTimer,
+    shareRequest = 0;
   const names = {
     "TD-101": ["Release notes", "发布说明"],
     "TD-102": ["Backup checklist", "备份清单"],
@@ -52,7 +55,6 @@
     set("case-lost", t("Try undo", "试回滚"));
     set("safe", t("Sample data only", "仅用模拟数据"));
     set("reset", t("Reset", "重置"));
-    set("share", t("Copy link", "复制链接"));
     set("nextTitle", t("Check your own backup", "核对自己的备份"));
     set(
       "nextText",
@@ -356,10 +358,15 @@
       )
     );
   }
-  function render(focus) {
+  function clearShare() {
+    ++shareRequest;
     clearTimeout(shareTimer);
+    set("share", t("Copy link", "复制链接"));
     $("shareBox").hidden = true;
     $("shareText").value = "";
+  }
+  function render(focus) {
+    clearShare();
     labels();
     for (const key of scenes)
       $("case-" + key).setAttribute("aria-pressed", String(active === key));
@@ -376,15 +383,15 @@
     }
   }
   function reset() {
-    showArchived = moved = false;
-    swapped = true;
-    stage = "lost";
+    if (active === "hidden") showArchived = moved = false;
+    if (active === "swap") swapped = true;
+    if (active === "lost") stage = "lost";
     render();
   }
   $("reset").onclick = reset;
   $("lang").onclick = () => {
     chinese = !chinese;
-    if (location.protocol === "https:" || location.protocol === "http:") {
+    if (hosted) {
       const url = new URL(location.href);
       url.searchParams.set("lang", chinese ? "zh" : "en");
       history.replaceState(null, "", url);
@@ -398,12 +405,25 @@
     location.hash = active;
     render();
   };
-  window.addEventListener("hashchange", () => {
-    if (location.hash === "#offline") return;
-    if (active === current()) return;
-    active = current();
+  function followHistory() {
+    // Back/Forward can restore a different query without firing hashchange.
+    const nextLanguage = hosted ? language() : chinese;
+    const next = location.hash === "#offline" ? active : current();
+    if (active === next && chinese === nextLanguage) return;
+    active = next;
+    chinese = nextLanguage;
     render();
-  });
+  }
+  window.addEventListener("popstate", followHistory);
+  window.addEventListener("hashchange", followHistory);
+  $("get").onclick = (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    // Visiting the download instructions should not replace the example URL.
+    event.preventDefault();
+    $("offline").focus({ preventScroll: true });
+    $("offline").scrollIntoView({ block: "start" });
+  };
   $("result").onclick = (e) => {
     const key = e.target.closest("button")?.id;
     if (!key) return;
@@ -415,6 +435,8 @@
     render(key === "restore" ? "undo" : key === "undo" ? "restore" : key);
   };
   $("share").onclick = async () => {
+    clearShare();
+    const request = shareRequest;
     const url = new URL(
       location.protocol === "https:"
         ? location.origin + location.pathname
@@ -425,6 +447,7 @@
     const link = url.toString();
     try {
       await navigator.clipboard.writeText(link);
+      if (request !== shareRequest) return;
       set("share", t("Copied", "已复制"));
       $("live").textContent = t(
         "Link to this example copied.",
@@ -435,9 +458,16 @@
         2300,
       );
     } catch {
+      if (request !== shareRequest) return;
       $("shareBox").hidden = false;
       $("shareText").value = link;
+      $("shareText").focus({ preventScroll: true });
       $("shareText").select();
+      $("shareText").scrollIntoView({ block: "nearest" });
+      $("live").textContent = t(
+        "Copy the selected link to share this example.",
+        "请手动复制已选中的示例链接。",
+      );
     }
   };
   render();

@@ -36,6 +36,73 @@ class Integrity(unittest.TestCase):
                 paths[name] = path
         return paths
 
+    def share_path(self, paths):
+        with fixtures.edit(self.f.s) as db:
+            db.execute("UPDATE threads SET rollout_path=? WHERE id='control'", (str(paths["one"]),))
+
+    def test_review_and_import_reject_a_path_claimed_by_an_unselected_thread(self):
+        f, paths = self.f, self.files()
+        self.share_path(paths)
+        previous = f.base / "previous.json"
+        previous.write_text(json.dumps({
+            ps.PROJECTS: {"old": f.payload["original"]},
+            ps.ASSIGNMENTS: {k: dict(projectId="old", projectKind="local") for k in ("one", "two")},
+        }))
+        choice, = core.scan(f.home, previous)
+        self.assertEqual(choice["blocked"], 1)
+        self.assertEqual([e["id"] for e in choice["entries"]], ["two"])
+        with self.assertRaisesRegex(core.RecoveryError, "same transcript") as err:
+            f.preview()
+        self.assertNotIn(str(f.home), str(err.exception))
+        self.assertFalse((f.home / store.VAULT).exists())
+
+    def test_competing_path_aliases_do_not_hide_a_claim(self):
+        f, paths = self.f, self.files()
+        p = paths["one"]
+        aliases = [str(p.parent / ".." / p.parent.name / p.name)]
+        if os.name == "nt":
+            aliases.append(str(p).swapcase())
+        else:
+            aliases.append("/" + str(p))
+        for other in aliases:
+            with self.subTest(other=other):
+                with fixtures.edit(f.s) as db:
+                    db.execute("UPDATE threads SET rollout_path=? WHERE id='control'", (other,))
+                self.assertRaisesRegex(core.RecoveryError, "same transcript", f.preview)
+        self.assertFalse((f.home / store.VAULT).exists())
+
+    def test_claim_added_after_preview_blocks_apply_before_backup(self):
+        f, paths = self.f, self.files()
+        preview = f.preview()
+        self.share_path(paths)
+        before = f.ids(), f.settings()
+        self.assertRaisesRegex(core.RecoveryError, "same transcript", f.apply, preview)
+        self.assertEqual((f.ids(), f.settings()), before)
+        self.assertFalse((f.home / store.VAULT).exists())
+
+    def test_recheck_and_undo_refuse_a_new_competing_claim(self):
+        f, paths = self.f, self.files()
+        folder = Path(f.apply()["folder"])
+        self.share_path(paths)
+        before = f.ids(), f.settings(), (folder / core.RECEIPT).read_bytes()
+        for operation in (core.verify, core.undo):
+            self.assertRaisesRegex(core.RecoveryError, "same transcript", operation, f.home, folder)
+            self.assertEqual((f.ids(), f.settings(), (folder / core.RECEIPT).read_bytes()), before)
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET rollout_path=? WHERE id='control'", (str(paths["control"]),))
+        self.assertEqual(core.undo(f.home, folder)["status"], "reverted")
+        self.assertTrue(all(p.read_bytes() == b"synthetic example\n" for p in paths.values()))
+
+    def test_unrelated_duplicate_is_not_a_batch_conflict(self):
+        f, paths = self.f, self.files()
+        with fixtures.edit(f.s) as db:
+            db.execute("INSERT INTO threads SELECT 'other',project_id,cwd,source,archived,"
+                       "creator_account_id,attached_thread_parent_id,title,rollout_path "
+                       "FROM threads WHERE id='control'")
+        folder = Path(f.apply()["folder"])
+        self.assertEqual(core.verify(f.home, folder)["verified"], 3)
+        self.assertEqual(core.undo(f.home, folder)["status"], "reverted")
+
     def test_missing_empty_and_hard_link_block_apply_without_backup(self):
         f = self.f
         paths = self.files()

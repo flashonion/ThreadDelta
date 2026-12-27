@@ -17,6 +17,9 @@ python3 demo/build.py
 python3 demo/build.py --check
 node --test demo/scenarios.test.js
 python3 -B demo/check_browser.py
+python3 -B demo/navigation_browser.py
 ```
 
-The last check needs Python Playwright and Chromium. Set `CHROMIUM_PATH` to use an installed Chromium. The test uses temporary browser contexts with no real chats, clipboard writes or outgoing network traffic.
+The two browser checks need Python Playwright and Chromium. Set `CHROMIUM_PATH` to use an installed Chromium. The tests use temporary browser contexts with no real chats, clipboard writes or outgoing network traffic.
+
+Reset affects only the current example. Navigation tests recreate the HTTPS page from local files and check language history, delayed clipboard responses, the manual copy field and accessible chat labels on small screens.
