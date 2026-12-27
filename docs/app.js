@@ -55,20 +55,50 @@
     set("case-lost", t("Try undo", "试回滚"));
     set("safe", t("Sample data only", "仅用模拟数据"));
     set("reset", t("Reset", "重置"));
-    set("nextTitle", t("Check your own backup", "核对自己的备份"));
-    set(
-      "nextText",
-      t(
-        "Open the offline HTML in desktop Chrome or Edge. Keep a full backup and work on a separate copy.",
-        "用电脑上的 Chrome 或 Edge 打开离线网页。请保留完整备份，另做一份副本来核对。",
-      ),
-    );
-    set("guide", t("Prepare a copy", "如何准备副本"));
-    $("guide").href =
-      repo +
-      "/blob/main/PROJECT-CHECK.md#" +
-      t("browse-current-chats", "只查当前会话");
-    set("downloadApp", t("Download HTML", "下载离线网页"));
+    if (active === "lost") {
+      set("nextTitle", t("Before a real restore", "实际恢复前先核对"));
+      set(
+        "nextText",
+        t(
+          "Quit Codex, keep a full backup and check a separate copy with the read-only HTML. The experimental Windows assistant writes to two databases when you restore or undo.",
+          "完全退出 Codex，保留完整备份，先用离线网页只读核对副本。Windows 助手的恢复和撤销属于实验功能，会修改两份数据库。",
+        ),
+      );
+      set("guide", t("Restore and undo guide", "查看恢复与撤销步骤"));
+      $("guide").href =
+        repo +
+        "/blob/main/RECOVERY.md#" +
+        t("recover-a-missing-project", "恢复项目归属");
+    } else if (active === "swap") {
+      set("nextTitle", t("Check your own restore", "复核自己的恢复结果"));
+      set(
+        "nextText",
+        t(
+          "Quit Codex and keep a full backup. Open the offline HTML in desktop Chrome or Edge. Under Project membership, select the earlier copy in A and the current copy in B.",
+          "完全退出 Codex 并保留完整备份。在电脑上用 Chrome 或 Edge 打开离线网页，点「项目归属」，A 选早期副本，B 选当前副本。",
+        ),
+      );
+      set("guide", t("Compare two copies", "如何复核两个副本"));
+      $("guide").href =
+        repo +
+        "/blob/main/PROJECT-CHECK.md#" +
+        t("recheck-all-projects", "用网页复核所有项目");
+    } else {
+      set("nextTitle", t("Find a chat in your backup", "在自己的备份中找会话"));
+      set(
+        "nextText",
+        t(
+          "Quit Codex and keep a full backup. Open the offline HTML in desktop Chrome or Edge. Under Project membership, leave A empty and choose a separate copy in B.",
+          "完全退出 Codex 并保留完整备份。在电脑上用 Chrome 或 Edge 打开离线网页，点「项目归属」，A 留空，B 选另做的当前副本。",
+        ),
+      );
+      set("guide", t("Prepare a copy", "如何准备副本"));
+      $("guide").href =
+        repo +
+        "/blob/main/PROJECT-CHECK.md#" +
+        t("browse-current-chats", "只查当前会话");
+    }
+    set("downloadApp", t("Download read-only HTML", "下载只读核对网页"));
     set(
       "ask",
       t(

@@ -4,7 +4,7 @@ import os
 import re
 from pathlib import Path
 import unittest
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -117,6 +117,20 @@ class Navigation(unittest.TestCase):
         page.tap("#share")
         page.evaluate("window.writes[0].reject()")
         expect(page.locator("#shareText")).to_be_in_viewport(ratio=0.95, timeout=1500)
+
+    def test_guide_matches_example_and_language(self):
+        page = self.page
+        for scene, filename, en, zh in [
+            ("hidden", "PROJECT-CHECK.md", "browse-current-chats", "只查当前会话"),
+            ("swap", "PROJECT-CHECK.md", "recheck-all-projects", "用网页复核所有项目"),
+            ("lost", "RECOVERY.md", "recover-a-missing-project", "恢复项目归属"),
+        ]:
+            page.tap("#case-" + scene)
+            for anchor in (en, zh):
+                href = unquote(page.locator("#guide").get_attribute("href"))
+                self.assertEqual(href, f"https://github.com/flashonion/ThreadDelta/blob/main/{filename}#{anchor}")
+                self.assertTrue(page.locator("#downloadApp").get_attribute("href").endswith("/ThreadDelta.html"))
+                page.tap("#lang")
 
     def test_download_instructions_keep_the_active_example_url(self):
         page = self.page

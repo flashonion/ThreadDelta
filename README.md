@@ -8,7 +8,7 @@ Find out which chats still belong to a Codex project or check whether your Codex
 
 Anyone can try the examples on a phone or computer. No account, installation or backup needed. [Find an archived draft](https://flashonion.github.io/ThreadDelta/?lang=en#hidden), [spot two misplaced chats](https://flashonion.github.io/ThreadDelta/?lang=en#swap) or [undo a simulated restore](https://flashonion.github.io/ThreadDelta/?lang=en#lost). The online demo uses sample data only. For your own files, download an offline tool.
 
-**[Windows assistant](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Offline checker](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
+**[Windows assistant](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.2/ThreadDelta-Windows-x64.exe)** · **[Download ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [Offline checker](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.2/ThreadDelta.html) · [Share a result](https://github.com/flashonion/ThreadDelta/issues/1) · [中文使用说明](#中文)
 
 **A project shows a chat count but you can't find the chat?** Open **ThreadDelta.html** in desktop Chrome or Edge. Choose **Project membership → Find a hidden chat · demo**. Move the archived draft between two projects named Atlas. Open **Chat counts by project** and click **1 archived** to find it.
 
@@ -42,7 +42,7 @@ The HTML file can open folders containing both SQLite copies, or read JSON snaps
 
 ### Check or restore a Codex project on Windows
 
-[Download ThreadDelta for Windows x64](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta-Windows-x64.exe) · [SHA-256](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/SHA256SUMS.txt) · [Recovery guide](RECOVERY.md)
+[Download ThreadDelta for Windows x64](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.2/ThreadDelta-Windows-x64.exe) · [SHA-256](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.2/SHA256SUMS.txt) · [Recovery guide](RECOVERY.md)
 
 **Already put the chats back by hand?** Fully quit Codex, open the EXE and confirm the profile. Choose **Check IDs (read-only)**, select the current local project, check its folders and paste the expected chat IDs, one per line. No previous ThreadDelta batch or snapshot needed. [How to read the results](RECOVERY.md#check-a-manual-recovery).
 
@@ -137,7 +137,7 @@ Contributions welcome. Please use fake IDs in filename examples, include a regre
 
 用模拟数据[找回归档草稿](https://flashonion.github.io/ThreadDelta/?lang=zh#hidden)、[找出两条放错项目的会话](https://flashonion.github.io/ThreadDelta/?lang=zh#swap)，或[模拟恢复并撤销 39 条项目关联](https://flashonion.github.io/ThreadDelta/?lang=zh#lost)。核对自己的文件请下载离线版。
 
-**[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta-Windows-x64.exe)** · **[离线核对网页](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta.html)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
+**[Windows 免安装恢复助手](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.2/ThreadDelta-Windows-x64.exe)** · **[离线核对网页](https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.2/ThreadDelta.html)** · **[下载 ZIP](https://github.com/flashonion/ThreadDelta/archive/refs/heads/main.zip)** · [留一句试用反馈](https://github.com/flashonion/ThreadDelta/issues/1)
 
 **项目里显示还有会话，侧栏却找不到？** 在电脑的 Chrome 或 Edge 打开 **ThreadDelta.html**，点「项目归属」→「试查侧栏里找不到的会话」。模拟把初稿移到另一个同名项目后，展开「按项目查看会话数」，点「已归档 1」就能找到它。
 
