@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f6f8f5" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>ThreadDelta · Try a Codex project check</title>
+    <meta
+      name="description"
+      content="Find an archived Codex chat, spot two misplaced chats and rehearse undo in your browser. Interactive examples with sample data. No account, files or installation required."
+    />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="trial.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <svg
+      class="sprites"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      fill="none"
+    >
+      <symbol id="icon-chevron" viewBox="0 0 24 24">
+        <path d="m9 6 6 6-6 6" />
+      </symbol>
+      <symbol id="icon-arrow" viewBox="0 0 24 24">
+        <path d="M4 12h16m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="icon-open" viewBox="0 0 24 24">
+        <path d="M6 18 18 6M6 6h12v12" />
+      </symbol>
+      <symbol id="icon-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5" />
+        <ellipse cx="12" cy="12" rx="4" ry="9.5" />
+        <path d="M3 12h18" />
+      </symbol>
+      <symbol id="icon-folder" viewBox="0 0 24 24">
+        <path
+          d="M2.5 7v-2A1.5 1.5 0 0 1 4 3.5h5l2.7 3H20a1.5 1.5 0 0 1 1.5 1.5v10.5A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5Z"
+        />
+        <path d="M3 10h18" />
+      </symbol>
+      <symbol id="icon-chat" viewBox="0 0 24 24">
+        <path
+          d="M4 17V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-6 4Z"
+        />
+        <path d="M8 9h8m-8 4h5" />
+      </symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="7.4" />
+        <path d="m16 16 5 5" />
+      </symbol>
+      <symbol id="icon-archive" viewBox="0 0 24 24">
+        <rect x="2.5" y="3" width="19" height="5" rx="1" />
+        <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4" />
+      </symbol>
+      <symbol id="icon-swap" viewBox="0 0 24 24">
+        <path d="M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4" />
+      </symbol>
+      <symbol id="icon-return" viewBox="0 0 24 24">
+        <path d="M4 8a9 9 0 1 1 0 8m0-8V2m0 6h6" />
+      </symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24">
+        <path d="m4 12 5 5L20 6" />
+      </symbol>
+      <symbol id="icon-shield" viewBox="0 0 24 24">
+        <path d="m12 2 8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5Z" />
+        <path d="m8.5 11 2.5 2.5 4.5-5" />
+      </symbol>
+      <symbol id="icon-download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </symbol>
+      <symbol id="icon-link" viewBox="0 0 24 24">
+        <path
+          d="M10 7 12 5a5 5 0 1 1 7 7l-2 2M7 10l-2 2a5 5 0 1 0 7 7l2-2M9 15l6-6"
+        />
+      </symbol>
+    </svg>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="https://github.com/flashonion/ThreadDelta"
+          ><img src="mark.svg" alt="" width="33" height="33" />ThreadDelta</a
+        >
+        <nav>
+          <button id="lang" class="text">
+            <svg aria-hidden="true"><use href="#icon-globe" /></svg
+            ><span>中文</span>
+          </button>
+          <a
+            class="navLink"
+            id="repo"
+            href="https://github.com/flashonion/ThreadDelta"
+            >GitHub <svg aria-hidden="true"><use href="#icon-open" /></svg
+          ></a>
+          <a class="outline" id="get" href="#offline"
+            ><svg aria-hidden="true"><use href="#icon-download" /></svg
+            ><span>Offline app</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="hero">
+        <div>
+          <div class="kicker" id="tag">Interactive demo</div>
+          <h1 id="heroTitle">Where did my chats go?</h1>
+          <p id="lead">
+            Try three Codex project checks with sample data. No account or files
+            needed.
+          </p>
+        </div>
+        <svg class="art" aria-hidden="true" viewBox="0 0 224 108" fill="none">
+          <defs>
+            <pattern
+              id="dots"
+              x="0"
+              y="0"
+              width="12"
+              height="12"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="2" cy="2" r="1.05" fill="#b6cfc6" />
+            </pattern>
+          </defs>
+          <rect width="224" height="108" fill="url(#dots)" />
+          <g
+            stroke="#196c59"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M36 35h38c33 0 34 42 67 42h39" stroke-dasharray="4 6" />
+            <path d="M36 77h42c28 0 33-42 62-42h45" />
+            <path d="M30 26V12h17l7 7h27v27H30Z" fill="#c6e6d8" />
+            <path d="M30 46l6-20h50l-5 20Z" fill="#e8f5ec" />
+            <path d="M146 69V55h17l7 7h27v27h-51Z" fill="#82c7ae" />
+            <path d="m146 89 6-20h50l-5 20Z" fill="#dff3e8" />
+            <g transform="translate(85 32) rotate(-8 24 21)">
+              <path
+                d="M8 0h35a7 7 0 0 1 7 7v23a7 7 0 0 1-7 7H23L10 46v-9H8a7 7 0 0 1-7-7V7a7 7 0 0 1 7-7Z"
+                fill="#fff"
+              />
+              <path d="M12 13h26M12 21h16" />
+            </g>
+            <circle cx="35" cy="77" r="5" fill="#f5c269" />
+            <circle cx="186" cy="35" r="5" fill="#b8e7cc" />
+            <path d="M112 83v11m-5.5-5.5h11M154 11v8m-4-4h8" />
+          </g>
+        </svg>
+      </div>
+      <section class="board" aria-labelledby="case-title">
+        <div class="tabs" id="tabs">
+          <button id="case-hidden" data-case="hidden" aria-pressed="true">
+            <svg aria-hidden="true"><use href="#icon-search" /></svg
+            ><span>Find a chat</span>
+          </button>
+          <button id="case-swap" data-case="swap" aria-pressed="false">
+            <svg aria-hidden="true"><use href="#icon-swap" /></svg
+            ><span>Check a restore</span>
+          </button>
+          <button id="case-lost" data-case="lost" aria-pressed="false">
+            <svg aria-hidden="true"><use href="#icon-return" /></svg
+            ><span>Try undo</span>
+          </button>
+        </div>
+        <noscript
+          >Enable JavaScript to run this demo. 请启用 JavaScript
+          运行示例。</noscript
+        >
+        <div id="result"></div>
+        <div class="toolbar">
+          <span class="assurance"
+            ><svg aria-hidden="true"><use href="#icon-shield" /></svg
+            ><span id="safe">Sample data only</span></span
+          >
+          <div class="actions">
+            <button class="text" id="reset">
+              <svg aria-hidden="true"><use href="#icon-return" /></svg
+              ><span>Reset</span>
+            </button>
+            <button class="text" id="share">
+              <svg aria-hidden="true"><use href="#icon-link" /></svg
+              ><span>Copy link</span>
+            </button>
+          </div>
+        </div>
+        <div id="shareBox" hidden>
+          <input id="shareText" readonly aria-label="Demo URL" />
+        </div>
+        <div class="sr" role="status" id="live"></div>
+      </section>
+      <section class="foot" id="offline">
+        <div>
+          <h2 id="nextTitle">Check your own backup</h2>
+          <p id="nextText">
+            Download the offline checker and open it in desktop Chrome or Edge.
+          </p>
+          <a
+            id="guide"
+            href="https://github.com/flashonion/ThreadDelta/blob/main/PROJECT-CHECK.md#browse-current-chats"
+            ><span>Prepare a copy</span
+            ><svg aria-hidden="true"><use href="#icon-open" /></svg
+          ></a>
+        </div>
+        <a
+          class="outline"
+          id="downloadApp"
+          href="https://github.com/flashonion/ThreadDelta/releases/download/v0.13.0-beta.1/ThreadDelta.html"
+          ><svg aria-hidden="true"><use href="#icon-download" /></svg
+          ><span>Download HTML</span></a
+        >
+      </section>
+      <footer>
+        <p id="ask">What worked? Where did you get stuck?</p>
+        <a
+          id="feedback"
+          href="https://github.com/flashonion/ThreadDelta/issues/1"
+          ><span>Give feedback on GitHub</span
+          ><svg aria-hidden="true"><use href="#icon-open" /></svg
+        ></a>
+      </footer>
+    </main>
+  </body>
+</html>
