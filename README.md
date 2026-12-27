@@ -73,6 +73,8 @@ Close apps that are writing to the files. Choose the original folder in **A** an
 
 Use your actual data directories if customized. On Windows, `~` means your home folder. In the macOS picker, press Command + Shift + G to enter a path.
 
+**Renamed a Claude Code project?** Compare a backup of its old subfolder under `~/.claude/projects` (A) with just the new subfolder (B). A whole-tree scan can show **Same bytes** even when the only match is still in the old folder. Expand the row under **All IDs** to check the B path. Manifests omit paths. Keep the backup and confirm the chat opens in Claude Code from the new project.
+
 Check the number of recognized files, byte totals and exclusions. Choose **Compare**, then **Review**. Expand any row for the ID, available relative paths and a suggested check. Sort by **Most bytes lost** to start with the largest size differences.
 
 ## Between computers
@@ -166,6 +168,8 @@ Contributions welcome. Please use fake IDs in filename examples, include a regre
 1. 先关闭正在写入会话的应用，点「清空」。A 选原件，B 选副本。Codex 通常选 `~/.codex/sessions`，可用「追加目录」加入 `~/.codex/archived_sessions`。Claude Code 选 `~/.claude/projects`。两边选择相同范围。
 2. 跨电脑时，可在旧电脑导出 A 清单，带到新电脑导入，再选择 B 目录。也可以两台电脑各导出一份清单。遇到「更长，未核实」，用 B 的实际目录重新核对，就能区分末尾追加和内容改写。
 3. 看一下排除项，点「开始核对」，展开待核实记录查看原因。若导出时有文件读取失败，页面会列出相应文件，清单也会保留标记。
+
+**Claude Code 项目改名后怎么核对？** A 选备份中 `~/.claude/projects` 下的旧项目子目录，B 只选新项目子目录。核对整个目录时，即使文件只在旧目录里，也可能显示「内容一致」。可在「全部 ID」展开记录查看 B 的路径。清单不含路径。请保留备份，并在新项目里用 Claude Code 打开会话确认。
 
 所有处理都在本地进行。清单和含路径的明细请自行保管。统计文件只有汇总数字、版本和模式标记。会话文件核对与项目归属核对分开进行。网页只做核对。助手只能重新关联已有会话，无法恢复缺失的聊天文件。请保留原件，并在应用里打开重要会话核实。
 
