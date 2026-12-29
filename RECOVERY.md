@@ -25,12 +25,18 @@ Use the Windows assistant or the Python helper below. The [offline HTML checker]
 | Finding | What to check |
 | --- | --- |
 | Same name, different folders | Check the full paths before opening or removing a project. This is one reminder per shared name in the active local Desktop catalog. It needs no baseline and adds no flagged chats. |
+| Project missing from sidebar order / Duplicate project in sidebar order | Both local project registries may agree while the saved `project-order` list has a missing or duplicate Desktop ID. Open Codex to check the sidebar and open important chats. This is a project-level hint, not a reason to rerun recovery. |
+| Retired cloud provisioning record found | A recognized retired record still references the ID of a paired, active, unlinked local project. Keep your backup and verify the project and chats after restarting Codex. Multiple records for that ID count as one finding. |
 | Now unassigned | An earlier assignment and a current unassigned marker exist. Confirm the intended project before considering a restore. A shared folder alone never establishes membership. |
 | Project changed | The chat points to a different project ID. Check for a deliberate move or a rebuild, even if the name is unchanged. |
 | Project no longer listed / Missing chat record | Check the selected profile and backups. The transcript may still be on disk. If no chat IDs overlap, check that the files belong together first. |
 | Inconclusive history / Change pending | Check for a more complete snapshot or wait for migration to finish before comparing again. |
 
 A project-level finding can cover many chats. A chat can have several findings. **Chats flagged** counts unique IDs. The baseline contains private project names, identifiers and paths. It excludes chat titles and messages. Keep the file private and back up transcripts separately.
+
+The sidebar order check covers paired, active, unlinked local projects in the recognized string-list `project-order` setting. It skips absent settings, ignores unrelated entries such as cloud references, and reports unsupported formats separately.
+
+For those same projects, the health check looks for small JSON files directly inside `project-chatgpt-provisioning` containing the exact local project ID, a cloud project ID and the retired state. It reads at most 4096 entries and 64 KiB per ordinary JSON or extensionless file. Unreadable or oversized inputs are reported separately. No record contents, cloud IDs, account IDs or filenames appear in the report. A missing directory or no recognized matches provides no proof that stale records are absent. Neither check can determine visibility in a signed-in Desktop client, the original trigger or whether retirement will recur. Keep provisioning records intact.
 
 With Python 3.11+ from the extracted source directory, run the first command for a current check, the second before the change and the third afterwards. Adjust the profile path as needed. On Windows PowerShell, use `py` in place of `python3`.
 
@@ -203,6 +209,8 @@ macOS 用户或手上只有数据库副本时，可用[离线网页一次核对�
 没有快照也可以检查两端归属冲突、未配对项目和待处理的变更。单凭归档、当前未归属或工作目录相同，无法判断会话曾在哪个项目。手里只有数据库副本时，可用主窗口的「从副本导出快照…」。
 
 - 「同名项目目录不同」会列出完整路径。即使没有早期快照，也能核对当前桌面端同名的本地项目。每个同名组提醒一次，不计入涉及会话数。
+- 「侧栏排序缺少项目」或「侧栏排序重复项目」只核对已配对、有效且未绑定云项目的本地项目 ID 在已保存 `project-order` 列表中的出现次数。字段不存在时跳过，无法识别格式时单独提示。请在 Codex 中确认实际侧栏及聊天能否打开。此提示不计入涉及会话数，也无法判断云端退休记录是否会再次生效。
+- 「发现旧云端退休记录」只读核对 `project-chatgpt-provisioning` 下直接存放的 JSON 或无后缀文件。识别明确的退休状态以及与当前已配对、有效、未绑定云项目完全一致的本地项目 ID。同一 ID 的多个记录合并成一条项目级提示，报告不含云端 ID、账号 ID 或文件名。部分输入无法读取时单独提醒；没有发现也无法证明没有旧记录。请保留原件及备份，重启 Codex 后再核实。
 - 「已失去归属」表示早期有归属记录，当前有明确的未归属标记。先确认是否需要恢复。
 - 「归属已变更」可能来自主动移动或重建项目。项目同名时也要核实目录。
 - 「缺少会话记录」时，正文文件可能还在。如果没有任何重合的 ID，先检查是否选错数据目录或快照。

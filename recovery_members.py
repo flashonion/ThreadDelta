@@ -8,6 +8,7 @@ import project_snapshot as ps
 import recovery as core
 import recovery_audit as audit
 import recovery_check
+import recovery_rebuild as rebuild
 import recovery_store as store
 from recovery_store import require
 
@@ -125,6 +126,34 @@ def _classify(row, left, right, marked, blocked, unknown):
     return "unassigned" if marked else "conflict"
 
 
+def _active_pairs(data, desktop_index, server):
+    for did, group in desktop_index.items():
+        if group["kind"] != "paired":
+            continue
+        pair = (data[ps.PROJECTS][did], server[group["serverId"]])
+        if all(not p.get("linked") and not p.get("inactive") for p in pair):
+            yield did, group
+
+
+def _order_hints(db, eligible):
+    """Check the known project-order list without assuming actual sidebar visibility."""
+    if not eligible:
+        return False
+    try:
+        order = rebuild._order(db)
+    except (ValueError, store.RecoveryError, RecursionError):
+        return True
+    # Older or otherwise unsupported settings may omit this field entirely.
+    # Do not infer anything about the sidebar in that case.
+    if order is not None:
+        frequency = Counter(order)
+        for did, group in eligible:
+            n = frequency[did]
+            if n != 1:
+                group["sidebarOrder"] = "sidebar_order_missing" if not n else "sidebar_order_duplicate"
+    return False
+
+
 @core.public
 def browse(home, titles=False, *, _identities=False):
     """List each project's union of IDs, including archived and one-sided rows."""
@@ -134,6 +163,7 @@ def browse(home, titles=False, *, _identities=False):
         data, mapping, pending, incomplete = _settings(db, home)
         server = _server_projects(db)
         groups, desktop_index, server_index, free, unknown = _projects(data, mapping, server)
+        order_unreadable = False
         if _identities:
             # Only the private health comparison needs the underlying keys.
             # Do not expose them in the member browser's CLI or summary.
@@ -143,6 +173,10 @@ def browse(home, titles=False, *, _identities=False):
                 group["activeLocal"] = item.get("hostId", "local") == "local" and not item.get("inactive")
             for key, group in server_index.items():
                 group["serverId"] = key
+            eligible = list(_active_pairs(data, desktop_index, server))
+            for _, group in eligible:
+                group["activeUnlinkedPair"] = True
+            order_unreadable = _order_hints(db, eligible)
         assigned, marked = data.get(ps.ASSIGNMENTS, {}), set(data.get(ps.PROJECTLESS, []))
         hosts = data.get(ps.HOSTS, {})
         for tid in sorted(set(threads) | set(assigned) | marked | pending):
@@ -171,9 +205,12 @@ def browse(home, titles=False, *, _identities=False):
                 bucket["rows"].append(entry)
         if not unknown["rows"]:
             groups.remove(unknown)
-        return dict(projects=groups, desktop=len(desktop_index), server=len(server_index),
+        result = dict(projects=groups, desktop=len(desktop_index), server=len(server_index),
                     paired=sum(p["kind"] == "paired" for p in groups), pending=len(pending),
                     migrationIncomplete=incomplete, titles=titles)
+        if _identities:
+            result["sidebarOrderUnreadable"] = order_unreadable
+        return result
 
 
 def totals(report):
