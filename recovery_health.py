@@ -18,7 +18,7 @@ from recovery_store import require
 
 _ORDER = ("project_missing", "lost", "missing", "conflict", "sidebar_order_missing",
           "sidebar_order_duplicate", "sidebar_order_unreadable", "retired_provisioning",
-          "provisioning_unreadable", "roots_changed", "moved", "name_collision",
+          "retained_identity_retired", "retained_identity", "provisioning_unreadable", "roots_changed", "moved", "name_collision",
           "unpaired_desktop", "unpaired_server", "desktop_only", "server_only",
           "incomplete", "pending", "unknown", "unsupported")
 _RANK = {code: i for i, code in enumerate(_ORDER)}
@@ -144,9 +144,14 @@ def scan(home, baseline=None):
         add("name_collision", group=first, other=others)
 
     eligible = {key for key, group in desktop.items() if group.get("activeUnlinkedPair")}
-    retired, incomplete = _retired_ids(home, eligible)
-    for key in sorted(retired):
+    retained = report.get("retainedIdentity", [])
+    retired, incomplete = _retired_ids(home, eligible | {pair["desktopId"] for pair in retained})
+    for key in sorted(retired & eligible):
         add("retired_provisioning", group=desktop[key])
+    for pair in retained:
+        did, sid = pair["desktopId"], pair["serverId"]
+        code = "retained_identity_retired" if did in retired else "retained_identity"
+        add(code, group=dict(name=did, roots=[]), other=sid)
     if incomplete:
         add("provisioning_unreadable")
 
