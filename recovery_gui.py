@@ -154,6 +154,9 @@ class Assistant:
             self.manual = ttk.Button(sources, text=tr("粘贴已核实的 ID…", "Paste verified IDs…"),
                                      command=lambda: self.find_chats(True))
             self.manual.pack(side="left")
+            self.folders = ttk.Button(sources, text=tr("核对目录线索…", "Review folder clues…"),
+                                      command=lambda: self.find_chats(folder_review=True))
+            self.folders.pack(side="left", padx=(5, 0))
             self.members = ttk.Button(actions, text=tr("只读浏览项目会话…", "Browse chats (read-only)…"),
                                       command=self.browse_members)
             self.members.pack(side="left", padx=(0, 8))
@@ -389,6 +392,7 @@ class Assistant:
             enable(self.find, home)
             enable(self.rebuild, home)
             enable(self.manual, home)
+            enable(self.folders, home)
             enable(self.with_titles, home)
             enable(self.preview, home and (self.selection or self.paths["checklist"]))
             self.combo.configure(state="readonly" if ready and self.choices else "disabled")
@@ -501,14 +505,14 @@ class Assistant:
         if not self.busy:
             self.refresh()
 
-    def find_chats(self, inventory=False, *, rebuild=False):
+    def find_chats(self, inventory=False, *, rebuild=False, folder_review=False):
         home = self.paths["home"]
-        if self.busy or self.history or not home or (inventory and rebuild):
+        if self.busy or self.history or not home or sum((inventory, rebuild, folder_review)) > 1:
             return
         self.ack.set(False)
         self.controls()
         baseline = None
-        if not inventory:
+        if not inventory and not folder_review:
             path = filedialog.askopenfilename(parent=self.root, initialdir=str(home), title=self.tr(
                 "故障前的项目记录或快照", "Earlier project records or snapshot"),
                 filetypes=[("JSON / BAK", ("*.json", "*.bak")), ("All files", "*")])
@@ -522,7 +526,9 @@ class Assistant:
         self.ack.set(False)
         self.build()
         titles = bool(self.titles.get()) and not inventory
-        if rebuild:
+        if folder_review:
+            self.submit("scan_folders", home, titles)
+        elif rebuild:
             self.submit("scan", home, baseline, titles, True)
         else:
             self.submit("scan", home, baseline, titles)
@@ -620,7 +626,7 @@ class Assistant:
             return
         self.busy = False
         self.progress.stop()
-        if op == "scan":
+        if op in ("scan", "scan_folders"):
             self.finish_scan(future)
             return
         if op == "health":

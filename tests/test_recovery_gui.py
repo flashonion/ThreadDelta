@@ -136,6 +136,56 @@ class GuiTests(unittest.TestCase):
         a.run("apply")
         self.assertEqual(a.pool.submit.call_count, 2)
 
+    def test_folder_review_starts_without_baseline_and_disarms_old_preview(self):
+        a = self.app
+        self.load(preview())
+        self.consent()
+        dialog_calls = ui.filedialog.askopenfilename.call_count
+        a.titles = Mock()  # Separate the simulated title variable from consent.
+        a.titles.get.return_value = True
+        a.find_chats(folder_review=True)
+        self.assertEqual(ui.filedialog.askopenfilename.call_count, dialog_calls)
+        self.assertEqual(a.pool.submit.call_args.args, (self.backend.scan_folders, Path("test-home"), True))
+        self.assertFalse(self.enabled(a.folders))
+        self.assertFalse(self.enabled(a.primary))
+        choices = [dict(preview(), folderReview=True)]
+        with patch.object(ui, "Picker") as dialog:
+            dialog.return_value.show.return_value = None
+            self.finish(choices)
+            dialog.assert_called_once_with(self.root, a.tr, choices, False)
+        self.assertIsNone(a.selection)
+        self.assertIsNone(a.paths["checklist"])
+        self.assertTrue(self.enabled(a.folders))
+        self.assertFalse(self.enabled(a.primary))
+
+    def test_folder_review_previews_only_explicit_destination(self):
+        a = self.app
+        # The picker returns the selected target's Desktop and exact server ID.
+        plan = {"entries": [{"id": "test-001", "evidence": "hint"}]}
+        chosen = dict(preview("new", n=2), folderReview=True)
+        a.find_chats(folder_review=True)
+        with patch.object(ui, "Picker") as dialog:
+            dialog.return_value.show.return_value = (plan, "new", "app-new")
+            _, callback, op, future = self.root.after.call_args.args
+            future.set_result([chosen])
+            callback(op, future)
+            dialog.assert_called_once_with(self.root, a.tr, [chosen], False)
+            a.pool.submit.assert_called_with(self.backend.preview, Path("test-home"), plan)
+        other = preview("other", n=2)
+        wrong_server = dict(preview("new", n=2), server="different")
+        self.finish([other, wrong_server])
+        self.assertIsNone(a.choice)
+        self.consent()
+        self.assertFalse(self.enabled(a.primary))
+        a.run("preview")
+        self.finish([other, chosen])
+        self.assertEqual(a.choice["server"], "app-new")
+        self.assertFalse(self.enabled(a.primary))
+        self.consent()
+        a.run("apply")
+        a.pool.submit.assert_called_with(self.backend.apply, Path("test-home"), plan, "new", "snapshot-new")
+        self.finish(result("restored", count=1))
+
     def test_health_discards_consent_and_returns_to_report_after_cancel(self):
         a = self.app
         self.load(preview())

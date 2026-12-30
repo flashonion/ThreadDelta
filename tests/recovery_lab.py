@@ -5,6 +5,7 @@ All accounts, transcripts and Desktop settings in this lab are synthetic.
 The CLI builds its own server database. No Windows client is launched.
 """
 
+import argparse
 from contextlib import closing, contextmanager
 import json
 from pathlib import Path
@@ -38,11 +39,12 @@ def _audit(x, target, restored):
     _check(dest["target"] == target, "Wrong destination in the read-only check")
     args = x.home, target, dest["server"], dest["roots"]
     result = audit.check(*args, "\n".join(x.ids))
-    _check(result["fileCheck"] and result["total"] == 39 and result["extras"] == 0 and
-           result["counts"]["verified" if restored else "detached"] == 39, "Independent ID check disagrees")
+    n = len(x.ids)
+    _check(result["fileCheck"] and result["total"] == n and result["extras"] == 0 and
+           result["counts"]["verified" if restored else "detached"] == n, "Independent ID check disagrees")
     if restored:
         other = audit.check(*args, "\n".join(x.ids[:-1] + x.controls[:1]))
-        _check(other["counts"]["verified"] == 38 and other["counts"]["detached"] == other["extras"] == 1
+        _check(other["counts"]["verified"] == n - 1 and other["counts"]["detached"] == other["extras"] == 1
                and other["rows"][-1] == dict(id=x.controls[0], status="detached"),
                "Equal totals hid a different membership")
     _check(before == files(), "Read-only check changed a database")
@@ -84,7 +86,7 @@ def _browser_check(js, data):
 class _RecoveryLab:
     target = "replacement-local"
 
-    def __init__(self, base, binary=None):
+    def __init__(self, base, binary=None, folder_review=False):
         self.binary = binary or shutil.which("codex") or "/opt/codex/bin/codex"
         self.home = base / ".codex"
         self.repo = base / "repository"
@@ -92,12 +94,14 @@ class _RecoveryLab:
         self.checklist = base / "thread-delta-private-checklist.json"
         self.server = self.home / "state_5.sqlite"
         self.desktop = self.home / ".codex-global-state.sqlite"
-        self.ids = [str(uuid.uuid4()) for _ in range(39)]
+        self.folder_review = folder_review
+        self.ids = [str(uuid.uuid4()) for _ in range(92 if folder_review else 39)]
         self.controls = [str(uuid.uuid4()) for _ in range(2)]
         for folder in (self.home, self.repo, other, base / "tmp"):
             folder.mkdir()
         files = [_fake_rollout(base, tid, self.repo) for tid in self.ids]
-        files += [_fake_rollout(base, tid, other) for tid in self.controls]
+        files += [_fake_rollout(base, tid, self.repo if folder_review and i == 0 else other)
+                  for i, tid in enumerate(self.controls)]
         self.originals = {path: path.read_bytes() for path in files}
 
         with _server(self.binary, base, self.repo) as rpc:
@@ -116,7 +120,10 @@ class _RecoveryLab:
         _standalone(self.server)
         self._desktop_fixture()
         self.protected = self._protected_metadata()
-        self._save_checklist()
+        if folder_review:
+            self._review_without_history()
+        else:
+            self._save_checklist()
         self.initial_state = ps.snapshot(self.home)
 
     def _create(self, rpc, name):
@@ -194,6 +201,27 @@ class _RecoveryLab:
                "The browser plan must include exactly the intended 39 IDs")
         self.checklist.write_text(json.dumps(plan), encoding="utf-8")
 
+    def _review_without_history(self):
+        import recovery as core
+        import recovery_review as review
+
+        # The loss has already happened. The test knows the intended IDs
+        # independently, but gives the assistant only today's profile.
+        def files():
+            return {p.name: (p.read_bytes(), p.stat().st_mtime_ns)
+                    for p in self.home.iterdir() if p.is_file()}
+
+        before = files()
+        choice, = core.scan_folders(self.home)
+        _check(choice["folderReview"] and not choice.get("rebuild") and
+               {e["id"] for e in choice["entries"]} == set(self.ids + self.controls[:1]) and
+               all(e["evidence"] == "hint" and not e["title"] for e in choice["entries"]),
+               "Expected 93 unverified clues including one legitimate unrelated chat")
+        _check(files() == before, "Folder review changed the profile")
+        plan = review.make_plan(choice, self.ids)
+        _check({e["id"] for e in plan["entries"]} == set(self.ids), "Selection included the wrong IDs")
+        self.checklist.write_text(json.dumps(plan), encoding="utf-8")
+
     def check_after(self, restored):
         """Restart the local server, then read and verify both stores."""
         members = self.ids if restored else []
@@ -220,37 +248,41 @@ class _RecoveryLab:
             const result = P.verify(plan, b, b.catalog[0]);
             console.log(JSON.stringify(P.totals(result).counts));
         """, {"current": raw, "plan": json.loads(self.checklist.read_text(encoding="utf-8"))})
-        expected = {"verified" if restored else "detached": 39}
+        expected = {"verified" if restored else "detached": len(self.ids)}
         _check(counts == expected, "ThreadDelta restart verification disagrees")
 
 
 @contextmanager
-def lab():
+def lab(folder_review=False):
     """Create a new, isolated home for this test only."""
     if sys.platform != "linux":
         raise RuntimeError("Recovery lab requires Linux and libseccomp")
     with tempfile.TemporaryDirectory(prefix="td-recovery-") as directory:
-        yield _RecoveryLab(Path(directory).resolve())
+        yield _RecoveryLab(Path(directory).resolve(), folder_review=folder_review)
 
 
-def exercise():
+def exercise(folder_review=False):
     import recovery as core
 
-    with lab() as x:
+    with lab(folder_review) as x:
+        n = len(x.ids)
         choices = core.preview(x.home, x.checklist)
         _check(len(choices) == 1 and choices[0]["target"] == x.target,
                "Expected exactly the replacement project")
-        print("Prepared 21 historical assignments and 18 reviewed directory matches.")
+        if folder_review:
+            print("Found 93 folder clues without history; manually reviewed 92 intended IDs.")
+        else:
+            print("Prepared 21 historical assignments and 18 reviewed directory matches.")
         result = core.apply(x.home, x.checklist, choices[0]["target"], choices[0]["token"])
-        _check(result["status"] == "restored" and result["verified"] == result["total"] == 39,
+        _check(result["status"] == "restored" and result["verified"] == result["total"] == n,
                "Restore did not verify all reviewed IDs")
         folder = Path(result["folder"])
         _check(ps.snapshot(folder) == x.initial_state, "The backup lacks the original assignments")
         x.check_after(restored=True)
         current = core.verify(x.home, folder)
-        _check(current["status"] == "restored" and current["verified"] == 39,
+        _check(current["status"] == "restored" and current["verified"] == n,
                "Restore did not survive server restart")
-        print("Restored 39/39 after app-server restart and simulated Desktop recheck.")
+        print(f"Restored {n}/{n} after app-server restart and simulated Desktop recheck.")
         choice = core.preview(x.home, x.checklist)[0]
         repeated = core.apply(x.home, x.checklist, choice["target"], choice["token"])
         _check(repeated["status"] == "unchanged", "Second apply should make no changes")
@@ -259,8 +291,10 @@ def exercise():
         x.check_after(restored=False)
         _check(ps.snapshot(folder) == x.initial_state, "The original backup changed during undo")
         print("Repeated apply was a no-op. Undo persisted across another restart.")
-        print("2 control chats, unrelated settings and 41 transcripts stayed unchanged.")
+        print(f"2 control chats, unrelated settings and {n + 2} transcripts stayed unchanged.")
 
 
 if __name__ == "__main__":
-    exercise()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--folder-review", action="store_true", help="Review 92 lost memberships without a baseline.")
+    exercise(parser.parse_args().folder_review)

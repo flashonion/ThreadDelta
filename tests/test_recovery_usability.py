@@ -1,5 +1,6 @@
 """Exercise cancellation, search, small screens and keyboard review in isolation."""
 import unittest
+from pathlib import Path
 from unittest.mock import Mock
 
 import test_recovery_gui as fixtures
@@ -83,6 +84,53 @@ class RestoreWorkflow(unittest.TestCase):
         window.minsize.assert_called_once_with(620, 440)
 
 
+class FolderPickerWorkflow(unittest.TestCase):
+    def test_archive_filter_keeps_hidden_selection_and_never_bulk_selects_hints(self):
+        # Use the actual filter, row, selection and preview logic even where
+        # Tk has no display server. Native widget coverage is below.
+        p = Picker.__new__(Picker)
+        p.tr = lambda zh, en: en
+        p.folder_review = True
+        p.inventory = False
+        p.projects = Mock()
+        p.projects.current.return_value = 0
+        folder = str(Path.cwd())
+        rows = [dict(id="active", evidence="hint", title="", cwd=folder, archived=False),
+                dict(id="archived", evidence="hint", title="", cwd=folder, archived=True)]
+        p.choices = [dict(original=dict(id="current-folder-review", name="Atlas", rootPaths=[folder]),
+                          target="target", server="server", entries=rows)]
+        p.entries = {e["id"]: e for e in rows}
+        p.selected = set()
+        p.query = Mock()
+        p.query.get.return_value = ""
+        p.active_only = Mock()
+        p.active_only.get.return_value = False
+        p.tree = Mock()
+        p.tree.get_children.return_value = []
+        p.tree.focus.return_value = ""
+        p.tree.exists.return_value = True
+        p.detail, p.count, p.preview, p.priors = (Mock() for _ in range(4))
+        p.filter()
+        self.assertEqual(p.visible, ["active", "archived"])
+        self.assertFalse(p.selected)
+        p.priors.configure.assert_called_with(text="Select all previous", state="disabled")
+        p.previous()
+        self.assertFalse(p.selected)
+        p.toggle("archived")
+        p.active_only.get.return_value = True
+        p.filter()
+        self.assertEqual(p.visible, ["active"])
+        self.assertEqual(p.selected, {"archived"})
+        p.count.configure.assert_called_with(text="1 selected · 1 hidden")
+        p.clear()
+        p.toggle("active")
+        p.window = Mock()
+        # The final plan keeps the evidence as a hint and contains no title.
+        p.finish()
+        self.assertEqual(p.result[0]["entries"], [dict(id="active", evidence="hint")])
+        self.assertEqual(p.result[1:], ("target", "server"))
+
+
 class NativeReview(unittest.TestCase):
     def setUp(self):
         try:
@@ -117,6 +165,23 @@ class NativeReview(unittest.TestCase):
             picker.query.set("")
             picker.preview.invoke()
             self.assertEqual({e["id"] for e in picker.result[0]["entries"]}, {chosen[0], chosen[-1]})
+            self.assertFalse(self.errors)
+
+    def test_folder_review_never_preselects_or_bulk_selects_unverified_clues(self):
+        with sample_profile() as (home, _, _, chosen, _):
+            picker = Picker(self.root, self.app.tr, recovery.scan_folders(home))
+            self.root.update()
+            self.assertIn("39 folder clues", str(picker.info.cget("text")))
+            self.assertFalse(picker.selected)
+            self.assertTrue(picker.priors.instate(["disabled"]))
+            picker.previous()
+            self.assertFalse(picker.selected)
+            self.assertTrue(picker.preview.instate(["disabled"]))
+            picker.query.set(chosen[0])
+            picker.first_result(None)
+            picker.toggle(picker.tree.focus())
+            picker.preview.invoke()
+            self.assertEqual(picker.result[0]["entries"], [dict(id=chosen[0], evidence="hint")])
             self.assertFalse(self.errors)
 
     def test_small_window_can_scroll_to_full_form(self):
