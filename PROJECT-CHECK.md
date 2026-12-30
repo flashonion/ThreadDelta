@@ -32,6 +32,41 @@ Try **Project membership → Find a hidden chat · demo** first. Move the archiv
 
 **Title search** is optional for a current pair. Click **Open folder with titles** in B. This reads available titles locally and skips empty, malformed or oversized values. **Clear titles**, reset, switching sources or using this copy as A removes the title search. Browser snapshots omit titles. Counts omit paths, IDs and titles, and always cover the entire current copy. The page cannot confirm live sidebar visibility or signed-in sync.
 
+## Check indexed transcript files
+
+If Codex still lists a chat but cannot open it, check file availability separately from project membership. [Codex #71763](https://github.com/openai/codex/issues/71763) reported 228 remaining server rows and 227 missing indexed rollout files. [#71802](https://github.com/openai/codex/issues/71802) reported 15 archived WSL2 rows in one project, with files confirmed for six. These are independent upstream reports, not ThreadDelta trial results.
+
+This optional source-only Python 3.10+ checker reads `state_5.sqlite` and checks **file metadata at the paths recorded in the index**. No Desktop database or pre-incident inventory is required.
+
+1. Fully quit Codex, including CLI and editor sessions. Keep an untouched complete backup of the profile and its database sidecars, including any `thread_history_1.sqlite`. Make a separate working copy with the original directory structure. Do not run against the original profile. A nonempty WAL or rollback journal prevents a check; use a consistent copy, never delete the sidecar.
+2. From the extracted ThreadDelta source directory, run the command appropriate for the computer that created the index. Replace both example paths with your own. Use the original absolute profile path explicitly to translate recorded paths into the **working copy**. For WSL2, run inside the Linux environment on its own profile copy.
+
+   Windows (PowerShell):
+   ```powershell
+   py rollout_coverage.py "D:\Backups\working-copy" --original-home "$env:USERPROFILE\.codex"
+   ```
+
+   macOS / Linux:
+   ```bash
+   python3 rollout_coverage.py "$HOME/Backups/working-copy" --original-home "$HOME/.codex"
+   ```
+
+   If you know the exact server project ID, append `--project-id "your-project-id"` locally. Otherwise the report covers all rows. A zero-row project filter does not establish project existence.
+
+3. Read `indexedRows`, `counts` and `byArchive`:
+
+   | Count | Meaning |
+   | --- | --- |
+   | `presentAtIndexedPath` | Nonempty ordinary JSONL or compressed JSONL file at the recorded location in the selected copy. Its contents were not checked. |
+   | `absentAtIndexedPath` | Recorded location absent in the selected copy. The file may exist under a different path, in another backup, or in an omitted folder. |
+   | `unverifiedPath` | No supported path under the original sessions folders; no file access attempted. |
+   | `unusableAtIndexedPath` | Empty, linked, shared-by-filesystem, inaccessible or otherwise nonordinary location. |
+   | `sharedIndexedPath` | More than one index row claims the same path; no availability conclusion. |
+
+Counts for active, archived and unknown archive flags are separate. The report omits path, ID, title and conversation text. It does not inspect paginated SQLite history, recover missing rollouts, prove a chat is resumable, or verify the live sidebar. Keep the original backup and compare complete earlier/current session folders with the offline HTML. A passing structural SQLite check alone does not establish transcript coverage.
+
+The synthetic automated tests reproduce the reported 228-row/227-absent and 15-archived/6-present/9-unverified distributions; they do not reproduce the original incidents. The Linux app-server lab additionally constructs complete and sparse copies of an actual isolated index. Run `python3 -B -m unittest discover -s tests -p test_rollout_coverage.py -v`; the optional Linux CLI lab is `python3 -B tests/rollout_coverage_lab.py`.
+
 ## Recheck all projects
 
 1. Fully quit Codex, including editor and CLI clients. Keep a complete, independent backup untouched. Use two separate working folders from the same account and computer, one for each point in time. Use a fresh copy after restarting and quitting Codex to check persistence.
@@ -143,6 +178,12 @@ This reproduces the loss of local membership and its reassignment. It does not r
 5. 要核对之后的变化，点「把这份记录用作 A」，再给 B 选择新副本。该操作只在当前页面生效，关页前可另存私人快照。对比时可以点「只看当前会话」，再返回先前的结果。
 
 **只有 state_5.sqlite 时**，展开 B 下方同名入口，选包含该副本和日志的文件夹。此模式只查看服务端记录，不能转为 A。项目 ID 为空时保留为待确认。遇到多套本地项目映射且无法确定当前配置时，两端分开展示。网页不能确认登录后的云同步或侧栏实际显示情况。
+
+### 检查数据库索引中的会话文件
+
+如果会话记录仍在数据库中，但打开时提示文件不存在，可从项目源代码运行只读的 `rollout_coverage.py`（Python 3.10+）。先完全退出 Codex，保留一份包含会话目录、数据库、历史库及对应 sidecar 的完整备份；再准备一个目录结构不变的工作副本。脚本只读取副本内的索引与文件元数据，无需桌面端数据库。Windows、macOS 和 Linux 的命令见[上面的操作步骤](#check-indexed-transcript-files)。WSL2 请在 Linux 环境内检查其自身的配置副本。
+
+统计分别显示索引总数、已归档、未归档和归档状态未知的记录，以及登记位置内文件存在、登记位置缺失、无法核实路径、不可用文件和重复路径。结果只包含数量，不含 ID、路径、标题或正文。登记位置缺失不证明文件已永久删除，存在也不代表会话可正常续接。若有未合并的 WAL 或回滚日志，需要换用一致副本，保留日志。此功能不读取历史库正文，也不尝试重建缺失会话。
 
 ### 用网页复核所有项目
 
