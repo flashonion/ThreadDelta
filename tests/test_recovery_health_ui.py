@@ -61,6 +61,19 @@ class Text(unittest.TestCase):
         self.assertTrue(ui.matches(row, "moved", "second"))
         self.assertFalse(ui.matches(row, "lost", "second"))
 
+    def test_retained_identity_detail_is_private_and_has_distinct_id_labels(self):
+        report = fixture(0, False)
+        for code in ("retained_identity", "retained_identity_retired"):
+            report["summary"]["counts"] = {code: 1}
+            row = dict(code=code, id="", project="private-old-local", roots=[], other="private-old-server")
+            for tr in (english, chinese):
+                detail = ui.description(row, tr)
+                self.assertIn(tr("保留的桌面端 ID", "Retained Desktop ID") + "    private-old-local", detail)
+                self.assertIn(tr("保留的本地服务 ID", "Retained server ID") + "    private-old-server", detail)
+                counts = ui.counts_text(report["summary"], tr)
+                self.assertNotIn("private-old", counts)
+                self.assertIn(tr(*ui.NOTES[code][0]) + "  1", counts)
+
 
 class Dialog(unittest.TestCase):
     def setUp(self):

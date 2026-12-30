@@ -25,12 +25,19 @@ Use the Windows assistant or the Python helper below. The [offline HTML checker]
 | Finding | What to check |
 | --- | --- |
 | Same name, different folders | Check the full paths before opening or removing a project. This is one reminder per shared name in the active local Desktop catalog. It needs no baseline and adds no flagged chats. |
+| Project missing from sidebar order / Duplicate project in sidebar order | Both local project registries may agree while the saved `project-order` list has a missing or duplicate Desktop ID. Open Codex to check the sidebar and open important chats. This is a project-level hint, not a reason to rerun recovery. |
+| Retired cloud provisioning record found | A recognized retired record still references the ID of a paired, active, unlinked local project. Keep your backup and verify the project and chats after restarting Codex. Multiple records for that ID count as one finding. |
+| Unregistered project with retained ID mapping / retirement record | The current-host Desktop mapping and server creation key still contain the same pair of IDs, absent from both catalogs. A direct retired record can reference that local ID too. Preserve the earlier profile and database journals. This is an identity clue, including after intentional removal; it cannot identify old chat membership, establish the cause or authorize rebuilding with the old IDs. |
 | Now unassigned | An earlier assignment and a current unassigned marker exist. Confirm the intended project before considering a restore. A shared folder alone never establishes membership. |
 | Project changed | The chat points to a different project ID. Check for a deliberate move or a rebuild, even if the name is unchanged. |
 | Project no longer listed / Missing chat record | Check the selected profile and backups. The transcript may still be on disk. If no chat IDs overlap, check that the files belong together first. |
 | Inconclusive history / Change pending | Check for a more complete snapshot or wait for migration to finish before comparing again. |
 
 A project-level finding can cover many chats. A chat can have several findings. **Chats flagged** counts unique IDs. The baseline contains private project names, identifiers and paths. It excludes chat titles and messages. Keep the file private and back up transcripts separately.
+
+The sidebar order check covers paired, active, unlinked local projects in the recognized string-list `project-order` setting. It skips absent settings, ignores unrelated entries such as cloud references, and reports unsupported formats separately.
+
+For those same projects, the health check looks for small JSON files directly inside `project-chatgpt-provisioning` containing the exact local project ID, a cloud project ID and the retired state. It reads at most 4096 entries and 64 KiB per ordinary JSON or extensionless file. Unreadable or oversized inputs are reported separately. No record contents, cloud IDs, account IDs or filenames appear in the report. A missing directory or no recognized matches provides no proof that stale records are absent. Neither check can determine visibility in a signed-in Desktop client, the original trigger or whether retirement will recur. Keep provisioning records intact.
 
 With Python 3.11+ from the extracted source directory, run the first command for a current check, the second before the change and the third afterwards. Adjust the profile path as needed. On Windows PowerShell, use `py` in place of `python3`.
 
@@ -174,6 +181,7 @@ python3 -B tests/recovery_lab.py
 python3 -B tests/recovery_gui_lab.py
 python3 -B tests/rebuild_lab.py
 python3 -B tests/multiproject_lab.py
+python3 -B tests/retained_identity_lab.py
 ```
 
 The self-test requires a graphical session. It creates and cleans up a temporary profile. The Linux labs need libseccomp, Node 22+ and a compatible Codex CLI. The second lab exercises the GUI callbacks and workers with simulated widgets. With CLI 0.172.0-alpha.2, the offline local server indexed 41 synthetic transcripts. A historical snapshot supplied 21 assignments and the test reviewed 18 folder hints. All 39 approved memberships survived server restart. Reapplying made no changes. Undo survived a second restart. Two controls, unrelated settings and all 41 transcripts stayed unchanged. Unit tests also cover abrupt process exit, simulated split commits, edited backups and overlapping batches.
@@ -187,6 +195,8 @@ A separate [unit test](tests/test_recovery_audit.py) models the distribution rep
 The [multi-project lab](tests/multiproject_lab.py) creates 23 projects with the real local server and removes three in a disposable profile. It rebuilds them with new IDs in separate batches using an earlier inventory. After restarting the server, the test checks all 294 message bodies and memberships. It then undoes only the middle batch, restarts again and checks that 33 are unassigned, the other 143 restored chats remain attached and the 118 unaffected memberships are unchanged. This assumes the threads and files survived and the earlier list is complete.
 
 A second run models the local counts in [Codex #70776](https://github.com/openai/codex/issues/70776). We distributed 99 controls evenly across 33 projects and rebuilt three projects with 62, 16 and 43 chats. The test adds a same-name folder pair in the same disposable profile. It reads all pages of the server project list, checks 220 chats after restart and confirms both paths appear in a single reminder. After undoing only the group of 16, a fresh baseline comparison confirms 204 unchanged memberships. Cross-device sync and the original cloud operation are outside this test.
+
+The retained-identity lab models the reported loss of 11 local memberships with a surviving Desktop ID mapping, server creation key and retirement records. It uses the real offline CLI to create and remove a test project. In CLI 0.172.0-alpha.2 the creation key survived the removal; the lab can seed the reported retained-key shape explicitly if a different CLI removes it. It checks the identity clue with no baseline, compares an independent earlier list, reviews and rebuilds to a fresh local ID, and rechecks the 11 selected chats and two controls after restart and undo. The lab does not simulate cloud synchronization or resurrect the old identity.
 
 These labs simulate the Windows Desktop records. The [original report](https://github.com/openai/codex/issues/53954#issuecomment-7993526472) shared no private IDs. The test cannot establish the exact overlap in that case or predict how the Windows client will reconcile after sign-in.
 
@@ -203,6 +213,9 @@ macOS 用户或手上只有数据库副本时，可用[离线网页一次核对�
 没有快照也可以检查两端归属冲突、未配对项目和待处理的变更。单凭归档、当前未归属或工作目录相同，无法判断会话曾在哪个项目。手里只有数据库副本时，可用主窗口的「从副本导出快照…」。
 
 - 「同名项目目录不同」会列出完整路径。即使没有早期快照，也能核对当前桌面端同名的本地项目。每个同名组提醒一次，不计入涉及会话数。
+- 「侧栏排序缺少项目」或「侧栏排序重复项目」只核对已配对、有效且未绑定云项目的本地项目 ID 在已保存 `project-order` 列表中的出现次数。字段不存在时跳过，无法识别格式时单独提示。请在 Codex 中确认实际侧栏及聊天能否打开。此提示不计入涉及会话数，也无法判断云端退休记录是否会再次生效。
+- 「发现旧云端退休记录」只读核对 `project-chatgpt-provisioning` 下直接存放的 JSON 或无后缀文件。识别明确的退休状态以及与当前已配对、有效、未绑定云项目完全一致的本地项目 ID。同一 ID 的多个记录合并成一条项目级提示，报告不含云端 ID、账号 ID 或文件名。部分输入无法读取时单独提醒；没有发现也无法证明没有旧记录。请保留原件及备份，重启 Codex 后再核实。
+- 「项目未注册，原 ID 映射仍在」表示当两份本地目录均未列出这对 ID 时，当前主机的桌面端映射与本地服务创建键仍完全一致。如果退休记录也引用该本地 ID，将显示「项目未注册，另有退休记录」。正常删除也可能留下这类痕迹。提示不计入涉及会话数，不证明原归属或删除原因，也不能凭此沿用原 ID 重建项目。请保留原数据库和日志，结合独立旧记录核对。
 - 「已失去归属」表示早期有归属记录，当前有明确的未归属标记。先确认是否需要恢复。
 - 「归属已变更」可能来自主动移动或重建项目。项目同名时也要核实目录。
 - 「缺少会话记录」时，正文文件可能还在。如果没有任何重合的 ID，先检查是否选错数据目录或快照。

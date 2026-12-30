@@ -23,10 +23,15 @@ class Health(unittest.TestCase):
         self.baseline = f.base / "earlier.json"
 
     def scan(self, home, baseline=None):
-        before = files(home)
+        def state():
+            # Include nested ordinary fixture files, without trying to read a
+            # directory as a byte stream.
+            return {str(p.relative_to(home)): (p.read_bytes(), p.stat().st_mtime_ns)
+                    for p in home.rglob("*") if p.is_file() and not p.is_symlink()}
+        before = state()
         with patch.object(store, "connect", side_effect=AssertionError("Opened the recovery connection")):
             report = health.scan(home, baseline)
-        self.assertEqual(files(home), before)
+        self.assertEqual(state(), before)
         summary, findings = report["summary"], report["findings"]
         self.assertEqual(summary["compared"], baseline is not None)
         self.assertEqual(summary["counts"], dict(Counter(r["code"] for r in findings)))
@@ -77,6 +82,222 @@ class Health(unittest.TestCase):
             summary, findings = self.scan(home, earlier)
             self.assertEqual((summary["expected"], summary["affected"]), (21, 21))
             self.assertCountEqual([r["id"] for r in findings if r["code"] == "lost"], ids[:21])
+
+    def test_14_restored_members_with_missing_desktop_order_reference(self):
+        # Model the reported 14-survivor incident: both registries and all
+        # memberships have been restored, but a retired sidebar reference remains.
+        f = self.f
+        self.second()
+        catalog = dict(f.settings()[ps.PROJECTS],
+                       second=dict(id="second", name="Control", rootPaths=[str(f.base / "Second")]))
+        f.change(ps.PROJECTS, catalog)
+        ids = [f"recovered-{i}" for i in range(14)]
+        links = dict(dict.fromkeys(ids, f.new), kept=dict(f.new, projectId="second"))
+        f.change(ps.ASSIGNMENTS, links)
+        f.change(ps.PROJECTLESS, [])
+        with fixtures.edit(f.s) as db:
+            db.execute("DELETE FROM threads WHERE id!='kept'")
+            db.execute("UPDATE threads SET project_id='second-server' WHERE id='kept'")
+            db.executemany("INSERT INTO threads VALUES(?, 'native', ?, 'cli', 0, 'owner', NULL, 'private title')",
+                           [(tid, str(f.root)) for tid in ids])
+        self.save()
+        # Thirteen explicit markers, one surviving row with neither link nor marker.
+        f.change(ps.PROJECTS, {"second": catalog["second"]})
+        f.change(ps.ASSIGNMENTS, {"kept": links["kept"]})
+        f.change(ps.PROJECTLESS, ids[:13])
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET project_id=NULL WHERE project_id='native'")
+            db.execute("DELETE FROM project_roots WHERE project_id='native'")
+            db.execute("DELETE FROM projects WHERE id='native'")
+        summary, findings = self.scan(f.home, self.baseline)
+        self.assertEqual(summary["counts"], {"project_missing": 1, "lost": 13, "conflict": 1})
+        self.assertEqual((summary["total"], summary["affected"], summary["unchanged"]), (15, 14, 1))
+        self.assertCountEqual([r["id"] for r in findings if r["id"]], ids)
+        # Restore both local registries and members, with the old order reference.
+        f.change(ps.PROJECTS, catalog)
+        f.change(ps.ASSIGNMENTS, links)
+        f.change(ps.PROJECTLESS, [])
+        with fixtures.edit(f.s) as db:
+            db.execute("INSERT INTO projects VALUES('native','Project','{}')")
+            db.execute("INSERT INTO project_roots VALUES('native',?,0)", (str(f.root),))
+            db.executemany("UPDATE threads SET project_id='native' WHERE id=?", [(tid,) for tid in ids])
+        f.change("project-order", ["retired-cloud-private", "second"])
+        summary, findings = self.scan(f.home, self.baseline)
+        self.assertEqual((summary["expected"], summary["unchanged"], summary["affected"]), (15, 15, 0))
+        self.assertEqual(summary["counts"], {"sidebar_order_missing": 1})
+        self.assertEqual(findings[0]["project"], "Project")
+        self.assertNotIn("retired-cloud-private", str(findings))
+        f.change("project-order", ["new", "second", "cloud-private"])
+        summary, findings = self.scan(f.home, self.baseline)
+        self.assertEqual((summary["unchanged"], findings), (15, []))
+
+    def test_project_order_duplicate_missing_and_unknown_shape(self):
+        f = self.f
+        for value, expected in (
+            (["new", "new"], {"sidebar_order_duplicate": 1}),
+            ([], {"sidebar_order_missing": 1}),
+            (["new", "unrelated-cloud-id"], {}),
+            ({"local": ["new"]}, {"sidebar_order_unreadable": 1}),
+            (["new", None], {"sidebar_order_unreadable": 1}),
+        ):
+            with self.subTest(value=value):
+                f.change("project-order", value)
+                summary, findings = self.scan(f.home)
+                self.assertEqual(summary["counts"], expected)
+                self.assertEqual(summary["affected"], 0)
+                self.assertNotIn("unrelated-cloud-id", str(findings))
+        with fixtures.edit(f.d) as db:
+            db.execute("DELETE FROM settings WHERE key='project-order'")
+        summary, findings = self.scan(f.home)
+        self.assertEqual(findings, [])
+
+    def test_order_reminder_skips_linked_inactive_and_unpaired_projects(self):
+        f = self.f
+        f.change("project-order", [])
+        item = f.data[ps.PROJECTS]["new"]
+        for altered in (dict(item, chatGptBacking={"id": "cloud-private"}),
+                        dict(item, retired=True)):
+            f.change(ps.PROJECTS, {"new": altered})
+            summary, _ = self.scan(f.home)
+            self.assertNotIn("sidebar_order_missing", summary["counts"])
+        f.change(ps.PROJECTS, {"new": item})
+        f.change(ps.MAPPING, {f.host: {}})
+        summary, _ = self.scan(f.home)
+        self.assertNotIn("sidebar_order_missing", summary["counts"])
+
+    def test_duplicate_retired_records_count_once_and_exclude_private_values(self):
+        f = self.f
+        folder = f.home / "project-chatgpt-provisioning"
+        folder.mkdir()
+        common = dict(localProjectId="new", state="retired", projectId="private-cloud",
+                      accountId="private-account", userId="private-user")
+        for name, record in (
+            ("one.json", common), ("two.json", common),
+            ("other.json", dict(common, localProjectId="different")),
+            ("active.json", dict(common, state="active")),
+        ):
+            (folder / name).write_text(store.encode(record), encoding="utf-8")
+        summary, findings = self.scan(f.home)
+        self.assertEqual(summary["counts"], {"retired_provisioning": 1})
+        self.assertEqual(summary["affected"], 0)
+        self.assertEqual(findings[0]["project"], "Project")
+        for token in ("private-cloud", "private-account", "private-user", "one.json", "two.json"):
+            self.assertNotIn(token, str(findings))
+            self.assertNotIn(token, str(summary))
+        # Unsupported input cannot hide the positive finding or block the other checks.
+        (folder / "bad.json").write_text("{invalid", encoding="utf-8")
+        (folder / "bad-shape.json").write_text(store.encode(dict(common, projectId=None)), encoding="utf-8")
+        (folder / "too-big.json").write_bytes(b" " * 65537)
+        summary, _ = self.scan(f.home)
+        self.assertEqual(summary["counts"], {"retired_provisioning": 1, "provisioning_unreadable": 1})
+        # A replacement with a new ID must not be associated with old records.
+        for p in folder.iterdir():
+            p.unlink()
+        (folder / "old.json").write_text(store.encode(dict(common, localProjectId="old")), encoding="utf-8")
+        summary, findings = self.scan(f.home)
+        self.assertEqual(findings, [])
+
+    def retained_identity_fixture(self):
+        """Two exact surviving references to an unregistered synthetic pair."""
+        f = self.f
+        did, sid = "lost-local", "lost-native"
+        f.change(ps.MAPPING, {f.host: {"new": "native", did: sid}})
+        with fixtures.edit(f.s) as db:
+            db.execute("CREATE TABLE project_idempotency_keys(key TEXT PRIMARY KEY, project_id TEXT, created_at_ms INTEGER)")
+            db.execute("INSERT INTO project_idempotency_keys VALUES(?,?,1)", (did, sid))
+        return did, sid
+
+    def test_correlated_retained_identity_after_11_chat_loss(self):
+        # Model the public report's surviving identity evidence, without
+        # pretending the current folder or those IDs prove past chat membership.
+        f = self.f
+        did, sid = self.retained_identity_fixture()
+        ids = [f"formerly-assigned-{i:02}" for i in range(11)]
+        with fixtures.edit(f.s) as db:
+            db.executemany("INSERT INTO threads VALUES(?,NULL,?,'cli',?,'owner',NULL,'private title')",
+                           [(tid, str(f.root), int(i == 10)) for i, tid in enumerate(ids)])
+        f.change(ps.PROJECTLESS, f.free + ids)
+        summary, rows = self.scan(f.home)
+        self.assertEqual(summary["counts"], {"retained_identity": 1})
+        self.assertEqual(summary["affected"], 0)
+        self.assertEqual(rows, [dict(code="retained_identity", id="", project=did, roots=[], other=sid)])
+        self.assertNotIn(did, str(summary))
+        self.assertNotIn(sid, str(summary))
+        self.assertTrue(all(tid not in str(rows) for tid in ids))
+
+        folder = f.home / "project-chatgpt-provisioning"
+        folder.mkdir()
+        record = dict(localProjectId=did, state="retired", projectId="private-cloud", accountId="private-account")
+        for filename in ("one.json", "two.json"):
+            (folder / filename).write_text(store.encode(record), encoding="utf-8")
+        summary, rows = self.scan(f.home)
+        self.assertEqual(summary["counts"], {"retained_identity_retired": 1})
+        self.assertEqual(summary["affected"], 0)
+        self.assertEqual(rows[0]["project"], did)
+        self.assertNotIn("private-cloud", str(rows))
+        self.assertNotIn("private-account", str(rows))
+
+        # A genuine earlier list lets the health check identify actual losses.
+        earlier = dict(id=did, name="Previously registered", rootPaths=[str(f.root)])
+        links = {tid: dict(projectKind="local", projectId=did) for tid in ids}
+        self.baseline.write_text(store.encode({ps.PROJECTS: {did: earlier}, ps.ASSIGNMENTS: links,
+                                              ps.MAPPING: {f.host: {did: sid}}}), encoding="utf-8")
+        summary, rows = self.scan(f.home, self.baseline)
+        self.assertEqual(summary["counts"], {"project_missing": 1, "lost": 11, "retained_identity_retired": 1})
+        self.assertEqual((summary["expected"], summary["affected"]), (11, 11))
+        self.assertCountEqual([row["id"] for row in rows if row["id"]], ids)
+
+        # If the original identity is independently repaired, check both sides
+        # and report the old provisioning reference against the active project.
+        f.change(ps.PROJECTS, dict(f.data[ps.PROJECTS], **{did: earlier}))
+        f.change(ps.ASSIGNMENTS, dict({"kept": f.new}, **links))
+        f.change(ps.PROJECTLESS, f.free)
+        with fixtures.edit(f.s) as db:
+            db.execute("INSERT INTO projects VALUES(?,?, '{}')", (sid, earlier["name"]))
+            db.execute("INSERT INTO project_roots VALUES(?,?,0)", (sid, str(f.root)))
+            db.executemany("UPDATE threads SET project_id=? WHERE id=?", [(sid, tid) for tid in ids])
+        summary, rows = self.scan(f.home, self.baseline)
+        self.assertEqual(summary["counts"], {"retired_provisioning": 1})
+        self.assertEqual((summary["unchanged"], summary["affected"]), (11, 0))
+
+    def test_identity_clue_requires_exact_unique_pair_and_both_catalogs(self):
+        f = self.f
+        did, sid = self.retained_identity_fixture()
+
+        def expect_absent():
+            summary, _ = self.scan(f.home)
+            self.assertNotIn("retained_identity", summary["counts"])
+            self.assertNotIn("retained_identity_retired", summary["counts"])
+
+        f.change(ps.MAPPING, {f.host: {"new": "native", did: sid},
+                              "local:" + str(f.base / "other-profile"): {"another": sid}})
+        expect_absent()
+        f.change(ps.MAPPING, {f.host: {"new": "native", did: sid}})
+        with fixtures.edit(f.s) as db:
+            db.execute("INSERT INTO project_idempotency_keys VALUES('other',?,2)", (sid,))
+        expect_absent()
+        with fixtures.edit(f.s) as db:
+            db.execute("DELETE FROM project_idempotency_keys WHERE key='other'")
+            db.execute("INSERT INTO project_idempotency_keys VALUES('case-variant',?,3)", (sid.upper(),))
+        expect_absent()
+        with fixtures.edit(f.s) as db:
+            db.execute("DELETE FROM project_idempotency_keys WHERE key='case-variant'")
+            db.execute("INSERT INTO project_roots VALUES(?,?,0)", (sid, str(f.root)))
+        expect_absent()
+        with fixtures.edit(f.s) as db:
+            db.execute("DELETE FROM project_roots WHERE project_id=?", (sid,))
+            db.execute("UPDATE project_idempotency_keys SET project_id='different' WHERE key=?", (did,))
+        expect_absent()
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE project_idempotency_keys SET project_id=? WHERE key=?", (sid, did))
+        with fixtures.edit(f.d) as db:
+            db.execute("DELETE FROM settings WHERE scope='global' AND key=?", (ps.PROJECTS,))
+        expect_absent()
+        f.change(ps.PROJECTS, f.data[ps.PROJECTS])
+        self.assertIn("retained_identity", self.scan(f.home)[0]["counts"])
+        with fixtures.edit(f.s) as db:
+            db.execute("DROP TABLE project_idempotency_keys")
+        expect_absent()
 
     def test_unchanged_archive_and_ordinary_unassigned_are_not_losses(self):
         f = self.f

@@ -8,6 +8,7 @@ import project_snapshot as ps
 import recovery as core
 import recovery_audit as audit
 import recovery_check
+import recovery_rebuild as rebuild
 import recovery_store as store
 from recovery_store import require
 
@@ -34,9 +35,10 @@ def _settings(db, home):
             raw[key] = ps.decode(value)
     # Keep the actual host-qualified mapping private for exact matching.
     mapping = store.local_mapping(raw.get(ps.MAPPING, {}), home)
+    catalog_present = ps.PROJECTS in raw
     raw.setdefault(ps.PROJECTS, {})
     data = ps.desktop_data(raw)
-    return data, mapping, pending, incomplete
+    return data, mapping, pending, incomplete, catalog_present
 
 
 def _server_projects(db):
@@ -125,15 +127,82 @@ def _classify(row, left, right, marked, blocked, unknown):
     return "unassigned" if marked else "conflict"
 
 
+def _active_pairs(data, desktop_index, server):
+    for did, group in desktop_index.items():
+        if group["kind"] != "paired":
+            continue
+        pair = (data[ps.PROJECTS][did], server[group["serverId"]])
+        if all(not p.get("linked") and not p.get("inactive") for p in pair):
+            yield did, group
+
+
+def _order_hints(db, eligible):
+    """Check the known project-order list without assuming actual sidebar visibility."""
+    if not eligible:
+        return False
+    try:
+        order = rebuild._order(db)
+    except (ValueError, store.RecoveryError, RecursionError):
+        return True
+    # Older or otherwise unsupported settings may omit this field entirely.
+    # Do not infer anything about the sidebar in that case.
+    if order is not None:
+        frequency = Counter(order)
+        for did, group in eligible:
+            n = frequency[did]
+            if n != 1:
+                group["sidebarOrder"] = "sidebar_order_missing" if not n else "sidebar_order_duplicate"
+    return False
+
+
+def _retained_pairs(db, data, mapping, server, catalog_present):
+    """Recognize a lost registration's corroborated identity, never its members.
+
+    Both catalogs must be present and both IDs absent. A unique current-host
+    Desktop mapping must agree with a surviving server creation key. Intentional
+    deletion can also leave these records, so this is a clue, not a loss verdict.
+    """
+    if not catalog_present or not mapping:
+        return []
+    try:
+        store.table(db, "main", "project_idempotency_keys", ("key", "project_id", "created_at_ms"))
+    except store.RecoveryError:
+        return []  # Some versions have no recognizable creation-key table.
+    existing = set(data[ps.PROJECTS]) | set(server)
+    existing.update(ps.string(r[0]) for r in db.execute("SELECT DISTINCT project_id FROM main.project_roots"))
+    occupied = {key.casefold() for key in existing}
+    refs = Counter(identifier for pairs in data.get(ps.MAPPING, {}).values()
+                   for did, sid in pairs.items() for identifier in {did.casefold(), sid.casefold()})
+    candidates = []
+    for did, sid in sorted(mapping.items()):
+        if (not core.ID.fullmatch(did) or not core.ID.fullmatch(sid)
+                or refs[did.casefold()] != 1 or refs[sid.casefold()] != 1
+                or did.casefold() in occupied or sid.casefold() in occupied):
+            continue
+        candidates.append((did, sid))
+    if not candidates:
+        return []
+    # Index the creation keys once. Check every reference to either ID, even
+    # a differently cased or reversed key, without repeated table scans.
+    keys = defaultdict(list)
+    wanted = {identifier.casefold() for pair in candidates for identifier in pair}
+    for key, project in db.execute("SELECT key,project_id FROM main.project_idempotency_keys"):
+        for identifier in {v.casefold() for v in (key, project) if isinstance(v, str)} & wanted:
+            keys[identifier].append((key, project))
+    return [dict(desktopId=did, serverId=sid) for did, sid in candidates
+            if keys[did.casefold()] == keys[sid.casefold()] == [(did, sid)]]
+
+
 @core.public
 def browse(home, titles=False, *, _identities=False):
     """List each project's union of IDs, including archived and one-sided rows."""
     home = audit._profile(home)
     with recovery_check._inspect_databases(home) as db:
         threads, titles = _threads(db, titles is True)
-        data, mapping, pending, incomplete = _settings(db, home)
+        data, mapping, pending, incomplete, catalog_present = _settings(db, home)
         server = _server_projects(db)
         groups, desktop_index, server_index, free, unknown = _projects(data, mapping, server)
+        order_unreadable = False
         if _identities:
             # Only the private health comparison needs the underlying keys.
             # Do not expose them in the member browser's CLI or summary.
@@ -143,6 +212,10 @@ def browse(home, titles=False, *, _identities=False):
                 group["activeLocal"] = item.get("hostId", "local") == "local" and not item.get("inactive")
             for key, group in server_index.items():
                 group["serverId"] = key
+            eligible = list(_active_pairs(data, desktop_index, server))
+            for _, group in eligible:
+                group["activeUnlinkedPair"] = True
+            order_unreadable = _order_hints(db, eligible)
         assigned, marked = data.get(ps.ASSIGNMENTS, {}), set(data.get(ps.PROJECTLESS, []))
         hosts = data.get(ps.HOSTS, {})
         for tid in sorted(set(threads) | set(assigned) | marked | pending):
@@ -171,9 +244,13 @@ def browse(home, titles=False, *, _identities=False):
                 bucket["rows"].append(entry)
         if not unknown["rows"]:
             groups.remove(unknown)
-        return dict(projects=groups, desktop=len(desktop_index), server=len(server_index),
+        result = dict(projects=groups, desktop=len(desktop_index), server=len(server_index),
                     paired=sum(p["kind"] == "paired" for p in groups), pending=len(pending),
                     migrationIncomplete=incomplete, titles=titles)
+        if _identities:
+            result["sidebarOrderUnreadable"] = order_unreadable
+            result["retainedIdentity"] = _retained_pairs(db, data, mapping, server, catalog_present)
+        return result
 
 
 def totals(report):

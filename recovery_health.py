@@ -16,7 +16,9 @@ import recovery_store as store
 from recovery_store import require
 
 
-_ORDER = ("project_missing", "lost", "missing", "conflict", "roots_changed", "moved", "name_collision",
+_ORDER = ("project_missing", "lost", "missing", "conflict", "sidebar_order_missing",
+          "sidebar_order_duplicate", "sidebar_order_unreadable", "retired_provisioning",
+          "retained_identity_retired", "retained_identity", "provisioning_unreadable", "roots_changed", "moved", "name_collision",
           "unpaired_desktop", "unpaired_server", "desktop_only", "server_only",
           "incomplete", "pending", "unknown", "unsupported")
 _RANK = {code: i for i, code in enumerate(_ORDER)}
@@ -54,6 +56,55 @@ def _history(path):
     return review._history_records(raw, comparison=True)
 
 
+def _retired_ids(home, eligible):
+    """Recognize direct, small JSON records only. Return no cloud/account identifiers."""
+    found = set()
+    if not eligible:
+        return found, False
+    folder = Path(home) / "project-chatgpt-provisioning"
+    incomplete = False
+    try:
+        if not recovery_home._ordinary(folder, directory=True):
+            return found, True
+    except FileNotFoundError:
+        return found, False
+    except OSError:
+        return found, True
+    try:
+        for i, path in enumerate(folder.iterdir()):
+            if i >= 4096:
+                incomplete = True
+                break
+            if path.suffix.lower() not in ("", ".json"):
+                continue
+            try:
+                if not recovery_home._ordinary(path) or path.stat().st_size > 65536:
+                    incomplete = True
+                    continue
+                with path.open("rb") as stream:
+                    raw = stream.read(65537)
+                if len(raw) > 65536:
+                    incomplete = True
+                    continue
+                record = ps.decode(raw)
+                if not isinstance(record, dict):
+                    incomplete = True
+                    continue
+                if record.get("state") != "retired":
+                    continue
+                key = record.get("localProjectId")
+                cloud = record.get("projectId")
+                if not (isinstance(key, str) and key.strip() and isinstance(cloud, str) and cloud.strip()):
+                    incomplete = True
+                elif key in eligible:
+                    found.add(key)
+            except (OSError, ValueError, RecursionError):
+                incomplete = True
+    except OSError:
+        incomplete = True
+    return found, incomplete
+
+
 @core.public
 def scan(home, baseline=None):
     history = _history(baseline) if baseline is not None else []
@@ -69,6 +120,8 @@ def scan(home, baseline=None):
     desktop, server, current, rival = {}, {}, {}, {}
     if report["migrationIncomplete"]:
         add("incomplete")
+    if report.get("sidebarOrderUnreadable"):
+        add("sidebar_order_unreadable")
     for group in report["projects"]:
         if "desktopId" in group:
             desktop[group["desktopId"]] = group
@@ -76,6 +129,8 @@ def scan(home, baseline=None):
             server[group["serverId"]] = group
         if group["kind"] in ("desktop", "server"):
             add("unpaired_" + group["kind"], group=group)
+        if group.get("sidebarOrder"):
+            add(group["sidebarOrder"], group=group)
         for row in group["rows"]:
             tid = row["id"]
             if tid in current:
@@ -87,6 +142,18 @@ def scan(home, baseline=None):
     # membership, identify a restore target or change the flagged chat count.
     for first, others in _same_names(desktop.values()):
         add("name_collision", group=first, other=others)
+
+    eligible = {key for key, group in desktop.items() if group.get("activeUnlinkedPair")}
+    retained = report.get("retainedIdentity", [])
+    retired, incomplete = _retired_ids(home, eligible | {pair["desktopId"] for pair in retained})
+    for key in sorted(retired & eligible):
+        add("retired_provisioning", group=desktop[key])
+    for pair in retained:
+        did, sid = pair["desktopId"], pair["serverId"]
+        code = "retained_identity_retired" if did in retired else "retained_identity"
+        add(code, group=dict(name=did, roots=[]), other=sid)
+    if incomplete:
+        add("provisioning_unreadable")
 
     expected, uncertain = {}, set()
     for old in history:

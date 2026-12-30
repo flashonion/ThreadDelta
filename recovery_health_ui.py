@@ -13,6 +13,34 @@ NOTES = {
         ("项目记录消失", "Project no longer listed"),
         ("两份本地目录均未找到原项目。请核实数据目录，再检查原文件夹和会话是否仍在。",
          "Neither catalog lists the original project. Confirm the profile, then check its folders and chats.")),
+    "sidebar_order_missing": (
+        ("侧栏排序缺少项目", "Project missing from sidebar order"),
+        ("两份本地项目记录已配对，但已保存的 project-order 列表中找不到桌面端项目 ID。请在 Codex 中确认侧栏和会话能否打开；无需据此重复恢复。",
+         "The project is paired in both stores, but its Desktop ID is absent from the saved project-order list. Check the sidebar and open the chats in Codex before considering any further recovery.")),
+    "sidebar_order_duplicate": (
+        ("侧栏排序重复项目", "Duplicate project in sidebar order"),
+        ("已保存的 project-order 多次引用同一项目。请核对实际侧栏显示；此提示不代表会话丢失。",
+         "The saved project-order list repeats this project's ID. Check the actual sidebar. This finding does not establish lost chats.")),
+    "sidebar_order_unreadable": (
+        ("侧栏排序暂无法核对", "Sidebar order could not be checked"),
+        ("现有 project-order 数据格式无法识别。其他项目及会话核对仍然有效，请在 Codex 中单独确认显示。",
+         "The saved project-order format is unsupported. Other project and chat checks still apply. Verify display in Codex separately.")),
+    "retired_provisioning": (
+        ("发现旧云端退休记录", "Retired cloud provisioning record found"),
+        ("当前本地项目 ID 仍被退休记录引用。此提示无法判断账户、触发原因或重启后是否再次失去归属。保留独立备份，并在 Codex 中核对重启后的项目及会话。",
+         "A retired provisioning record references this local project ID. This cannot establish the account, cause or behavior on restart. Keep a separate backup and recheck the project and chats in Codex after restarting.")),
+    "retained_identity": (
+        ("项目未注册，原 ID 映射仍在", "Unregistered project with retained ID mapping"),
+        ("两份目录均未列出这对 ID，桌面端映射和服务端创建键仍一致。可能是正常删除留下的记录。保留备份，查找较早的项目及会话清单，切勿仅凭这两条 ID 推断原归属。",
+         "Neither catalog lists these IDs. The current-host Desktop mapping and server creation key still agree. An intentional deletion can leave these records too. Keep a backup and find earlier project and chat records; the IDs do not establish prior membership.")),
+    "retained_identity_retired": (
+        ("项目未注册，另有退休记录", "Unregistered project with retained IDs and retirement record"),
+        ("两份目录均未列出这对 ID；桌面端映射和服务端创建键一致，退休记录也引用了该本地 ID。保留原数据和日志，核对独立旧记录。此检查不能确认删除原因或恢复原云端关联。",
+         "Neither catalog lists these IDs. A Desktop mapping agrees with the server creation key, and a retired record references this local ID. Preserve the original data and journals and compare independent earlier records. This does not establish the cause or restore a cloud association.")),
+    "provisioning_unreadable": (
+        ("部分退休记录无法核对", "Provisioning record check incomplete"),
+        ("有文件无法按支持的格式读取。其他项目和会话的核对仍然有效。无需移动或删除这些记录。",
+         "Some records could not be read in the supported format. Other project and chat checks still apply. There is no need to move or delete these records.")),
     "name_collision": (
         ("同名项目目录不同", "Same name, different folders"),
         ("这些项目显示同名，使用的文件夹却不同。请核对下面的完整路径，再决定打开哪个项目。仅凭同名无法判断是否重复。",
@@ -110,6 +138,8 @@ def description(row, tr):
     other = ("当前项目", "Current project") if historical else ("另一条记录", "Other record")
     if row["code"] == "name_collision":
         other = ("其他同名项目", "Other projects with this name")
+    if row["code"] in ("retained_identity", "retained_identity_retired"):
+        project, other = ("保留的桌面端 ID", "Retained Desktop ID"), ("保留的本地服务 ID", "Retained server ID")
     for value, caption in ((row["id"], ("会话 ID", "Chat ID")), (row["project"], project)):
         if value:
             lines.append(f"{tr(*caption)}    {folder_label(value)}")
