@@ -158,6 +158,91 @@ os._exit(0)
         f.change(ps.PROJECTLESS, ["one"])
         self.assertRaises(core.RecoveryError, f.preview)
 
+    def test_current_folder_review_without_history_is_read_only(self):
+        f = self.f
+        before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in f.home.iterdir()}
+        choice, = core.scan_folders(f.home)
+        self.assertTrue(choice["folderReview"])
+        self.assertFalse(choice["fileCheck"])
+        self.assertFalse(choice.get("rebuild"))
+        self.assertEqual(choice["original"]["id"], "current-folder-review")
+        self.assertEqual({e["id"] for e in choice["entries"]}, {"one", "two", "control"})
+        self.assertEqual({e["evidence"] for e in choice["entries"]}, {"hint"})
+        self.assertFalse(any(e["title"] for e in choice["entries"]))
+        titled, = core.scan_folders(f.home, True)
+        self.assertEqual({e["title"] for e in titled["entries"]}, {"private title"})
+        self.assertEqual(before, {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in f.home.iterdir()})
+        for ids in ([], ["kept"], ["one", "one"]):
+            self.assertRaises(core.RecoveryError, review.make_plan, choice, ids)
+        plan = review.make_plan(titled, ["one", "two"])
+        self.assertNotIn("private title", str(plan))
+        preview, = core.preview(f.home, plan)
+        self.assertEqual(preview["pending"], 2)
+        restored = core.apply(f.home, plan, preview["target"], preview["token"])
+        self.assertEqual(restored["verified"], 2)
+        self.assertIsNone(f.ids()["control"])
+        self.assertEqual(core.undo(f.home, restored["folder"])["status"], "reverted")
+        self.assertEqual(f.settings(), f.data)
+
+    def test_current_folder_review_excludes_disagreement_and_competitors(self):
+        f = self.f
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET project_id='native' WHERE id='two'")
+        f.change(ps.ASSIGNMENTS, dict(f.data[ps.ASSIGNMENTS], control=f.new))
+        choice, = core.scan_folders(f.home)
+        self.assertEqual([e["id"] for e in choice["entries"]], ["one"])
+        plan = review.make_plan(choice, ["one"])
+        p, = core.preview(f.home, plan)
+        rival = dict(id="rival", name="Other", rootPaths=[str(f.base)])
+        f.change(ps.PROJECTS, dict(f.data[ps.PROJECTS], rival=rival))
+        self.assertFalse(core.scan_folders(f.home)[0]["entries"])
+        self.assertRaises(core.RecoveryError, core.preview, f.home, plan)
+        self.assertRaises(core.RecoveryError, core.apply, f.home, plan, p["target"], p["token"])
+        self.assertIsNone(f.ids()["one"])
+        self.assertFalse((f.home / store.VAULT).exists())
+
+    def test_current_folder_review_excludes_remote_child_and_pending(self):
+        f = self.f
+        f.change(ps.HOSTS, {"one": "remote"})
+        f.change(store.WORKSPACE + "two", {"pendingCoreUpdate": True})
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET source='subagent' WHERE id='control'")
+        choice, = core.scan_folders(f.home)
+        self.assertFalse(choice["entries"])
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET creator_account_id='different' WHERE id='control'")
+        self.assertRaises(core.RecoveryError, core.scan_folders, f.home)
+
+    def test_current_folder_review_requires_current_local_destination(self):
+        f = self.f
+        for value in ({}, {"new": dict(f.data[ps.PROJECTS]["new"], chatGptBacking={"id": "cloud"})}):
+            f.change(ps.PROJECTS, value)
+            self.assertRaises(core.RecoveryError, core.scan_folders, f.home)
+        self.assertFalse((f.home / store.VAULT).exists())
+
+    def test_current_folder_review_excludes_missing_marker_and_outside_folder(self):
+        f = self.f
+        f.change(ps.PROJECTLESS, ["one", "two", "absent"])
+        with fixtures.edit(f.s) as db:
+            db.execute("UPDATE threads SET cwd=? WHERE id='two'", (str(f.base / "work-other"),))
+        choice, = core.scan_folders(f.home)
+        self.assertEqual([e["id"] for e in choice["entries"]], ["one"])
+        self.assertFalse((f.home / store.VAULT).exists())
+
+    def test_current_folder_review_refuses_pending_wal_without_changes(self):
+        f = self.f
+        subprocess.run([sys.executable, "-B", "-c", """
+import os, sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+db.execute('PRAGMA wal_autocheckpoint=0')
+db.execute("UPDATE threads SET title='changed' WHERE id='one'")
+db.commit()
+os._exit(0)
+""", str(f.s)], check=True)
+        before = {p.name: p.read_bytes() for p in f.home.iterdir()}
+        self.assertRaisesRegex(core.RecoveryError, "non-empty WAL", core.scan_folders, f.home)
+        self.assertEqual(before, {p.name: p.read_bytes() for p in f.home.iterdir()})
+
 
 if __name__ == "__main__":
     unittest.main()

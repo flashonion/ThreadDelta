@@ -504,6 +504,12 @@ def scan(home, baseline=None, titles=False, rebuild=False):
 
 
 @public
+def scan_folders(home, titles=False):
+    from recovery_review import scan_folders as find
+    return find(home, titles)
+
+
+@public
 def latest_batch(home):
     """Offer an unfinished operation first, then the highest sequence number."""
     home = store.profile(home)

@@ -54,6 +54,7 @@ Fully quit Codex and check the detected profile. Choose **Check compatibility** 
 | --- | --- |
 | Folders and chats, but the project is gone | **Rebuild missing project** creates a new local project and restores the memberships you approve. |
 | A registered local project for the same folders | **Find from backup** reattaches reviewed chats to that project. |
+| An existing project, but no earlier membership record | **Review folder clues** finds eligible unassigned chats in its folders. Confirm each chat independently. |
 | An existing project and a verified ID list | **Paste verified IDs** or **Import list**. |
 
 A confirmed restore edits two local databases. Recovery is experimental. It never recreates a cloud link. Recheck after restarting Codex. Undo restores the previous memberships and keeps the new project. The HTML page stays read-only.

@@ -76,11 +76,11 @@ def describe(result, tr):
                         "Create a local project in Codex for the original folders, then quit and check again."))
     else:
         if t:
-            lines.append(tr("项目还在时，选择「从旧记录找回」。",
-                            "For an existing destination, use Find from backup."))
+            lines.append(tr("项目还在时，选择「从旧记录找回」。没有旧记录时，可选择「核对目录线索」，逐条确认原归属。",
+                            "For an existing destination, use Find from backup. Without earlier records, use Review folder clues and confirm each membership."))
         if result["rebuild"]:
             lines.append(tr("项目已消失且原目录还在时，选择「重建消失的项目」。",
                             "If the project is gone and its folders remain, try Rebuild missing project."))
-        lines.append(tr("实际可恢复数量以载入旧记录并核对后的预览为准。",
-                        "Load your earlier records and review the preview to confirm the actual batch."))
+        lines.append(tr("实际可恢复数量以核实会话并确认目标项目后的预览为准。",
+                        "Confirm the intended chats and destination in the preview to determine the actual batch."))
     return "\n\n".join(lines)

@@ -259,6 +259,33 @@ def scan(home, baseline=None, titles=False, rebuild=False):
 
 
 @core.public
+def scan_folders(home, titles=False):
+    """Review current unassigned chats without inventing any past memberships.
+
+    Only existing, registered local destinations are eligible. An exact folder
+    match is still a hint; no historical memberships or rebuilds are inferred.
+    Use the offline inspector so browsing alone does not create WAL sidecars.
+    """
+    from recovery_audit import _catalog, _profile
+    from recovery_check import _inspect_databases
+
+    home = _profile(home)
+    with _inspect_databases(home) as db:
+        data = store.settings(db, [])
+        targets = _catalog(db, home, data)
+        rows, blocked = _current(db, home, data, set(data[ps.PROJECTLESS]), titles is True)
+        file_check = "rollout_path" in store.table(db, "main", "threads", ())
+        choices = []
+        for target in targets:
+            current = dict(original=dict(id="current-folder-review", name=target["name"],
+                                         rootPaths=target["roots"]),
+                           prior=set(), conflicts=set(), assigned=set())
+            choice = _review(db, current, [current], target, data, rows, blocked)
+            choices.append(dict(choice, folderReview=True, fileCheck=file_check))
+        return choices
+
+
+@core.public
 def make_plan(choice, selected_ids):
     """Only selected IDs and their evidence travel into the preview. Never include titles."""
     require(not isinstance(selected_ids, str))

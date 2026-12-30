@@ -153,6 +153,7 @@ class Picker:
     """A second project selection always starts from an empty set."""
     def __init__(self, parent, tr, choices, inventory=False):
         self.tr, self.choices, self.inventory = tr, choices, inventory
+        self.folder_review = bool(choices and all(c.get("folderReview") for c in choices))
         self.selected, self.visible, self.result = set(), [], None
         w = self.window = tk.Toplevel(parent)
         w.title("ThreadDelta · " + tr("核对会话", "Review chats"))
@@ -162,14 +163,14 @@ class Picker:
         _, f = scroll_form(w, (18, 15))
         f.columnconfigure(0, weight=1)
         f.rowconfigure(5, weight=1)
-        caption = tr("选择目标项目", "Choose a destination") if inventory else tr(
+        caption = tr("选择目标项目", "Choose a destination") if inventory or self.folder_review else tr(
             "原项目  →  目标项目", "Earlier project  →  Destination")
         if choices and all(c.get("rebuild") for c in choices):
             caption = tr("重建消失的项目（实验性）", "Rebuild missing project (experimental)")
         ttk.Label(f, text=caption, foreground="#086655", font=("TkDefaultFont", 13, "bold")).grid(
             row=0, sticky="w", pady=(0, 5))
         def name(i, c):
-            old = "" if inventory else single(c["original"]["name"]) + "  →  "
+            old = "" if inventory or self.folder_review else single(c["original"]["name"]) + "  →  "
             if c.get("rebuild"):
                 old += tr("新建本地项目 ", "New local project ")
             return f"{i + 1}. {old}{single(c['name'])}    ·    {single(c['target'])}"
@@ -236,7 +237,12 @@ class Picker:
         self.search.bind("<Down>", self.first_result)
         self.window.bind("<Control-f>", self.focus_search)
         self.priors = ttk.Button(tools, text=tr("勾选全部旧归属", "Select all previous"), command=self.previous)
-        self.priors.pack(side="left", padx=4)
+        if not self.folder_review:
+            self.priors.pack(side="left", padx=4)
+        else:
+            self.active_only = tk.BooleanVar(self.window, value=False)
+            ttk.Checkbutton(tools, variable=self.active_only, command=self.filter,
+                            text=tr("仅显示未归档", "Unarchived only")).pack(side="left", padx=4)
         ttk.Button(tools, text=tr("清空勾选", "Clear"), command=self.clear).pack(side="left")
         frame = ttk.Frame(f)
         frame.grid(row=5, sticky="nsew")
@@ -286,6 +292,13 @@ class Picker:
             k, m, b = c["kept"], c["missing"], c["blocked"]
             stats = tr(f"旧归属 {n}   ·   目录线索 {h}   ·   已在目标中 {k}   ·   缺失 {m}   ·   排除 {b}",
                        f"Previous {n}    ·    Folder hints {h}    ·    Already assigned {k}    ·    Missing {m}    ·    Blocked {b}")
+            if self.folder_review:
+                a = sum(e["archived"] for e in self.entries.values())
+                stats = tr(f"目录线索 {h} 条（其中 {a} 条已归档，无旧归属记录）。目录相同不能证明原归属；只勾选你能独立确认的会话。",
+                           f"{h} folder clues ({a} archived; no earlier membership record). A matching folder is not proof. Select only chats you can independently confirm.")
+                if not c.get("fileCheck"):
+                    stats += "\n" + tr("此版本无聊天文件路径，请自行确认原件存在。",
+                                       "This schema has no transcript paths; confirm the original files separately.")
             if c.get("rebuild"):
                 stats = tr("请至少勾选一条工作目录位于原项目内的旧归属。确认后才会创建无云端关联的新项目。",
                            "Include a previous member in the original folder. Only confirmation creates a new local project without a cloud link.") + "\n" + stats
@@ -306,10 +319,18 @@ class Picker:
             if not self.choice:
                 note = tr("请先从上方列表选择项目。", "Choose a project above to see its chats.")
             elif not self.entries:
-                note = tr("没有可恢复的会话。请核对上方的已归属、缺失和排除数量，或选择其他项目。",
-                          "No chats to restore. Check the assigned, missing and blocked counts above or choose another project.")
+                if self.folder_review:
+                    note = tr("没有符合条件的目录线索。可选择其他项目，或从旧记录核对。",
+                              "No eligible folder clues. Choose another project or review an earlier record.")
+                else:
+                    note = tr("没有可恢复的会话。请核对上方的已归属、缺失和排除数量，或选择其他项目。",
+                              "No chats to restore. Check the assigned, missing and blocked counts above or choose another project.")
             elif not self.visible:
-                note = tr("未找到匹配的会话。请清空搜索或换个关键词。", "No matches. Clear the search or try another term.")
+                if self.folder_review:
+                    note = tr("未找到匹配的会话。请清空搜索或调整归档筛选。",
+                              "No matches. Clear the search or change the archive filter.")
+                else:
+                    note = tr("未找到匹配的会话。请清空搜索或换个关键词。", "No matches. Clear the search or try another term.")
             elif item:
                 archive = tr("已归档", "Archived") if item["archived"] else ""
                 note = f"{item['id']}   {archive}\n{single(item['cwd'])}\n{single(item['title'])}"
@@ -335,9 +356,11 @@ class Picker:
 
     def filter(self, *args):
         q = self.query.get().casefold().strip()
+        active_only = self.folder_review and self.active_only.get()
         self.tree.delete(*self.tree.get_children())
         self.visible = [e["id"] for e in self.entries.values()
-                        if not q or any(q in e[k].casefold() for k in ("id", "title", "cwd"))]
+                        if (not active_only or not e["archived"]) and
+                        (not q or any(q in e[k].casefold() for k in ("id", "title", "cwd")))]
         for key in self.visible:
             self.tree.insert("", "end", iid=key, **self.row(key))
         self.priors.configure(text=self.tr("勾选可见旧归属", "Select visible previous") if q else

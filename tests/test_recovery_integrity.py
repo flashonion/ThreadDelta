@@ -56,6 +56,16 @@ class Integrity(unittest.TestCase):
         self.assertNotIn(str(f.home), str(err.exception))
         self.assertFalse((f.home / store.VAULT).exists())
 
+    def test_folder_review_excludes_shared_and_missing_transcripts(self):
+        f, paths = self.f, self.files()
+        self.share_path(paths)
+        choice, = core.scan_folders(f.home)
+        self.assertTrue(choice["fileCheck"])
+        self.assertEqual([(e["id"], e["archived"]) for e in choice["entries"]], [("two", True)])
+        paths["two"].unlink()
+        self.assertFalse(core.scan_folders(f.home)[0]["entries"])
+        self.assertFalse((f.home / store.VAULT).exists())
+
     def test_competing_path_aliases_do_not_hide_a_claim(self):
         f, paths = self.f, self.files()
         p = paths["one"]

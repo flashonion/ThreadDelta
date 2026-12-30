@@ -111,6 +111,12 @@ The check reads membership records and, where available, file metadata. It does 
 4. **Review and confirm.** Click **Review selection**. Check every path, the proposed project and IDs. For a rebuild, check the box and choose **Create local project and restore N**. For an existing project, use **Restore N memberships**. The assistant revalidates the preview, saves both database backups and verifies the changes after reopening both files.
 5. **Check persistence.** Restart Codex and open important chats in the sidebar. Fully quit again. Choose **Recheck and undo → Recheck after restart**. **Find latest batch** can locate the record after closing the assistant. Undo removes just the batch’s memberships and keeps the new project, including any chats added later.
 
+### Review folder clues without an earlier backup
+
+If the replacement project already exists but you have no pre-loss membership record, use **Review folder clues**. Fully quit Codex and keep an independent backup first. Choose the registered, unlinked local destination and its folders. The assistant reads current unassigned markers and excludes chats assigned in either store, child or remote chats, pending updates and overlapping project folders. Titles are optional. This inspection requires a closed, checkpointed profile.
+
+Every result is an unverified folder clue, including chats you created outside the original project. Nothing is preselected and bulk selection is unavailable. **Unarchived only** filters the visible list; previously checked chats remain selected and the hidden count is shown. Independently confirm each ID you want to move; the list size alone cannot tell you which chats were lost. Select only those you know belonged to the original project, then review the selected count and destination. The same backup, preview, restore, restart check and undo steps apply. This mode cannot rebuild a missing project or recover a cloud link. If you cannot confirm the original membership, keep the chats unassigned until you have better evidence.
+
 ### What the compatibility check means
 
 The check reads both closed databases without creating a batch. It checks their structure, counts unassigned markers, filters candidates and counts compatible existing destinations. The summary contains no names, IDs or paths. A candidate is a chat available for review. In the 41-chat test, two candidates are unrelated. Only 39 belong in the batch.
@@ -171,6 +177,7 @@ To finish an interrupted operation after checking its phase, run `python3 recove
 python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 python3 -B recovery_gui.py --self-test
 python3 -B tests/recovery_lab.py
+python3 -B tests/recovery_lab.py --folder-review
 python3 -B tests/recovery_gui_lab.py
 python3 -B tests/rebuild_lab.py
 python3 -B tests/multiproject_lab.py
@@ -179,6 +186,8 @@ python3 -B tests/multiproject_lab.py
 The self-test requires a graphical session. It creates and cleans up a temporary profile. The Linux labs need libseccomp, Node 22+ and a compatible Codex CLI. The second lab exercises the GUI callbacks and workers with simulated widgets. With CLI 0.172.0-alpha.2, the offline local server indexed 41 synthetic transcripts. A historical snapshot supplied 21 assignments and the test reviewed 18 folder hints. All 39 approved memberships survived server restart. Reapplying made no changes. Undo survived a second restart. Two controls, unrelated settings and all 41 transcripts stayed unchanged. Unit tests also cover abrupt process exit, simulated split commits, edited backups and overlapping batches.
 
 The rebuild lab starts with no destination in either database. Another synthetic case uses 20 surviving historical members, 19 reviewed hints and one historical ID with no surviving thread. The restarted app-server returned the new project and all 39 selected memberships. The test read all 41 threads individually, undid the changes and checked again after a second restart. It also checked that the assistant would refuse duplicate creation.
+
+The folder-review lab uses 92 formerly assigned chats, one originally unassigned chat in the same folder and one unassigned chat outside it. It deletes the disposable project and creates a replacement through the CLI. It supplies no earlier membership snapshot to the assistant, confirms that all 93 matching IDs are clues, selects exactly the 92 known members, and checks the two controls, transcript bodies, database backup, restart and undo. This is a synthetic lab, not an external user's recovered data.
 
 The Windows workflow also runs the official Codex 0.180.0 app-server with a temporary profile. The test restores to an existing project, removes that test destination, then uses the Chinese GUI to review and rebuild. It reopens the assistant to find the batch, recheck it and undo it. After each server restart, the test reads all 41 synthetic chat bodies and verifies their IDs and project assignments.
 
@@ -244,6 +253,8 @@ macOS 用户或手上只有数据库副本时，可用[离线网页一次核对�
 5. 两份完整数据库备份和操作记录保存在数据目录内的 `.threaddelta-recovery/<批次>/`。备份未加密，含私人信息，请勿分享。重启 Codex，从侧栏打开重要会话，完全退出后回到助手，点「重启后复核」。复核时会单独检查原批次的两份备份和后续编辑。即使显示 39/39，备份缺失、已更改或归属记录被编辑时也会说明原因，停用相应按钮。复核通过后可选择「撤销这批变更」。撤销会还原本批会话的归属，保留新项目和之后加入的会话。
 6. 多条记录指向同一份会话文件时，助手会从候选项中排除相关会话。导入的清单或已预览的批次含有这类冲突时会停止操作。请保留原件，用独立备份核对。
 7. 操作中断时，保持 Codex 关闭，在「重启后复核与撤销」中点击「查找最近批次」，或手动选择批次目录。助手优先显示中断的批次。先复核，再完成中断的恢复或撤销。若有冲突，请保留备份，用只读检查核实当前记录。
+
+如果没有故障前的记录，但已为原目录注册好无云端关联的本地项目，可在完全退出 Codex 后点击「核对目录线索」。这一步只读取当前数据库，列出目录匹配且两边都明确未归属的候选会话，排除冲突归属、子会话、远程会话、待处理更新和与其他项目重叠的目录。目录相同不能证明原归属；没有默认勾选或批量勾选功能。请独立核实每一条要移入的会话，再核对预览数量和项目，使用相同的备份、恢复、重启复核和撤销流程。无法以此直接重建项目或云端关联。
 
 如版本不支持重建，可在桌面端按原顺序为原目录建好无云端关联的本地项目，退出后使用「从旧记录找回」。
 
